@@ -147,6 +147,23 @@ echo "zebrafinch again" >> "$TMP/wt/hud.ts"; git -C "$TMP/wt" -c user.name=t -c 
 out="$(git -C "$TMP/wt" push origin wt-branch 2>&1)"; rc_is "hook: blocks from a linked worktree too" 1 $?; has "hook: worktree push names the file" "hud.ts" "$out"
 git -C "$K" worktree remove --force "$TMP/wt"; q branch -q -D wt-branch work
 q checkout -q prs
+# --- prs lock: prs and commits only prs holds go to the backup remote only; release's own tag is the one exception
+echo more-lock > "$K/my-extras/x"; q commit -qam "tracking: a commit only prs holds"
+fork_prs="$(git -C "$R" rev-parse prs)"
+out="$(git -C "$K" push origin prs 2>&1)"; rc_is "lock: git push origin prs refused" 1 $?; has "lock: says backup only" "prs goes only to the private remote" "$out"
+[ "$(git -C "$R" rev-parse prs)" = "$fork_prs" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL lock: the fork's prs moved"; }
+out="$(git -C "$K" push origin prs:refs/heads/elsewhere 2>&1)"; rc_is "lock: prs under another name refused" 1 $?
+q branch -q prs-copy prs; out="$(git -C "$K" push origin prs-copy 2>&1)"; rc_is "lock: a copy of prs refused" 1 $?; has "lock: names the prs-only commits" "only prs holds" "$out"
+q branch -q extra/grown-from-prs prs; out="$(git -C "$K" push origin extra/grown-from-prs 2>&1)"; rc_is "lock: an extra/ branch grown out of prs refused" 1 $?
+out="$(MY_EXTRAS_RELEASE_TAG=v9.9.9 git -C "$K" push origin prs-copy 2>&1)"; rc_is "lock: an override naming no tag refused" 1 $?
+q tag -a v0.0.1-lock -m t upstream/main; out="$(MY_EXTRAS_RELEASE_TAG=v0.0.1-lock git -C "$K" push origin prs-copy 2>&1)"; rc_is "lock: an override whose tag lacks the commits refused" 1 $?; q tag -d v0.0.1-lock
+[ -z "$(git -C "$R" branch --list prs-copy extra/grown-from-prs)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL lock: a refused branch reached the fork"; }
+B="$TMP/backup.git"; git init -q --bare "$B"; q remote add backup "$B"
+out="$(git -C "$K" push backup prs 2>&1)"; rc_is "lock: prs to the backup remote pushes" 0 $?
+[ "$(git -C "$B" rev-parse prs)" = "$(git -C "$K" rev-parse prs)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL lock: backup does not hold prs"; }
+q config branch.prs.pushRemote backup; out="$(git -C "$K" push 2>&1)"; rc_is "lock: a bare push on prs goes to backup" 0 $?
+out="$(git -C "$K" push origin --delete prs 2>&1)"; rc_is "lock: deleting the fork's prs is let through" 0 $?
+q branch -q -D prs-copy extra/grown-from-prs
 
 # --- pr-check uses the same scanner
 out="$("$PC" leak)"; rc_is "pr-check: still refuses a personal name" 1 $?; has "pr-check: shows the line through push-check" "Zebrafinch" "$out"
@@ -173,7 +190,7 @@ has "release: the copy is what gets tagged and published" "overwrite origin/main
 sed -i 's/^- live only: yes$/- live only: no/' "$K/MY-EXTRAS.md"
 out="$("$X" release --dry-run 2>&1)"; hasnt "release: live only: no is not held" "live only" "$out"
 sed -i '/^- live only: no$/d' "$K/MY-EXTRAS.md"
-out="$("$X" release --dry-run 2>&1)"; rc_is "release: dry run passes the checks" 0 $?; has "release: plan shown" "tag prs" "$out"; has "release: first tag is v1.0.0" "v1.0.0" "$out"
+out="$("$X" release --dry-run 2>&1)"; rc_is "release: dry run passes the checks" 0 $?; has "release: plan shown" "tag prs" "$out"; hasnt "release: plan does not push prs" "push prs to" "$out"; has "release: first tag is v1.0.0" "v1.0.0" "$out"
 has "release: notes name the kit and the extras" "Orca-kit v1.0.0: Artekka's orchestration kit 1.1 plus 2 extras" "$out"; has "release: notes list an extra by group" "- ✨ **Tabs**: tab colors" "$out"; has "release: notes point at the full list" "described in EXTRAS.md" "$out"; has "release: page step shown" "Release page" "$out"; has "release: README step shown" "rewrite README's top block" "$out"; has "release: first entry" "First official release: Artekka's 1.1 plus 2 extras" "$out"
 hasnt "release: dry run leaves README alone" "v1.0.0" "$(git -C "$K" show prs:README.md)"
 out="$("$X" release --help 2>&1)"; rc_is "release: an unknown option is refused, not run" 64 $?; has "release: names the option" "unknown option --help" "$out"
@@ -192,6 +209,7 @@ xp="$(git -C "$K" show prs:EXTRAS.md)"; has "extras page: every extra, grouped" 
 out="$("$X" check)"; rc_is "check: readme commits belong to the extra" 0 $?
 [ "$(git -C "$R" rev-parse extra/fork-readme)" = "$(git -C "$K" rev-parse extra/fork-readme)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL release: readme extra branch not pushed to the fork"; }
 [ "$(git -C "$R" rev-parse main)" = "$(git -C "$K" rev-parse prs)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL release: fork main is not prs"; }
+[ -z "$(git -C "$R" branch --list prs)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL release: prs was pushed to the fork"; }
 [ "$(git -C "$R" rev-parse v1.0.0^{commit})" = "$(git -C "$K" rev-parse prs)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL release: tag not on the fork"; }
 out="$("$X" news)"; has "news: released main shown" "Your main (released): v1.0.0." "$out"
 echo more2 > "$K/my-extras/x"; q commit -qam "tracking 3"

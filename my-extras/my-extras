@@ -22,8 +22,8 @@ Usage: my-extras <command>
            its merge on a copy of prs, runs the gate on that copy, and tags and publishes the copy; it
            refuses when the extra cannot be taken out cleanly)
            tags prs with the kit's own version (v1.0.0 first; the last number bumps unless --minor/--major;
-           Artekka's version goes in the title and notes), pushes prs,
-           overwrites the fork's official branch (MY_EXTRAS_OFFICIAL, default main, with --force-with-lease),
+           Artekka's version goes in the title and notes), never pushes prs itself (prs goes only to the private
+           backup remote; push-check's pre-push lock refuses it anywhere else), overwrites the fork's official branch (MY_EXTRAS_OFFICIAL, default main, with --force-with-lease),
            pushes the tag and makes a GitHub Release page on the fork (notes = the kit version and the extras'
            new and changed extras, scanned by push-check first). Before the gate it rewrites the fork's own
            README blocks on branch extra/<MY_EXTRAS_README_EXTRA, default fork-readme> (the top block: version,
@@ -61,7 +61,7 @@ DAY = 24 * 3600
 def git(*args, check=True):
     r = subprocess.run(["git", "-C", REPO, *args], capture_output=True, text=True)
     if check and r.returncode != 0:
-        raise SystemExit("my-extras: git %s failed: %s" % (" ".join(args), r.stderr.strip()))
+        raise SystemExit("my-extras: git %s failed: %s" % (" ".join(args), (r.stdout + r.stderr).strip()))   # a pre-push hook's reason is on stdout
     return r.stdout.strip()
 
 
@@ -569,7 +569,6 @@ def cmd_release(dry, bump="patch"):
     old = git("rev-parse", "--verify", "-q", "%s/%s" % (ORIGIN, OFFICIAL), check=False)
     plan = [update_readme(tag, prev, extras, rows, True),
             "tag prs (%s) as %s" % (sha, tag),
-            "push prs to %s" % ORIGIN,
             "overwrite %s/%s with prs (force-with-lease; it held %s)" % (ORIGIN, OFFICIAL, old[:7] if old else "nothing"),
             "push the tag %s" % tag,
             "make the GitHub Release page %s on %s" % (tag, repo or "(no GitHub origin: skipped)")]
@@ -579,7 +578,7 @@ def cmd_release(dry, bump="patch"):
             git("worktree", "remove", "--force", wt, check=False)
             plan.insert(1, report + " (the README step comes first, so the real copy carries it)")
             plan[2] = "tag that copy as %s" % tag
-            plan[4] = plan[4].replace("with prs", "with that copy")
+            plan = [p.replace("with prs", "with that copy") if p.startswith("overwrite ") else p for p in plan]
         print("release (dry run) would, after a green gate `%s`%s:" % (GATE, " on that copy" if held else ""))
         for p in plan:
             print("  " + p)
@@ -596,7 +595,7 @@ def cmd_release(dry, bump="patch"):
         where, sha = wt, what[:7]
         print("  " + report)
         plan[1] = "tag the copy without the live-only extras (%s) as %s" % (sha, tag)
-        plan[3] = plan[3].replace("with prs", "with that copy")
+        plan = [p.replace("with prs", "with that copy") if p.startswith("overwrite ") else p for p in plan]
     print("gate: " + GATE + (" (on the copy)" if held else ""))
     r = subprocess.run(GATE, shell=True, cwd=where, capture_output=True, text=True)
     if wt:
@@ -605,12 +604,18 @@ def cmd_release(dry, bump="patch"):
         tail = "\n".join((r.stdout + r.stderr).splitlines()[-12:])
         raise SystemExit("release refused: the gate is red (exit %d). Last lines:\n%s" % (r.returncode, tail))
     git("tag", "-a", tag, what, "-m", "%s Orca-kit %s on Artekka's kit %s, plus the extras listed in %s" % (RELEASE_MARK, tag, version("prs"), EXTRAS_PAGE))
-    git("push", ORIGIN, "prs")
-    if git("rev-parse", "--verify", "-q", "extra/" + README_EXTRA, check=False):
-        git("push", ORIGIN, "extra/" + README_EXTRA)   # the README commits live on that branch: back it up with prs
-    lease = "--force-with-lease=%s:%s" % (OFFICIAL, old) if old else "--force-with-lease"
-    git("push", lease, ORIGIN, what + ":refs/heads/" + OFFICIAL)
-    git("push", ORIGIN, "refs/tags/" + tag)
+    # prs itself is never pushed here: it goes only to the private backup remote (decided 2026-11-12). The pre-push lock
+    # (push-check) refuses prs-only commits on any other remote; MY_EXTRAS_RELEASE_TAG lets through, for these pushes
+    # only, what this tag already holds.
+    os.environ["MY_EXTRAS_RELEASE_TAG"] = tag
+    try:
+        if git("rev-parse", "--verify", "-q", "extra/" + README_EXTRA, check=False):
+            git("push", ORIGIN, "extra/" + README_EXTRA)   # the README commits live on that branch
+        lease = "--force-with-lease=%s:%s" % (OFFICIAL, old) if old else "--force-with-lease"
+        git("push", lease, ORIGIN, what + ":refs/heads/" + OFFICIAL)
+        git("push", ORIGIN, "refs/tags/" + tag)
+    finally:
+        os.environ.pop("MY_EXTRAS_RELEASE_TAG", None)
     page = "skipped (no network)" if NO_NET else "skipped (origin is not on GitHub)" if not repo else ""
     if not page:
         r = subprocess.run(["timeout", "60", "gh", "release", "create", tag, "--repo", repo, "--title",
