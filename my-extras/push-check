@@ -68,17 +68,57 @@ scan_tree_own() {   # every file at a ref, minus the lines the upstream kit's tr
     | awk -v pre="$1:" -v theirs="$THEIRS" 'FILENAME==theirs{seen[$0]=1; next} {l=substr($0, length(pre)+1); k=l; sub(/:[0-9]+:/, ":", k); if (!(k in seen)) print}' "$THEIRS" - >>"$HITS"
 }
 zero=0000000000000000000000000000000000000000
+# prs lock (2026-11-13): prs, and every commit only prs holds, goes to the private backup remote
+# (MY_EXTRAS_BACKUP, default backup; matched by URL) and nowhere else. "Only prs holds" = on prs (or the backup's
+# copy of it) and on no other remote's branch (origin, upstream: already public) and no extra/* or pr/* branch (their
+# own commits go to pull requests). An extra/* or pr/* branch that grew out of prs counts as prs, not as an extra.
+# The one exception: my-extras release sets MY_EXTRAS_RELEASE_TAG=<its new tag> for its own pushes, and a push whose
+# commits that tag already holds passes. A branch delete passes. Not covered: `git push --no-verify`.
+prs_lock() {   # <remote name> <url>, the hook's ref lines on stdin; 0 = allowed, 1 = refused (reason printed)
+  local name="$1" url="$2" bk burl lref lsha rref rsha excl r marker only new hit tc
+  bk="${MY_EXTRAS_BACKUP:-backup}"; burl="$(g config --get "remote.$bk.url" 2>/dev/null)"
+  norm() { local u="${1%/}"; printf '%s' "${u%.git}"; }
+  if [ -n "$burl" ] && [ "$(norm "$url")" = "$(norm "$burl")" ]; then cat >/dev/null; return 0; fi
+  g rev-parse -q --verify refs/heads/prs >/dev/null || { cat >/dev/null; return 0; }   # no prs here: nothing to lock
+  marker="$(g rev-list --first-parent --reverse refs/heads/prs --not "$UPREF" 2>/dev/null | head -n1)"
+  while read -r lref lsha rref rsha; do
+    [ -n "${lsha:-}" ] && [ "$lsha" != "$zero" ] || continue
+    tc=""; [ -n "${MY_EXTRAS_RELEASE_TAG:-}" ] && tc="$(g rev-parse -q --verify "refs/tags/$MY_EXTRAS_RELEASE_TAG^{commit}")"
+    released() { [ -n "$tc" ] && [ -z "$(g rev-list -n1 "$lsha" --not "$tc" 2>/dev/null)" ]; }   # all of it is in the release tag
+    if [ "$rref" = refs/heads/prs ] || { [ "$lref" = refs/heads/prs ] && ! released; }; then
+      echo "REFUSED: prs goes only to the private remote '$bk' (prs lock), not to $name. Push it with: git push $bk prs"
+      return 1
+    fi
+    excl=()
+    while read -r r; do
+      case "$r" in refs/remotes/"$bk"/*|"$lref") continue ;; esac
+      case "$r" in refs/heads/*)   # a local extra/pr branch counts only if it did not grow out of prs
+        [ -n "$marker" ] && g merge-base --is-ancestor "$marker" "$r" 2>/dev/null && continue ;; esac
+      excl+=("$r")
+    done < <(g for-each-ref --format='%(refname)' refs/remotes refs/heads/extra refs/heads/pr)
+    only="$(g rev-list refs/heads/prs $(g for-each-ref --format='%(refname)' "refs/remotes/$bk") --not "${excl[@]}" 2>/dev/null | sort)"
+    new="$(g rev-list "$lsha" --not "${excl[@]}" 2>/dev/null | sort)"
+    hit="$(comm -12 <(printf '%s\n' "$only") <(printf '%s\n' "$new") | grep -c .)"
+    [ "$hit" -gt 0 ] || continue
+    released && continue   # the release's own push: everything in it is in the release tag
+    echo "REFUSED: ${lref#refs/heads/} carries $hit commit$([ "$hit" = 1 ] || echo s) that only prs holds; those go only to the private remote '$bk' (prs lock), not to $name."
+    return 1
+  done
+  return 0
+}
 case "$cmd" in
   tree) [ $# -ge 1 ] || usage; for r in "$@"; do scan_tree "$r"; done ;;
   diff) [ $# -eq 2 ] || usage; scan_commits "$1..$2" ;;
   file) [ $# -ge 1 ] || usage; for f in "$@"; do grep -n -i -E -f "$PAT" "$f" 2>/dev/null | sed "s|^|$f:|" >>"$HITS"; done ;;
   hook)
     remote="${1:-origin}"
+    LINES="$(cat)"
+    prs_lock "$remote" "${2:-$remote}" <<<"$LINES" || exit 1
     while read -r lref lsha rref rsha; do
       [ -n "${lsha:-}" ] && [ "$lsha" != "$zero" ] || continue    # a branch delete carries nothing
       scan_tree_own "$lsha"
       scan_commits "$lsha" --not --remotes="$remote" --remotes="$UPREMOTE"    # every commit neither the remote nor the upstream kit holds yet
-    done ;;
+    done <<<"$LINES" ;;
 esac
 hits="$(grep -c . "$HITS")"
 if [ "$hits" -gt 0 ]; then
