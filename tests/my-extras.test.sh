@@ -120,8 +120,11 @@ out="$("$PCK" diff upstream/main extra/leak)"; rc_is "push-check: word in added 
 out="$("$PCK" diff upstream/main extra/dots)"; rc_is "push-check: clean diff passes" 0 $?
 out="$(MY_EXTRAS_WORDS="$TMP/none" "$PCK" tree prs 2>&1)"; rc_is "push-check: no word list = 64" 64 $?; has "push-check: says no list" "no private word list" "$out"
 out="$("$PCK" bogus 2>&1)"; rc_is "push-check: usage" 64 $?
-out="$("$PCK" install)"; rc_is "push-check: install" 0 $?; has "push-check: hook path shown" "hooks/pre-push" "$out"
+GH="$TMP/global-hooks"; mkdir -p "$GH"; printf '#!/bin/sh\nexit 0\n' > "$GH/dispatch"; chmod +x "$GH/dispatch"; ln -s dispatch "$GH/pre-push"
+printf '[core]\n\thooksPath = %s\n' "$GH" > "$TMP/gitconfig-global"   # a machine with a global hooks folder (a dispatcher)
+out="$(GIT_CONFIG_GLOBAL="$TMP/gitconfig-global" "$PCK" install)"; rc_is "push-check: install" 0 $?; has "push-check: hook path shown" "hooks/pre-push" "$out"
 [ -x "$K/.git/hooks/pre-push" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL push-check: hook not executable"; }
+[ "$(cat "$GH/dispatch")" = "$(printf '#!/bin/sh\nexit 0')" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL push-check: install wrote through the global hooks folder"; }
 q checkout -q -b work prs; echo fine >> "$K/hud.ts"; q commit -qam "a clean change"
 out="$(git -C "$K" push origin work 2>&1)"; rc_is "hook: clean new branch pushes" 0 $?
 echo "a zebrafinch landed" >> "$K/hud.ts"; q commit -qam "adds a word"
