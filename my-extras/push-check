@@ -26,7 +26,10 @@ g() { git -C "$REPO" "$@"; }
 usage() { sed -n '8,15p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 64; }
 
 if [ "$cmd" = install ]; then
-  hooks="$(g rev-parse --git-path hooks)"; case "$hooks" in /*) ;; *) hooks="$REPO/$hooks" ;; esac
+  # The repo's OWN hooks folder, never core.hooksPath: a global hooks folder (one dispatcher, linked under every hook
+  # name, that runs the key scan and then each repo's own hook) was overwritten through its pre-push link (2026-11-14).
+  hooks="$(g rev-parse --git-common-dir)/hooks"; case "$hooks" in /*) ;; *) hooks="$REPO/$hooks" ;; esac
+  [ -L "$hooks/pre-push" ] && { echo "push-check: $hooks/pre-push is a link; refusing to write through it" >&2; exit 1; }
   mkdir -p "$hooks"
   cat >"$hooks/pre-push" <<'HOOK'
 #!/usr/bin/env bash
