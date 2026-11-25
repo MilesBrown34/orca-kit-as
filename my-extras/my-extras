@@ -169,10 +169,13 @@ def stray_commits():
     Two such commits that undo each other exactly (a change and its restore) leave prs as it was,
     so neither counts."""
     out, ids, found = [], None, []
-    for sha in git("rev-list", "--no-merges", base() + "..prs").splitlines():
-        if git("branch", "--list", "extra/*", "--contains", sha):
-            continue
-        files = [f for f in git("show", "--name-only", "--format=", sha).splitlines() if f]
+    # One git call, not two per commit: with hundreds of commits on prs the per-commit form took ~5 s, past the
+    # start menu's 3 s limit, so the menu dropped this header (and its red ▲) without a word (2026-11-24).
+    # A commit an extra branch holds is one reachable from it, so those branches are simply excluded here.
+    extras = ["^" + r for r in git("for-each-ref", "--format=%(refname)", "refs/heads/extra/").split()]
+    log = git("log", "--no-merges", "--name-only", "--format=\x01%H", "prs", "^" + base(), *extras)
+    for chunk in log.split("\x01")[1:]:
+        sha, *files = [f for f in chunk.splitlines() if f]
         if files and all(f.startswith(TRACKING) or f == LESSONS_FILE for f in files):
             continue
         ids = extra_patch_ids() if ids is None else ids
