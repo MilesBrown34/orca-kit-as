@@ -81,12 +81,12 @@ def touch(name):
         f.write(str(int(time.time())))
 
 
-def fetch(force=False):
+def fetch(force=False, wait="2"):
     if NO_NET or not (force or stamp_old("my-extras-fetch")):
         return
     touch("my-extras-fetch")   # even when offline: try again tomorrow, never slow every start
     remote = UP.split("/")[0]
-    subprocess.run(["timeout", "2", "git", "-C", REPO, "fetch", "-q", remote],
+    subprocess.run(["timeout", wait, "git", "-C", REPO, "fetch", "-q", remote],
                    capture_output=True, text=True)
 
 
@@ -718,8 +718,10 @@ def good(text):
 
 def cmd_header():
     """Left: Artekka's kit, green when prs has all of it, red when he has something prs lacks.
-    Right: the fork's released main (the newest release tag); prs is normally ahead of it."""
-    fetch()
+    Right: the fork's released main (the newest release tag); prs is normally ahead of it.
+    Checks Artekka's kit on every start (the owner, 2026-11-25: a once-a-day check showed a new release up to a day
+    late); a fetch takes ~0.3 s, capped at 1 s so the start menu's 2 s budget is never spent on it."""
+    fetch(force=True, wait="1")
     mine = version(base())
     ahead = int(git("rev-list", "--count", "prs.." + UP) or 0)
     nv = version(UP)
