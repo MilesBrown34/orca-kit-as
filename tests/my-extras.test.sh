@@ -3,6 +3,7 @@
 # Sandboxed: a fake "his kit" repo and a fake kit folder; no network, no gh.
 # Also checks the REAL kit folder: prs may hold no change that belongs to no extra.
 set -u
+unset TMUX TMUX_PANE   # never reach the caller's real tmux (tests/no-real-tmux.test.sh)
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; X="$ROOT/my-extras/my-extras"; PC="$ROOT/my-extras/pr-check"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 pass=0; fail=0
