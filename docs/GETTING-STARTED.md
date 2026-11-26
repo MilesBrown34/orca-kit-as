@@ -333,9 +333,11 @@ and it will make the change for you. For example:
   scripts find a running session by matching `claude --name <Name>`. Keep names one word.
 - **A dedicated validator:** add a sibling that only verifies and never builds, and name it
   in ORCHESTRATION.md → Validator seat. It is independent of every row by construction.
-- **Upgrading the plugin:** `claude plugin marketplace update artekka-kits`, then
+- **Upgrading the plugin:** ask Claude "update the kit" (`/orcastration-kit:kit-update`), or by hand
+  `claude plugin marketplace update artekka-kits`, then
   `claude plugin update orcastration-kit@artekka-kits`, restart sessions, and re-run
   `/orcastration-kit:kit-init` (it only adds what's missing). Coming from 0.16 (the old plugin id): follow
-  "Upgrading from 0.16" in the README first; it is one install step.
+  "Upgrading from 0.16" in the README first; it is one install step. kit-init never overwrites a project's copied
+  session scripts; `scripts/kit-update.sh projects` lists the older ones and `refresh <project>` replaces them and adds the ones it lacks.
 - Further reading: `skills/orchestrate/SKILL.md` (the seat's loop) and `docs/LESSONS.md`
   (why each rule exists).
