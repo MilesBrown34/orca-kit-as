@@ -102,6 +102,11 @@ q checkout -q -b extra/priv upstream/main; echo x > "$K/MY-EXTRAS.md.x"; mkdir -
 out="$("$PC" priv)"; rc_is "pr-check: private file refused" 1 $?; has "pr-check: names it" "my-extras/y" "$out"
 q checkout -q -b extra/both upstream/main; q merge --no-ff extra/dots -m "both"; q checkout -q prs
 out="$("$PC" both)"; rc_is "pr-check: merge refused" 1 $?; has "pr-check: one extra at a time" "merge commit" "$out"
+# an extra that sits on top of another: the lower one can still go alone, the upper one cannot
+q checkout -q -b extra/upper extra/dots; echo "upper" >> "$K/hud.ts"; q commit -am upper; q checkout -q prs
+out="$("$PC" dots)"; rc_is "pr-check: an extra with another built on it still passes" 0 $?
+out="$("$PC" upper)"; rc_is "pr-check: the extra built on another is refused" 1 $?; has "pr-check: says which it shares with" "extra/upper shares commits with extra/dots" "$out"
+q branch -D extra/upper
 out="$("$PC" nope)"; rc_is "pr-check: unknown branch" 1 $?
 out="$("$PC" 2>&1)"; rc_is "pr-check: usage" 64 $?
 out="$(MY_EXTRAS_WORDS="$TMP/none" "$PC" dots)"; rc_is "pr-check: no word list refused" 1 $?; has "pr-check: says why" "no private word list" "$out"

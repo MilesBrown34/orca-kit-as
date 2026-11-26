@@ -356,7 +356,7 @@ def release_notes(tag, extras, rows):
     else:
         lines += ["No extra is new or changed in this release.", ""]
     lines += ["Install: `claude plugin marketplace add <this repository>` then `claude plugin install orcastration-kit@artekka-kits`.",
-              "The extras' own notes are in CHANGELOG.md under Unreleased; everything else is Artekka's kit as released."]
+              "The extras' own notes are the block at the top of CHANGELOG.md; everything below it is Artekka's changelog as released."]
     return "\n".join(lines) + "\n"
 
 
