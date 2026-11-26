@@ -1,3 +1,27 @@
+<!-- own-fork:top -->
+**This is PRS's fork of [Artekka's original orchestration kit](https://github.com/Artekka/orcastration-kit).** It is his kit, kept current with his releases, plus 29
+extras: things built while running it on real projects, kept as separate branches and offered to him one at a time.
+Install this fork to get all of them; **[the full list of extras](EXTRAS.md)** says what each one does.
+The official release is **v1.0.3**, on Artekka's 0.9.0; releases are on the Releases page, and this fork's changelog is at
+the end of this file.
+
+New and changed in v1.0.3. ✨ Feature: something new to use or see · 🐛 Fix: something broken, repaired · 🔧 Update: a change to how the workflow runs.
+
+#### Start and setup
+
+- 🐛 **Kit update** (changed): the project report and refresh compare with the folder a folder install is read from, not the installed copy
+
+#### Status bar
+
+- 🐛 **HUD spawn directory** (changed): the quiet chip runs a folder install's quiet-mode.sh from the kit's own folder, not the installed copy
+
+#### Seat, verifier and lessons
+
+- 🔧 **Lessons clean** (changed): the clean counts repeated lessons and proposes where each should live (a hook or test, a skill line, a rule line), for you to approve one by one
+- ✨ **Lesson homes**: repeated lessons live where sessions read them: falsify, verifier, board and orchestrate lines and two brief-template items; a recycled builder's brief also carries its row's STATUS.md, so it resumes instead of restarting; `gate-throttle.sh --log` refuses a tree with uncommitted or untracked paths (gate evidence names a committed tree); a board hook refuses a new `HH:MMZ` stamp that is ahead of the clock
+- 🔧 **Retro asks before remembering**: the retro skill turns a correction into a memory only when the human said to keep it ("remember this", or words to that effect); otherwise the fix in the work is enough
+<!-- /own-fork:top -->
+
 <p align="center"><img src="assets/orcastration-kit-logo.png" alt="Orcastration Kit logo: an orca leaping from a wave beside a gear" width="520"></p>
 
 # Orcastration Kit
@@ -14,7 +38,7 @@ project: three concurrent sessions, ~15 workstreams, one evening, zero collision
 ```bash
 # 1. Install into your repo (normal shell, not inside Claude; on Windows run `wsl` first)
 cd ~/projects/myapp
-claude plugin marketplace add Artekka/orcastration-kit
+claude plugin marketplace add <this-repo>   # <this-repo> = this GitHub page's owner/name, from its address
 claude plugin install orcastration-kit@artekka-kits --scope project
 
 # 2. Set up the repo and start the team — inside Claude; tell it your test command,
@@ -102,7 +126,7 @@ Per repo (recommended — the kit is active only in the repos you install it int
 Run from inside the repo:
 
 ```bash
-claude plugin marketplace add Artekka/orcastration-kit   # or a local path
+claude plugin marketplace add <this-repo>   # this GitHub page's owner/name, or a local path
 claude plugin install orcastration-kit@artekka-kits --scope project   # or --scope local
 ```
 
@@ -114,13 +138,13 @@ Then, in each project: run `/orcastration-kit:kit-init` once (it copies the scri
 `scripts/`), then `bash scripts/start-team.sh`. Step by step: [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md).
 
 Per-project (self-describing repo — teammates/machines get the plugin offered
-automatically) — add to the project's `.claude/settings.json`:
+automatically) — add to the project's `.claude/settings.json` (`<this-repo>` as above):
 
 ```json
 {
   "extraKnownMarketplaces": {
     "artekka-kits": {
-      "source": { "source": "github", "repo": "Artekka/orcastration-kit" }
+      "source": { "source": "github", "repo": "<this-repo>" }
     }
   },
   "enabledPlugins": { "orcastration-kit@artekka-kits": true }
@@ -507,3 +531,23 @@ branch and PR flow, commit messages and the optional pre-push secret scan. Every
 
 - Miles Brown (@MilesBrown34): also presented the disk-cleanup issue behind `retro-worktrees.sh`, `docker-cache-cap.sh` and the low-disk guard
 - Naga/Omie (@Babasher): presented the disk-cleanup issue behind the same scripts
+
+## PRS's changelog
+
+Artekka's own changelog is in [CHANGELOG.md](CHANGELOG.md), his releases top down; the extras' lines sit there under
+Unreleased. Below, one entry per release of this fork, newest first.
+
+<!-- own-fork:changelog -->
+
+### v1.0.3 (2026-11-11)
+Artekka's kit still 0.9.0. New extras: Lesson homes, Retro asks before remembering. Changed: Kit update, HUD spawn directory, Lessons clean.
+
+### v1.0.2 (2026-11-10)
+Artekka's kit still 0.9.0. New extras: Falsify checklist, Force-push guard, HUD spawn directory, Lean board, Lessons clean, Pane keys, Seat checks, Seat keeps working while it waits, Seat never codes, subagents included, Validator lanes, Verifier checks stubs. Changed: Start word, Programs and live version, Secrets guard, Lessons from the checks. Extras given to his kit or retired: CPU temperature, Cap count fix, Gate log, Gate memory, Model badges, Session state.
+
+### v1.0.1 (2026-10-26)
+Artekka's kit still 0.9.0. New extras: Rules by path and a review checklist, Secrets guard, Verifier reads the base. Changed: Kit update, HUD setup Done, Koi icon, Lessons from the checks.
+
+### v1.0.0 (2026-10-23)
+First official release: Artekka's 0.9.0 plus 20 extras.
+<!-- /own-fork:changelog -->
