@@ -420,7 +420,8 @@ def gone_parts(gone, extras):
     retired = set()
     for h in history:
         (retired if "(retired" in h else given).add(h.split(" (", 1)[0].strip())
-    kinds = [("Now in the owner's live kit only, not published", lambda n: n in live, lambda n: n),
+    kinds = [("Now in the owner's live kit only, not published", lambda n: n in live or into.get(n) in live,
+              lambda n: "%s (folded into %s)" % (n, into[n]) if n in into else n),
              ("Folded into another extra", lambda n: n in into, lambda n: "%s (into %s)" % (n, into[n])),
              ("Given to Artekka's kit", lambda n: n in given, lambda n: n),
              ("Retired", lambda n: n in retired, lambda n: n)]
