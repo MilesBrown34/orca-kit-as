@@ -10,13 +10,39 @@
     "variant": {
       "type": "string",
       "title": "Variant",
-      "description": "band draws the 10-row band above the prompt, pane opens the side pane, off draws nothing (sessions still report).",
+      "description": "band draws the band above the prompt (10 rows, 12 with layout groups), pane opens the side pane, off draws nothing (sessions still report).",
       "default": "band",
       "options": [
         "band",
         "pane",
         "off"
       ]
+    },
+    "layout": {
+      "type": "string",
+      "title": "Layout",
+      "description": "classic: the band and pane as the upstream HUD draws them (two columns of sessions, the keys on the first row). groups: each orchestrator heads its project's sessions ([+]/[-] opens them), one scrolling list in a 12-row band, the keys on the top border, a PROJECTS column, alerts at the right, your own name in blue.",
+      "default": "classic",
+      "options": [
+        "classic",
+        "groups"
+      ]
+    },
+    "paneIcon": {
+      "type": "string",
+      "title": "Pane icon",
+      "description": "The picture at the top of the pane: helmet (the horned helmet) or koi (a white koi with red patches).",
+      "default": "helmet",
+      "options": [
+        "helmet",
+        "koi"
+      ]
+    },
+    "backgroundState": {
+      "type": "boolean",
+      "title": "Background work state",
+      "description": "A session whose turn ended while background work it started (a shell, a subagent, a workflow) still runs shows ◔ bg and the job, instead of ○ idle.",
+      "default": false
     },
     "contextAmberMark": {
       "type": "number",
@@ -71,6 +97,48 @@
       "title": "Show in sessions",
       "description": "Comma-separated session names that draw the HUD, e.g. Orca,Vali (kit-init sets it to your seat). Exact and case-sensitive. Empty shows it in every session. Every session still writes its heartbeat either way.",
       "default": "Orca"
+    },
+    "hideItems": {
+      "type": "string",
+      "title": "Hidden items",
+      "description": "Comma-separated ids of items to switch off, e.g. history,dot (README: Items). `dot` hides the account dot at the start of each session row. The setup page (scripts/hud-guide.sh open in the kit) picks them on a picture.",
+      "default": ""
+    },
+    "trackApps": {
+      "type": "string",
+      "title": "Tracked programs",
+      "description": "Comma-separated programs that get a chip while they run, naming the sessions that started them, e.g. blender,godot,gemini. A name matches a program file (or the script a runtime runs) starting with it; label=name uses another file name. Empty (the default) switches the chips off.",
+      "default": ""
+    },
+    "autoWindowsApps": {
+      "type": "boolean",
+      "title": "Find Windows programs",
+      "description": "Any Windows program a session starts and waits on gets a chip under its own name, without being listed in trackApps (on WSL). Programs opened by hand are not found this way.",
+      "default": false
+    },
+    "ignoreApps": {
+      "type": "string",
+      "title": "Programs never shown",
+      "description": "Comma-separated Windows program names that never get a chip of their own: helpers the sessions and the HUD run all the time.",
+      "default": "cmd,powershell,pwsh,conhost,curl,tasklist,explorer,wsl,wslhost,where,whoami,clip,reg,taskkill,code"
+    },
+    "windowsAppsCmd": {
+      "type": "string",
+      "title": "Windows programs command",
+      "description": "Prints Windows' running programs as tasklist CSV, so a tracked program started outside a session counts too. Run at most every commitSeconds. Empty skips Windows.",
+      "default": "T=/mnt/c/Windows/System32/tasklist.exe; [ -x \"$T\" ] && \"$T\" /fo csv /nh"
+    },
+    "comfyUrl": {
+      "type": "string",
+      "title": "ComfyUI address",
+      "description": "A ComfyUI server whose job queue gets a chip while it has jobs, e.g. http://127.0.0.1:8188. Empty (the default) skips it.",
+      "default": ""
+    },
+    "boardFile": {
+      "type": "string",
+      "title": "Board file",
+      "description": "The project's board, relative to its main checkout, e.g. docs/orchestration/AGENT_BOARD.md. Its DEPLOY slot line, e.g. 'DEPLOY FREE (live v1.4.2)', gives the live-version chip. Empty (the default): no chip.",
+      "default": ""
     },
     "statusDir": {
       "type": "string",
@@ -131,6 +199,12 @@
       "title": "Quiet mode script (chip visibility)",
       "description": "The chip is shown only when this file exists in the session's directory (or quiet mode is already on), because the on/off commands need it. A relative path resolves against the session directory. Empty always shows the chip.",
       "default": "scripts/quiet-mode.sh"
+    },
+    "projectNamesFile": {
+      "type": "string",
+      "title": "Project short names file",
+      "description": "The PROJECTS key's short names: one '<project folder> <short name>' per line, '#' comments allowed. A project listed twice, or a line that is not two words, refuses the whole file (said on the status line) and full names show. A missing file means full names.",
+      "default": "~/.orcastration-kit/hud-projects.conf"
     }
   }
 }

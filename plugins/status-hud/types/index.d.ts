@@ -1,4 +1,5 @@
-export type Busy = 'busy' | 'idle' | 'shell'
+/** `bg`: the turn ended but background work it started (a shell, a subagent, a workflow) is still running and will wake it. */
+export type Busy = 'busy' | 'idle' | 'shell' | 'bg'
 
 /** One session's self-report, written to <statusDir>/sessions/<id>.json. */
 export type Heartbeat = {
@@ -12,6 +13,12 @@ export type Heartbeat = {
   state: Busy
   activity: string
   at: number
+  /** The kit project the session works in (its main checkout's folder name); absent outside a repo. */
+  project?: string
+  /** Tracked programs (trackApps) running under this session, one label per instance. */
+  apps?: string[]
+  /** The orchestrator (seat) name in its project's team block: the session of that name heads the project's group. */
+  seat?: string
 }
 
 /** The shared host reading, written to <statusDir>/host.json by whichever session finds it stale. */
@@ -24,6 +31,12 @@ export type Host = {
   disks: { mount: string; usedGb: number; totalGb: number }[]
   gpu: { util: number; vramUsedGb: number; vramTotalGb: number; tempC: number } | null
   commit: { usedPct: number; limitGb: number; usedGb: number; at: number } | null
+  /** Tracked programs running anywhere on the machine (Linux and, on WSL, Windows), by label. */
+  apps?: Record<string, number>
+  /** Windows' tracked-program counts and when they were read (the Windows call is slow, so it is spaced out). */
+  winApps?: { n: Record<string, number>; at: number } | null
+  /** ComfyUI's queue (comfyUrl); null when it does not answer. */
+  queue?: { running: number; pending: number } | null
   hist: { load: number[]; ram: number[]; gpu: number[] }
 }
 
@@ -38,6 +51,10 @@ export type Snapshot = {
   quietAvail?: boolean
   /** The last failed press, shown as a red chip until `until` (epoch ms). */
   quietErr?: QuietErr | null
+  /** The live version of this session's project, from its board ('' = none recorded). */
+  live?: string
+  /** Short project names for the projects key (projectNamesFile), by project folder name. */
+  projectNames?: Record<string, string>
 }
 
 export type QuietErr = { wanted: boolean; msg: string; until: number }
@@ -50,6 +67,10 @@ declare module 'claude-code' {
       flash: Record<string, number>
       /** Highlighted session index in the pane. */
       sel: number
+      /** Projects whose orchestrator row is open ([-]): its workers show beneath it. Everything starts closed. */
+      open: string[]
+      /** How many rows the band's session list is scrolled down. */
+      scroll: number
       /** Runtime variant override from /hud (config is the default). */
       variant: string | null
     }

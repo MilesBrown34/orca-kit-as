@@ -9,7 +9,7 @@ function ansi(lines: Line[]): string {
     .map(l => l.map(sg => sg.runs.map(r => `\x1b[38;2;${hex(r.fg)}m${r.bg ? `\x1b[48;2;${hex(r.bg)}m` : ''}${r.bold ? '\x1b[1m' : ''}${r.text}\x1b[0m`).join('')).join(''))
     .join('\n')
 }
-const S = (name: string, k: number, state: Heartbeat['state'], account: number, activity: string): Heartbeat => ({ id: name, name, model: 'opus', account, tokens: k * 1000, window: 1_000_000, state, activity, at: 0 })
+const S = (name: string, k: number, state: Heartbeat['state'], account: number, activity: string): Heartbeat => ({ id: name, name, model: 'opus', account, tokens: k * 1000, window: 1_000_000, state, activity, at: 0, project: 'app', seat: 'Orca' })
 const sessions = [
   S('Orca', 170, 'busy', 1, 'orchestrating · train 12 gate queued'), S('Vali', 113, 'busy', 1, 'AUDIT train 11'), S('Vali2', 105, 'busy', 1, 're-check row 7-4b r3'),
   S('Vali4', 92, 'busy', 1, 'READ row 6-4 r3'), S('Sib3', 56, 'busy', 2, 'row 6-3 settings page'), S('Sib5', 352, 'busy', 1, 'row 7-7 gate-final → retro'),
@@ -25,6 +25,6 @@ const snap: Snapshot = {
   },
 }
 const cfg = parseConfig({ quietModeOnCmd: 'x', quietModeOffCmd: 'y' }, '/home/u')
-const [kind = 'band', cols = '180', rows = '10', flash = '0'] = process.argv.slice(2)
-const v = { snap, cfg, flash: flash === '1' ? { Sib5: Date.now() + 5000 } : {}, sel: 5, now: snap.now }
+const [kind = 'band', cols = '180', rows = '12', flash = '0'] = process.argv.slice(2)
+const v = { snap, cfg, flash: flash === '1' ? { Sib5: Date.now() + 5000 } : {}, sel: 0, now: snap.now, open: ['app'] }
 console.log(ansi(kind === 'pane' ? drawPane(v, Number(cols)) : drawBand(v, Number(cols), Number(rows))))
