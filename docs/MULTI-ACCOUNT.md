@@ -98,3 +98,23 @@ scripts/recycle-sibling.sh --dry-run Sib3         # shows "account  ..." and the
   another with `--account N` after their retro, as usual.
 - **Context-fill tooling** (`ctx-fill.py`, the statusline) reads transcripts under `projects/`,
   so it works for every account once `projects` is linked.
+
+## Automatic account choice (optional hooks)
+
+The kit never decides on its own which account a session uses. If you want that decided for you, put
+executables in `~/.orcastration-kit/hooks/` (or `$KIT_HOOKS_DIR`); without them nothing changes.
+
+| Hook | Called | Gets | Effect |
+|---|---|---|---|
+| `pick-account` | `start-team.sh` with no `--account`; `recycle-sibling.sh` with no `--account` | the account the session was on (recycle), else nothing | its output (a config dir, or empty = account 1) is the account to launch on; print the argument back to keep it |
+| `pre-launch` | before **every** claude start: in the tab by `sibling-shell.sh`, by `launch_open` for a tab with no wrapper | `CLAUDE_CONFIG_DIR` = the launch's account | e.g. copy settings onto that account first |
+
+A failing hook is reported and ignored: the launch goes on as if it were not there. `--account N` always
+wins over `pick-account`.
+
+**Reopening a conversation on another account.** A hand-off file (see `scripts/sibling-shell.sh`) may carry
+`resume=<session id>`: the wrapper then starts `claude --resume <id>` with the hand-off's prompt as the next
+message, on the hand-off's `account_dir`, for that one launch. Transcripts are found across accounts only when
+`projects` is linked (step 3 above). This is what a usage-limit hook needs to move a session that hit its limit
+to an account with room without losing the conversation: write the hand-off (model, effort, mode, account_dir,
+resume, prompt_b64), then SIGTERM that session's claude once its turn has ended.
