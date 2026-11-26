@@ -114,6 +114,9 @@ this machine, plus one priority slot for the paths the seat lists in
 `~/.orcastration-kit/runtime/gate-priority.txt` (release/train gates). Lower it if gates flake under load.
 While a priority gate runs (deploy mode) new normal gates wait and the other running gates are confined to the first `GATE_DEPLOY_OTHERS_PCT` (25) percent of the CPUs, then given their own masks back. `gate_reuse_check` (optional; add it to the team block, or set `GATE_REUSE_CHECK`) is a command run as `<it> <the gate command>` before a gate queues: exit 0 means the tree already has a green record, so the gate is skipped.
 `model` / `effort` (both optional) set the default for every launch: `model` is `opus[1m]`, `sonnet[1m]`, `haiku` or a full model id (default `opus[1m]`), `effort` one of `low|medium|high|xhigh|max` (default: not passed). The launch scripts ALWAYS pass `--model` and never inherit the old session's, so a recycled session starts on the model its lane needs, not on whatever the terminal had. `--model` / `--effort` flags override the block; a bad value in the block is ignored with a warning, a bad flag exits 64. Per-lane choices: orchestrate skill, "Model per lane".
+`names` (optional, e.g. `names: Mars,Venus,Vulcan`, a comma list with no spaces) is a pool of sibling names used instead of `prefix` + a number: `start-team.sh` keeps a pool name that is already running and draws the rest at random. A pool smaller than `siblings` refuses with exit 64; the seat's name is never drawn; `--names A,B,C` overrides it for one launch. `numbered: w` (1-4 letters) numbers them, `w1-Mars`, `w2-Venus`...: a running sibling keeps its number, a new one takes the lowest free (`--numbered w` for one launch).
+`validators` (optional, default 0) opens that many validator lanes beside the siblings, named `v1-<name>`, `v2-<name>` from the same `names` pool (no pool: `v1-<prefix>`). A v-lane never builds: the seat gives it READs, train audits, falsify runs and measurements. The letter is the role, so the Validator block can say "the v-lanes". `numbered: v` is refused while `validators` is above 0; a recycle keeps a v-lane's name; `--validators N` overrides the count for one launch.
+`tab_profile` / `tab_color` (both optional) style Windows Terminal tabs on WSL. `tab_profile`: the Windows Terminal profile each tab uses (default: the distro's own, e.g. `Ubuntu`; `none` = Windows Terminal's default). `tab_color`: `auto` (default: one color per repo, remembered in `~/.orcastration-kit/runtime/tab-colors`, so a team matches and two projects differ), a fixed `#rrggbb`, or `none`. Each tab's session also gets `CLAUDE_TAB_COLOR=#rrggbb` and `COLORTERM=truecolor`.
 `terminal` picks how session windows open: `auto` (detect) or one of `wsl-wt`, `wsl-conhost`,
 `tmux`, `tmux-detached`, `macos-iterm`, `macos-terminal`, `gitbash-cmd`, `linux-<emulator>`
 (e.g. `linux-gnome-terminal`), `manual`. `bash scripts/start-team.sh --terminal list` shows
@@ -125,6 +128,7 @@ team:
   seat:             Orca
   prefix:           Sib
   siblings:         2
+  validators:       0
   permission_mode:  normal
   worktrees:        advised
   git_guard:        off
@@ -206,7 +210,7 @@ A sibling that NEVER builds — it only READs (verifies), re-reads fix rounds, v
 falsifies guards, and measures. Independent of every row because it built none of them.
 
 ```
-validator:      <e.g. Check — or "none: any non-builder sibling READs">
+validator:      <e.g. "the v-lanes (v1-<name>): never build" — or Check — or "none: any non-builder sibling READs">
 lanes:          READ · re-read · train/merge verification · falsification · measurement
 never:          build or fix rounds (a validator that builds loses its independence)
 ```
