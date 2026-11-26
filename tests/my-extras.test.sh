@@ -167,6 +167,13 @@ q branch -q extra/grown-from-prs prs; out="$(git -C "$K" push origin extra/grown
 out="$(MY_EXTRAS_RELEASE_TAG=v9.9.9 git -C "$K" push origin prs-copy 2>&1)"; rc_is "lock: an override naming no tag refused" 1 $?
 q tag -a v0.0.1-lock -m t upstream/main; out="$(MY_EXTRAS_RELEASE_TAG=v0.0.1-lock git -C "$K" push origin prs-copy 2>&1)"; rc_is "lock: an override whose tag lacks the commits refused" 1 $?; q tag -d v0.0.1-lock
 [ -z "$(git -C "$R" branch --list prs-copy extra/grown-from-prs)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL lock: a refused branch reached the fork"; }
+# an extra's own commit, merged into prs, goes to its pull request: the branch being pushed holds it too
+q checkout -q -b extra/solo "$(git -C "$K" merge-base prs upstream/main)"; echo "solo" > "$K/solo.txt"; q add solo.txt; q commit -qm "solo extra"; q checkout -q prs
+q merge -q --no-ff extra/solo -m "merge solo"
+out="$(git -C "$K" push origin extra/solo 2>&1)"; rc_is "lock: a merged extra's own branch pushes" 0 $?
+[ -n "$(git -C "$R" branch --list extra/solo)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL lock: the extra did not reach the fork"; }
+out="$(git -C "$K" push origin prs-copy 2>&1)"; rc_is "lock: a copy of prs still refused after an extra went" 1 $?
+q reset -q --hard HEAD~1; q branch -q -D extra/solo
 B="$TMP/backup.git"; git init -q --bare "$B"; q remote add backup "$B"
 out="$(git -C "$K" push backup prs 2>&1)"; rc_is "lock: prs to the backup remote pushes" 0 $?
 [ "$(git -C "$B" rev-parse prs)" = "$(git -C "$K" rev-parse prs)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL lock: backup does not hold prs"; }
