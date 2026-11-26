@@ -18,6 +18,22 @@
         "off"
       ]
     },
+    "hideItems": {
+      "type": "string",
+      "title": "Hidden items",
+      "description": "Comma-separated ids of items to switch off, e.g. history,dot (README: Items). `dot` hides the account dot at the start of each session row.",
+      "default": ""
+    },
+    "paneIcon": {
+      "type": "string",
+      "title": "Pane icon",
+      "description": "The picture at the top of the pane: helmet (the horned helmet) or koi (a white koi with red patches).",
+      "default": "helmet",
+      "options": [
+        "helmet",
+        "koi"
+      ]
+    },
     "contextAmberMark": {
       "type": "number",
       "title": "Context amber mark (tokens)",

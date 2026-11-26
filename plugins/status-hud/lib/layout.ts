@@ -1,5 +1,7 @@
 import type { Heartbeat, Host, Snapshot } from '../types'
 import type { Config } from './config'
+import { chipItem, dotCut, dotOff, keepMeters, shows } from './items'
+import { paneSprite } from './sprites'
 import { C, type Col, type Run, Scr, bar, clamp, graph2, lpad, pad, spark, sprite, trunc } from './cells'
 import { commitLevel, fillLevel, flashPhase, isFlashing, loadLevel, type Level } from './thresholds'
 import { canToggle, QUIET_EXPLAIN } from './quietmode'
@@ -56,7 +58,7 @@ export function chips(v: View): Chip[] {
   if (over.length > 0) out.push({ label: ` ≥${kfmt(cfg.reportMark)}: ${over.map(s => s.name).join(' ')} `, fg: C.white, bg: C.rD })
   if (host && loadLevel(host.load[0], host.threads, cfg) === 'red') out.push({ label: ` load ${host.load[0].toFixed(1)} high `, fg: C.white, bg: C.rD })
   out.push({ label: ` ${snap.sessions.length} sessions `, fg: C.tx, bg: C.gray })
-  return out
+  return out.filter(c => shows(cfg, chipItem(c)))
 }
 
 function chipLine(v: View, width: number, left: string, right: string): Line {
@@ -103,6 +105,7 @@ export function meters(v: View, max: number): Meter[] {
     const used = d.totalGb >= 1000 ? `${gb(d.usedGb / 1024)}` : `${Math.round(d.usedGb)}`
     out.push({ label: trunc(d.mount === '/' ? 'DISK' : (d.mount.split('/').pop() || d.mount).toUpperCase(), 5), f, fg: hot, text: `${used}/${total} ${Math.round(f * 100)}%`, textFg: hot, mark: -1 })
   }
+  keepMeters(v.cfg, out)
   // Too many for the rows: drop disks beyond the first, then VRAM, before anything else.
   const drop = (pred: (m: Meter, i: number) => boolean): void => {
     const i = out.findIndex(pred)
@@ -133,6 +136,7 @@ export const spin = (now: number): string => '▘▝▗▖'.charAt(Math.floor(no
 
 /** One session row: acct dot, name, context bar + K, state glyph, activity. Flashes red after crossing the report mark. */
 export function sessionRow(v: View, h: Heartbeat, w: number, selected = false): Scr {
+  w += dotCut(v.cfg)
   const s = new Scr(w, 1)
   const lv = fillLevel(h.tokens, v.cfg)
   const flashing = isFlashing(v.flash[h.id], v.now) && flashPhase(v.now)
@@ -143,23 +147,27 @@ export function sessionRow(v: View, h: Heartbeat, w: number, selected = false): 
   s.put(0, 0, '●', h.account === 2 ? C.purple : C.blue, bg)
   s.put(2, 0, pad(trunc(h.name, 7), 7), flashing ? C.white : h.state === 'idle' ? C.dim : C.tx, bg, true)
   let x = 10
-  if (w >= 30) {
+  if (shows(v.cfg, 'model') && w >= 30) {
     const [b, c] = modelBadge(h.model)
     s.put(x, 0, b, flashing ? C.white : c, bg, true)
     x += 4
   }
-  if (w >= 24) {
+  if (shows(v.cfg, 'bar') && w >= 24) {
     const mark = Math.round((v.cfg.reportMark / h.window) * 8)
     bar(s, x, 0, 8, h.tokens / h.window, fg, mark)
     if (flashing) for (let i = 0; i < 8; i++) s.cells[0]![x + i]!.bg = bg
     x += 9
   }
-  s.put(x, 0, `${lpad(kfmt(h.tokens), 5)}${lv === 'red' ? '!' : lv === 'amber' ? '~' : ' '}`, fg, bg, true)
-  x += 7
-  s.put(x, 0, st[0] as string, flashing ? C.white : (st[1] as Col), bg, true)
-  x += 2
-  if (w - x > 6) s.put(x, 0, trunc(h.activity, w - x), flashing ? C.white : C.dim, bg)
-  return s
+  if (shows(v.cfg, 'tokens')) {
+    s.put(x, 0, `${lpad(kfmt(h.tokens), 5)}${lv === 'red' ? '!' : lv === 'amber' ? '~' : ' '}`, fg, bg, true)
+    x += 7
+  }
+  if (shows(v.cfg, 'state')) {
+    s.put(x, 0, st[0] as string, flashing ? C.white : (st[1] as Col), bg, true)
+    x += 2
+  }
+  if (shows(v.cfg, 'activity') && w - x > 6) s.put(x, 0, trunc(h.activity, w - x), flashing ? C.white : C.dim, bg)
+  return dotOff(s, v.cfg)
 }
 
 const acctSummary = (ss: readonly Heartbeat[]): string => {
@@ -177,8 +185,8 @@ export function drawBand(v: View, cols: number, maxRows: number): Line[] {
   const dim = C.dim
   s.put(0, 0, `┌${'─'.repeat(W - 2)}┐`, dim)
   s.put(LX, 0, '┬', dim)
-  s.put(2, 0, ` HOST · ${v.snap.host?.threads ?? '?'} threads `, C.gold, null, true)
-  s.put(LX + 2, 0, ` ${acctSummary(ss)} `, C.gold, null, true)
+  if (shows(v.cfg, 'host-title')) s.put(2, 0, ` HOST · ${v.snap.host?.threads ?? '?'} threads `, C.gold, null, true)
+  if (shows(v.cfg, 'sessions-title')) s.put(LX + 2, 0, ` ${acctSummary(ss)} `, C.gold, null, true)
   const tag = ' STATUS HUD '
   s.put(W - 2 - tag.length, 0, tag, dim)
   for (let y = 1; y <= 6; y++) {
@@ -193,22 +201,24 @@ export function drawBand(v: View, cols: number, maxRows: number): Line[] {
   const ms = meters(v, 6)
   ms.forEach((m, i) => {
     meterRow(s, 2, 1 + i, m.label, m.f, m.fg, m.text, 14, m.textFg, m.mark)
-    if (m.hist && LX - 2 - 32 >= 8) spark(s, 34, 1 + i, m.hist.d, Math.min(12, LX - 36), m.hist.lo, m.hist.hi, m.fg)
+    if (m.hist && shows(v.cfg, 'history') && LX - 2 - 32 >= 8) spark(s, 34, 1 + i, m.hist.d, Math.min(12, LX - 36), m.hist.lo, m.hist.hi, m.fg)
   })
   if (!v.snap.host) s.put(2, 2, 'waiting for host reading…', dim)
 
   const rx = LX + 2
   const area = W - rx - 2
-  const win = ss[0]?.window ?? 1_000_000
-  s.put(rx, 1, `CONTEXT of ${win >= 1_000_000 ? `${win / 1_000_000}M` : kfmt(win)}`, dim)
-  s.put(rx + 15, 1, '■', C.green)
-  s.put(rx + 17, 1, `<${kfmt(v.cfg.amberMark)}`, dim)
-  s.put(rx + 24, 1, '■', C.amber)
-  s.put(rx + 26, 1, `${kfmt(v.cfg.amberMark)}-${kfmt(v.cfg.reportMark)}`, dim)
-  s.put(rx + 37, 1, '■', C.red)
-  s.put(rx + 39, 1, `≥${kfmt(v.cfg.reportMark)}`, dim)
+  if (shows(v.cfg, 'context-key')) {
+    const win = ss[0]?.window ?? 1_000_000
+    s.put(rx, 1, `CONTEXT of ${win >= 1_000_000 ? `${win / 1_000_000}M` : kfmt(win)}`, dim)
+    s.put(rx + 15, 1, '■', C.green)
+    s.put(rx + 17, 1, `<${kfmt(v.cfg.amberMark)}`, dim)
+    s.put(rx + 24, 1, '■', C.amber)
+    s.put(rx + 26, 1, `${kfmt(v.cfg.amberMark)}-${kfmt(v.cfg.reportMark)}`, dim)
+    s.put(rx + 37, 1, '■', C.red)
+    s.put(rx + 39, 1, `≥${kfmt(v.cfg.reportMark)}`, dim)
+  }
   // The state key: what the mark after each session's tokens means (busy turns, see spin).
-  let kx = rx + 39 + `≥${kfmt(v.cfg.reportMark)}`.length + 3
+  let kx = !shows(v.cfg, 'state-key') ? W : shows(v.cfg, 'context-key') ? rx + 39 + `≥${kfmt(v.cfg.reportMark)}`.length + 3 : rx
   for (const [mark, col, text] of [['▘', C.green, 'busy'], ['$', C.orange, 'shell'], ['○', C.dim, 'idle']] as const) {
     if (kx + mark.length + 1 + text.length > rx + area) break
     s.put(kx, 1, mark, col)
@@ -262,7 +272,8 @@ export function drawCompact(v: View, W: number): Line[] {
     const g = h.state === 'busy' ? spin(v.now) : h.state === 'shell' ? '$' : '○'
     if (x + txt.length + 4 > W) break
     s.put(x, 1, ' ', C.tx, bg)
-    s.put(x + 1, 1, '●', h.account === 2 ? C.purple : C.blue, bg)
+    if (shows(v.cfg, 'dot')) s.put(x + 1, 1, '●', h.account === 2 ? C.purple : C.blue, bg)
+    else s.put(x + 1, 1, ' ', C.tx, bg)
     s.put(x + 2, 1, txt, flashing ? C.white : h.state === 'idle' ? C.dim : LV[lv], bg, true)
     s.put(x + 2 + txt.length, 1, g, C.tx, bg, true)
     s.put(x + 3 + txt.length, 1, ' ', C.tx, bg)
@@ -293,7 +304,7 @@ export function drawPane(v: View, cols: number): Line[] {
   const lines: Line[] = []
   const head = new Scr(W, 6)
   const showHelm = W >= 44
-  if (showHelm) sprite(head, 1, 0, HELM, PX)
+  if (showHelm) sprite(head, 1, 0, ...paneSprite(v.cfg, HELM, PX))
   const hx = showHelm ? 19 : 1
   head.put(hx, 0, 'STATUS HUD', C.gold, null, true)
   head.put(hx, 1, 'terminal status hud', C.steel)
@@ -309,7 +320,7 @@ export function drawPane(v: View, cols: number): Line[] {
   ms.forEach((x, i) => meterRow(m, 1, i, x.label, x.f, x.fg, x.text, barW, x.textFg, x.mark))
   if (!host) m.put(1, 0, 'waiting for host reading…', C.dim)
   for (let y = 0; y < m.h; y++) lines.push([seg(m, y)])
-  if (host) {
+  if (host && shows(v.cfg, 'history')) {
     const g = new Scr(W, 3)
     g.put(1, 0, `LOAD HISTORY   avg ${host.load.map(x => x.toFixed(1)).join(' / ')}`, C.dim)
     graph2(g, 1, 1, host.hist.load, W - 2, 0, Math.max(host.threads, 1), LV[loadLevel(host.load[0], host.threads, v.cfg)])
