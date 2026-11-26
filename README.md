@@ -259,6 +259,8 @@ rules protect anything in use.
 - **Turn it off:** `bash <kit>/scripts/disk-sweep.sh --off` (on again: `--on`; `--status` shows which).
 - **Run it by hand:** `bash <kit>/scripts/disk-sweep.sh [--repo DIR]` is a dry run; add `--apply` to remove, `--urgent` for
   shorter ages (automatic at 85% used).
+- **Add your own sweep:** an executable `~/.orcastration-kit/hooks/disk-sweep-extra` runs last, as
+  `disk-sweep-extra --dry-run|--apply <main checkout>`. Its lines join the report; `freed <KB> <what>` counts toward the total.
 
 | It removes | It keeps |
 |---|---|
