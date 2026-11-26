@@ -110,6 +110,8 @@ Every hand-off edge (downstream consumes upstream output) and every high-risk cl
 
 Verdicts: **PASS** → reconcile. **DEVIATES/BROKEN** → findings to the SAME builder (fix-roundtrip) → scoped delta re-read; downstream blocked until PASS (LESSON 18). The subagent `verifier` (`/orcastration-kit:verify-feature`) remains the fallback when no independent sibling is free — say so on the row. **Context independence first, then model:** launch the verifier session on its lane's model (§3a — top tier for the high-risk classes) with `--model`; never trade a fresh context for a model match.
 
+**When the overlay says `require_read: yes`** (ORCHESTRATION.md → Merge), the session that READ the row records its PASS before it reports: `bash scripts/seat-merge.sh --read-pass <branch> <sha>` (put that line in the READ contract). `seat-merge.sh`, and a `git push` to the default branch (`git_guard: on`), then refuse a sha with no record or with only yours (your subagents record as you).
+
 ## 6 · Reconcile + board writes
 
 - **One row at a time** (`/orcastration-kit:reconcile`), never parallel. Before each: no foreign rebase in progress; `git status` in the builder's worktree.

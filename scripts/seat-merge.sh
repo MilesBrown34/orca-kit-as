@@ -4,6 +4,7 @@
 # every project-specific part is a config hook (see CONFIG below).
 #
 #   scripts/seat-merge.sh <branch> <expected-sha> "<merge message>"      (run from a clean merge worktree)
+#   scripts/seat-merge.sh --read-pass <branch> <sha>                      (run by the session that REVIEWED <sha>; see READ RECORD)
 #
 # Why it exists: two branches that are each green alone can break the project together, and a merge pushed after running
 # only SOME of the checks sends the red to main. This script runs the format check and every configured check on the tree
@@ -55,6 +56,8 @@
 #     marker_exempt: repeatable: a path prefix the conflict-marker scan skips (default none). Env SEAT_MERGE_MARKER_EXEMPT
 #                   (newline-separated).
 #     idle_minutes: a builder worktree with a file changed this recently is kept (default 30). Env SEAT_MERGE_IDLE_MINUTES.
+#     require_read: `yes` = refuse a merge whose reviewed sha has no READ RECORD from ANOTHER session (default: not asked).
+#                   Env SEAT_MERGE_REQUIRE_READ=yes turns it on as well; the environment cannot turn a configured `yes` off.
 # Env only: SEAT_MERGE_LOG_DIR (where a refused run keeps its check log), SEAT_MERGE_REPO (the directory to run in; a test seam), SEAT_MERGE_RUNTIME_DIR (default KIT_RUNTIME_DIR, the
 #   runtime dir gate-throttle.sh and quiet-mode.sh share, else ~/.orcastration-kit/runtime (lib-kit-home.sh); the lock and the tickets
 #   live there, never inside the worktree),
@@ -65,7 +68,42 @@
 # otherwise starve a push that retries every 30 s. Bounded by yield_max_s: past it, warn and go on, so a stuck ticket can
 # never deadlock the merge chain. A dead owner's ticket is ignored and removed.
 
+# READ RECORD (require_read): <expected-sha> is typed by the seat, so alone it proves no review. With `require_read: yes` the
+# session that reviewed a sha records its pass itself, `scripts/seat-merge.sh --read-pass <branch> <sha>`: one line,
+# "READ PASS by <session> on <branch> at <UTC time>", in a git note on that commit (ref refs/notes/read-pass; read one with
+# `git notes --ref=read-pass show <sha>`; every worktree of the repo sees it). The merge then refuses a tip with no record, and
+# a tip whose only records were written by the merging session: a session cannot review what it merges, and its subagents run
+# inside its process, so they count as itself. A new commit on the branch is a new sha and needs its own record.
+# <session> is the name of the nearest `claude --name <Name>` process above the script (`claude:<pid>` for an unnamed chat,
+# `human` when no claude process is above it; a person at a terminal may merge on any record). Limits, stated: every session
+# runs as the same user, so a record can be forged on purpose (SEAT_MERGE_SESSION names the session for tests); this stops a
+# review that was skipped, not one that was faked. A merge made by hand is checked when it is pushed (hooks/lib/read-push.sh).
+READ_NOTES="refs/notes/read-pass"
+seat_merge_session() {
+  [ -z "${SEAT_MERGE_SESSION:-}" ] || { printf '%s' "$SEAT_MERGE_SESSION"; return 0; }
+  local p=$$ a n=0
+  while [ -n "$p" ] && [ "$p" -gt 1 ] 2>/dev/null && [ "$n" -lt 40 ]; do
+    a="$(ps -o args= -p "$p" 2>/dev/null)"
+    if [[ "$a" =~ (^|/)claude\ --name\ ([^\ ]+) ]]; then printf '%s' "${BASH_REMATCH[2]}"; return 0; fi   # --name is always first
+    if [[ "$a" =~ (^|/)claude(\ |$) ]]; then printf 'claude:%s' "$p"; return 0; fi
+    p="$(ps -o ppid= -p "$p" 2>/dev/null | tr -d '[:space:]')"; n=$((n+1))
+  done
+  printf 'human'
+}
+
 die() { echo "seat-merge: REFUSED. $1" >&2; exit 1; }
+
+if [ "${1:-}" = --read-pass ]; then
+  [ $# -eq 3 ] && [ -n "$2" ] && [ -n "$3" ] || { echo 'usage: scripts/seat-merge.sh --read-pass <branch> <sha>' >&2; exit 2; }
+  cd "${SEAT_MERGE_REPO:-.}" || exit 2
+  rsha=$(git rev-parse -q --verify "$3^{commit}") || die "'$3' is not a commit here; nothing was recorded"
+  rline="READ PASS by $(seat_merge_session) on ${2#origin/} at $(date -u +%Y-%m-%dT%H:%MZ)"
+  git notes --ref="$READ_NOTES" append -m "$rline" "$rsha" >/dev/null 2>&1 \
+    || { sleep 1; git notes --ref="$READ_NOTES" append -m "$rline" "$rsha" >/dev/null 2>&1; } \
+    || die "could not write the READ record for ${rsha:0:9} (git notes); nothing was recorded"
+  echo "seat-merge: recorded on ${rsha:0:9}: $rline"
+  exit 0
+fi
 
 [ $# -eq 3 ] && [ -n "$1" ] && [ -n "$2" ] && [ -n "$3" ] || { echo 'usage: scripts/seat-merge.sh <branch> <expected-sha> "<merge message>"' >&2; exit 2; }
 branch="${1#origin/}"; expected="$2"; msg="$3"
@@ -162,6 +200,8 @@ MARKER_EXEMPT="${SEAT_MERGE_MARKER_EXEMPT:-$(conf_get marker_exempt)}"
 yield_max="${SEAT_MERGE_YIELD_MAX_S:-$(conf_one yield_max_s)}"; yield_max="${yield_max:-3600}"
 yield_poll="${SEAT_MERGE_YIELD_POLL_S:-$(conf_one yield_poll_s)}"; yield_poll="${yield_poll:-5}"
 export SEAT_MERGE_IDLE_MINUTES="${SEAT_MERGE_IDLE_MINUTES:-$(conf_one idle_minutes)}"
+# require_read: on when the config OR the environment says yes (the environment can add the check, never remove it).
+REQUIRE_READ=no; { [ "$(conf_one require_read)" = yes ] || [ "${SEAT_MERGE_REQUIRE_READ:-}" = yes ]; } && REQUIRE_READ=yes
 
 # The default format check: only when the project has one. A custom command brings its own tool.
 default_format=0
@@ -253,6 +293,14 @@ subject=$(git log -1 --format=%s "$tip")
 if git merge-base --is-ancestor "$tip" origin/main; then
   echo "seat-merge: nothing to merge (origin/$branch ${tip:0:9} is already in origin/main)"
   exit 0
+fi
+if [ "$REQUIRE_READ" = yes ]; then
+  me="$(seat_merge_session)"
+  recs="$(git notes --ref="$READ_NOTES" show "$tip" 2>/dev/null | grep '^READ PASS by ' || true)"
+  [ -n "$recs" ] || die "no READ pass is recorded for origin/$branch ${tip:0:9} (require_read: yes). The session that reviewed it runs: bash scripts/seat-merge.sh --read-pass $branch ${tip:0:9}   Nothing was touched."
+  if [ "$me" = human ]; then by="$(tail -n1 <<<"$recs")"; else by="$(awk -v me="$me" '$4 != me' <<<"$recs" | tail -n1)"; fi
+  [ -n "$by" ] || die "the only READ pass recorded for ${tip:0:9} was written by this session ($me). The session that merges cannot be the one that reviewed, and its subagents count as itself: a sibling or validator session reviews it and records the pass. Nothing was touched."
+  echo "seat-merge: ${tip:0:9} $by"
 fi
 echo "seat-merge: merging origin/$branch ${tip:0:9} \"$subject\""
 
