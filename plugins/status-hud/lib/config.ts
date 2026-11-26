@@ -1,4 +1,5 @@
 import type { PluginOptions } from 'claude-code'
+import { type ActivityConfig, parseActivity } from './activity'
 
 export type Config = {
   variant: 'band' | 'pane' | 'off'
@@ -18,6 +19,8 @@ export type Config = {
   showForNames: string[]
   statusDir: string
   sessionName: string
+  /** Background state, program chips, live version (lib/activity.ts). */
+  activity: ActivityConfig
   refreshMs: number
   staleMs: number
   cpuRedLoad: number
@@ -52,6 +55,7 @@ export function parseConfig(o: PluginOptions, home: string): Config {
     showForNames: str(o.showForNames, 'Orca').split(',').map(s => s.trim()).filter(Boolean),
     statusDir: dir === '' ? `${home}/.claude-status-hud` : dir.replace(/^~(?=\/|$)/, home),
     sessionName: str(o.sessionName).trim(),
+    activity: parseActivity(o),
     refreshMs: Math.max(1, num(o.refreshSeconds, 3)) * 1000,
     staleMs: Math.max(10, num(o.staleSeconds, 120)) * 1000,
     cpuRedLoad: num(o.cpuRedLoad, 0),

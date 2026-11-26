@@ -4,10 +4,12 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Heartbeat, Snapshot } from '../types'
 import { parseConfig, type Config } from '../lib/config'
 import { accountFromConfigDir, nameFromArgs, oneLine } from '../lib/heartbeat'
+import { activitySnap, activityTick, afterTurn, setBackground, setClaudePid } from '../lib/activity'
 import type { Io } from '../lib/io'
 import { ensureStatusDirs } from '../lib/ensureDir'
 import { newTickState, tick } from '../lib/tick'
 import { QUIET_EXPLAIN, quietFailure, quietNote, toggleQuietMode } from '../lib/quietmode'
+import { findRepo } from '../lib/repo'
 import { drawBand, drawPane, type Line, type View } from '../lib/layout'
 
 const PANE = 'status-hud'
@@ -98,7 +100,9 @@ async function doTick($: Dollar): Promise<void> {
       } catch {
         /* no response yet: keep the last reading */
       }
+      await activityTick(c, io, S.me, now)
       const snap = await tick(io, c, S.me, S.ts, exists, S.cwd)
+      activitySnap(snap)
       S.hasFlash = Object.keys(S.ts.flash).length > 0
       S.anyBusy = snap.sessions.some(x => x.state === 'busy')
       S.last = snap
@@ -113,6 +117,13 @@ async function doTick($: Dollar): Promise<void> {
   } finally {
     S.running = false
   }
+}
+
+/** The turn is over: idle, or (backgroundState) ◔ bg while background work it started still runs (lib/activity.ts). */
+function settle($: Dollar): void {
+  if (S.cfg) afterTurn(S.cfg, S.me)
+  S.lastFull = 0
+  void doTick($)
 }
 
 async function flipQuiet($: Dollar): Promise<string> {
@@ -189,6 +200,8 @@ export const register: Register = (on, options) => {
     S.io = makeIo($, home || '/')
     S.exists = p => $.fs.exists(p)
     S.cwd = e.cwd ?? ''
+    // The project: the main checkout of the session's directory (lib/repo.ts).
+    await findRepo(S.io, S.cwd)
     const saved = await $.store.get('variant')
     if (saved === 'band' || saved === 'pane' || saved === 'off') await update($, variantA, () => saved)
     // Owner-only status dir, but only a directory we create ourselves (a configured shared dir keeps its mode).
@@ -197,8 +210,9 @@ export const register: Register = (on, options) => {
     me.id = await $.session.id()
     me.model = (await $.session.model()).replace(/^claude-/, '').replace(/-\d.*$/, '')
     // The engine gives a mod no session name: read it off the parent claude process (`sh`'s parent is claude).
-    const ps = await S.io.run(['sh', '-c', 'ps -o args= -p $PPID; echo ::; tr "\\0" "\\n" < /proc/$PPID/environ 2>/dev/null | grep "^CLAUDE_CONFIG_DIR="'])
-    const [args = '', env = ''] = ps.stdout.split('::')
+    const ps = await S.io.run(['sh', '-c', 'ps -o args= -p $PPID; echo ::; tr "\\0" "\\n" < /proc/$PPID/environ 2>/dev/null | grep "^CLAUDE_CONFIG_DIR="; echo ::; echo $PPID'])
+    const [args = '', env = '', pid = ''] = ps.stdout.split('::')
+    setClaudePid(pid)
     me.name = c.sessionName || (await $.env.get('CLAUDE_HUD_NAME')) || nameFromArgs(args) || `s-${me.id.slice(0, 6)}`
     me.account = accountFromConfigDir(env.trim().replace(/^CLAUDE_CONFIG_DIR=/, '') || (await $.env.get('CLAUDE_CONFIG_DIR')))
     await $.command.register({ name: 'hud', description: 'Status HUD: /hud band | pane | off | quiet | help' })
@@ -233,12 +247,18 @@ export const register: Register = (on, options) => {
   }).catch(($, e, next) => next(e))
 
   on('turn.complete', ($, e, next) => {
-    S.me.state = 'idle'
-    S.me.activity = ''
-    S.lastFull = 0
-    void doTick($)
+    // A subagent's turn ending says nothing about this session's own turn.
+    if (e.agentId !== undefined) return next(e)
+    settle($)
     return next(e)
   })
+
+  // The engine lists the background work still in flight when the main turn stops: idle with some is `bg`, not done.
+  on('classic.Stop', ($, e, next) => {
+    setBackground(e.background_tasks)
+    if (S.me.state === 'idle' || S.me.state === 'bg') settle($)
+    return next(e)
+  }).catch(($, e, next) => next(e))
 
   on('command.run', { command: 'hud' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
