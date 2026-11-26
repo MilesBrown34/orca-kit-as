@@ -23,6 +23,10 @@ Switch while running with `/hud band`, `/hud pane` or `/hud off`. The choice is 
 - **Host**: CPU load against the thread count (with sparkline), RAM, disks, GPU utilization and temperature, VRAM.
 - **Windows commit limit** (WSL): amber at `commitWarnPct`, red at `commitCritPct`. This is a real failure mode: Windows hits its commit limit and stops the WSL VM while the Linux side looks fine, with nothing logged inside Linux.
 - **Chips**: WORK/QUIET (shown only where the kit's quiet-mode script exists; clickable when both commands are configured; red `failed` for a minute after a failed press), commit warning, sessions over the report mark, load high, session count.
+- **Activity** (each part off until its setting is set):
+  - `backgroundState: true`: a session whose turn ended while background work it started still runs shows `◔` bg (it can be talked to but is not done) and `bg: <first job> +N` as its activity, followed by the tracked programs it is running, e.g. `· godot ×2`.
+  - `trackApps` or `autoWindowsApps`: one chip per tracked program while it runs (`blender ×2: Mars +1`: the sessions that started and are waiting on it, `+N` for copies no session claims, e.g. ones opened by hand; `running` when none does). `comfyUrl`: ComfyUI's queue while it has jobs.
+  - `boardFile`: the project's live version (`live v1.4.2`, from the board's `DEPLOY FREE (live v1.4.2)` line; none recorded, no chip).
 
 ## How it works
 
@@ -106,6 +110,13 @@ The quiet-mode values above are the defaults: the flag file the kit's `scripts/q
 | `showForNames` | `Orca` | Comma-separated session names that draw the HUD (exact, case-sensitive). Empty shows it in every session. kit-init sets your seat. |
 | `statusDir` | `~/.claude-status-hud` | Shared directory. All sessions must use the same one. |
 | `sessionName` | (detected) | Override the detected session name. |
+| `backgroundState` | false | Show `◔` bg and the job for a session whose turn ended while its background work still runs (else `○` idle). |
+| `trackApps` | (none) | Programs that get a chip while running (see Activity), e.g. `blender,godot,gemini`. `label=name` matches another file name. Empty: no program chips. |
+| `autoWindowsApps` | false | Any Windows program a session starts and waits on gets a chip under its own name (`krita`, `godot` from `Godot_v4.7-stable_win64.exe`), listed or not. |
+| `ignoreApps` | `cmd,powershell,curl,tasklist,…` | Windows programs that never get a chip of their own (helpers run all the time). |
+| `windowsAppsCmd` | tasklist one-liner | Prints Windows' running programs (CSV), so programs started outside a session count too. Empty skips Windows. |
+| `comfyUrl` | (none) | A ComfyUI server (e.g. `http://127.0.0.1:8188`); its queue gets a chip while it has jobs. Asked through Windows' own curl on WSL (a server on Windows is out of WSL's reach). Empty skips it. |
+| `boardFile` | (none) | The project's board, e.g. `docs/orchestration/AGENT_BOARD.md`; the live version comes from its DEPLOY slot line. The last one read is kept in the status dir, so a board rewrite that drops the line does not blank the chip. |
 | `refreshSeconds` | 3 | Heartbeat and redraw interval. |
 | `staleSeconds` | 120 | When a silent session counts as gone. |
 | `cpuRedLoad` | 0 | Load at which CPU turns red. 0 means 90% of the thread count. |
