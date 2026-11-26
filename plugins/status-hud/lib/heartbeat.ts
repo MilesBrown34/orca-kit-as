@@ -4,7 +4,7 @@ export function serializeHeartbeat(h: Heartbeat): string {
   return JSON.stringify(h)
 }
 
-const STATES: readonly Busy[] = ['busy', 'idle', 'shell']
+const STATES: readonly Busy[] = ['busy', 'idle', 'shell', 'bg']
 
 /** Tolerant parse: a half-written or foreign file is skipped, never thrown. */
 export function parseHeartbeat(text: string): Heartbeat | null {
@@ -26,6 +26,7 @@ export function parseHeartbeat(text: string): Heartbeat | null {
     tokens: typeof o.tokens === 'number' ? o.tokens : 0,
     window: typeof o.window === 'number' && o.window > 0 ? o.window : 1_000_000,
     state,
+    ...(Array.isArray(o.apps) ? { apps: o.apps.filter((a): a is string => typeof a === 'string').slice(0, 20) } : {}),
     activity: typeof o.activity === 'string' ? o.activity : '',
     at: o.at,
   }
