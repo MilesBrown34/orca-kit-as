@@ -2,6 +2,7 @@ import type { Heartbeat, Host, Snapshot } from '../types'
 import type { Config } from './config'
 import { C, type Col, type Run, Scr, bar, clamp, graph2, lpad, pad, spark, sprite, trunc } from './cells'
 import { commitLevel, fillLevel, flashPhase, isFlashing, loadLevel, type Level } from './thresholds'
+import { activityChips, bgShown } from './activity'
 import { canToggle, QUIET_EXPLAIN } from './quietmode'
 
 export type View = { snap: Snapshot; cfg: Config; flash: Record<string, number>; sel: number; now: number }
@@ -55,6 +56,7 @@ export function chips(v: View): Chip[] {
   const over = snap.sessions.filter(s => s.tokens >= cfg.reportMark)
   if (over.length > 0) out.push({ label: ` ≥${kfmt(cfg.reportMark)}: ${over.map(s => s.name).join(' ')} `, fg: C.white, bg: C.rD })
   if (host && loadLevel(host.load[0], host.threads, cfg) === 'red') out.push({ label: ` load ${host.load[0].toFixed(1)} high `, fg: C.white, bg: C.rD })
+  out.push(...activityChips(v))
   out.push({ label: ` ${snap.sessions.length} sessions `, fg: C.tx, bg: C.gray })
   return out
 }
@@ -139,7 +141,7 @@ export function sessionRow(v: View, h: Heartbeat, w: number, selected = false): 
   const bg = flashing ? C.rD : selected ? C.gray : null
   const fg = flashing ? C.white : LV[lv]
   for (let x = 0; x < w; x++) s.put(x, 0, ' ', C.tx, bg)
-  const st = h.state === 'busy' ? [spin(v.now), C.green] : h.state === 'shell' ? ['$', C.orange] : ['○', C.dim]
+  const st = h.state === 'busy' ? [spin(v.now), C.green] : h.state === 'shell' ? ['$', C.orange] : h.state === 'bg' ? ['◔', C.cyan] : ['○', C.dim]
   s.put(0, 0, '●', h.account === 2 ? C.purple : C.blue, bg)
   s.put(2, 0, pad(trunc(h.name, 7), 7), flashing ? C.white : h.state === 'idle' ? C.dim : C.tx, bg, true)
   let x = 10
@@ -214,6 +216,11 @@ export function drawBand(v: View, cols: number, maxRows: number): Line[] {
     s.put(kx, 1, mark, col)
     kx = s.put(kx + mark.length + 1, 1, text, dim) + 2
   }
+  // ◔ bg joins the key only with backgroundState on.
+  if (bgShown(v.cfg) && kx + 4 <= rx + area) {
+    s.put(kx, 1, '◔', C.cyan)
+    kx = s.put(kx + 2, 1, 'bg', dim) + 2
+  }
   const cap = Math.max(0, area)
   const colW = cap >= 126 ? Math.floor((cap - 2) / 2) : cap
   const nCols = cap >= 126 ? 2 : 1
@@ -259,7 +266,7 @@ export function drawCompact(v: View, W: number): Line[] {
     const flashing = isFlashing(v.flash[h.id], v.now) && flashPhase(v.now)
     const bg = flashing ? C.rD : h.state === 'idle' ? C.gray : LVD[lv]
     const txt = ` ${trunc(h.name, 8)} ${kfmt(h.tokens)}${lv === 'red' ? '!' : ''} `
-    const g = h.state === 'busy' ? spin(v.now) : h.state === 'shell' ? '$' : '○'
+    const g = h.state === 'busy' ? spin(v.now) : h.state === 'shell' ? '$' : h.state === 'bg' ? '◔' : '○'
     if (x + txt.length + 4 > W) break
     s.put(x, 1, ' ', C.tx, bg)
     s.put(x + 1, 1, '●', h.account === 2 ? C.purple : C.blue, bg)
