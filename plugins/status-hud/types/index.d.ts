@@ -12,6 +12,10 @@ export type Heartbeat = {
   state: Busy
   activity: string
   at: number
+  /** The kit project the session works in (its main checkout's folder name); absent outside a repo. */
+  project?: string
+  /** The orchestrator (seat) name in its project's team block: the session of that name heads the project's group. */
+  seat?: string
 }
 
 /** The shared host reading, written to <statusDir>/host.json by whichever session finds it stale. */
@@ -38,6 +42,8 @@ export type Snapshot = {
   quietAvail?: boolean
   /** The last failed press, shown as a red chip until `until` (epoch ms). */
   quietErr?: QuietErr | null
+  /** Short project names for the projects key (projectNamesFile), by project folder name. */
+  projectNames?: Record<string, string>
 }
 
 export type QuietErr = { wanted: boolean; msg: string; until: number }
@@ -50,6 +56,10 @@ declare module 'claude-code' {
       flash: Record<string, number>
       /** Highlighted session index in the pane. */
       sel: number
+      /** Projects whose orchestrator row is open ([-]): its workers show beneath it. Everything starts closed. */
+      open: string[]
+      /** How many rows the band's session list is scrolled down. */
+      scroll: number
       /** Runtime variant override from /hud (config is the default). */
       variant: string | null
     }

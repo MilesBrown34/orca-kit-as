@@ -10,7 +10,7 @@
     "variant": {
       "type": "string",
       "title": "Variant",
-      "description": "band draws the 10-row band above the prompt, pane opens the side pane, off draws nothing (sessions still report).",
+      "description": "band draws the band above the prompt (10 rows, 12 with layout groups), pane opens the side pane, off draws nothing (sessions still report).",
       "default": "band",
       "options": [
         "band",
@@ -95,6 +95,22 @@
       "title": "Stale seconds",
       "description": "A session whose heartbeat is older than this is shown as gone and then dropped.",
       "default": 120
+    },
+    "layout": {
+      "type": "string",
+      "title": "Layout",
+      "description": "classic: the band and pane as the upstream HUD draws them (two columns of sessions, the keys on the first row). groups: each orchestrator heads its project's sessions ([+]/[-] opens them), one scrolling list in a 12-row band, the keys on the top border, a PROJECTS column, alerts at the right, your own name in blue.",
+      "default": "classic",
+      "options": [
+        "classic",
+        "groups"
+      ]
+    },
+    "projectNamesFile": {
+      "type": "string",
+      "title": "Project short names file",
+      "description": "The PROJECTS key's short names: one '<project folder> <short name>' per line, '#' comments allowed. A project listed twice, or a line that is not two words, refuses the whole file (said on the status line) and full names show. A missing file means full names.",
+      "default": "~/.orcastration-kit/hud-projects.conf"
     },
     "cpuRedLoad": {
       "type": "number",
