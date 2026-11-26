@@ -99,11 +99,13 @@ if [ "$TERM_OPT" = list ]; then launch_list_backends; exit 0; fi
 name="${args[0]}"
 launch_team_conf "$REPO"
 default_prompt="/orcastration-kit:orient"
-if [ "$name" = "${TEAM_SEAT:-Orca}" ]; then default_prompt="/orcastration-kit:orchestrate"; fi
+LAUNCH_HELPER=1
+if [ "$name" = "${TEAM_SEAT:-Orca}" ]; then default_prompt="/orcastration-kit:orchestrate"; LAUNCH_HELPER=0; fi
 prompt="${args[1]:-$default_prompt}"
 launch_check_args "$name" "$prompt"
 launch_set_mode "${MODE:-${TEAM_MODE:-normal}}"
 launch_resolve_model "$MODEL" "$MODEL_SET" "$EFFORT" "$EFFORT_SET"
+[ "$DRY" -eq 0 ] || LAUNCH_NO_RECORD=1   # a dry run saves nothing, not even the tab color it shows
 launch_init "$REPO" "${TERM_OPT:-${TEAM_TERMINAL:-}}"
 
 # ---- Which machine? (v0.21.0) Only a NEW session is placed or refused: a name that runs here is replaced in place.
