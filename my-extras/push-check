@@ -73,8 +73,8 @@ scan_tree_own() {   # every file at a ref, minus the lines the upstream kit's tr
 zero=0000000000000000000000000000000000000000
 # prs lock (2026-11-13): prs, and every commit only prs holds, goes to the private backup remote
 # (MY_EXTRAS_BACKUP, default backup; matched by URL) and nowhere else. "Only prs holds" = on prs (or the backup's
-# copy of it) and on no other remote's branch (origin, upstream: already public) and no extra/* or pr/* branch (their
-# own commits go to pull requests). An extra/* or pr/* branch that grew out of prs counts as prs, not as an extra.
+# copy of it) and on no other remote's branch (origin, upstream: already public) and no extra/* or pr/* branch, the
+# pushed one included (their own commits go to pull requests). An extra/* or pr/* branch that grew out of prs counts as prs, not as an extra.
 # The one exception: my-extras release sets MY_EXTRAS_RELEASE_TAG=<its new tag> for its own pushes, and a push whose
 # commits that tag already holds passes. A branch delete passes. Not covered: `git push --no-verify`.
 prs_lock() {   # <remote name> <url>, the hook's ref lines on stdin; 0 = allowed, 1 = refused (reason printed)
@@ -94,7 +94,7 @@ prs_lock() {   # <remote name> <url>, the hook's ref lines on stdin; 0 = allowed
     fi
     excl=()
     while read -r r; do
-      case "$r" in refs/remotes/"$bk"/*|"$lref") continue ;; esac
+      case "$r" in refs/remotes/"$bk"/*) continue ;; esac   # the pushed extra/pr branch itself counts too: its own commits go to its pull request
       case "$r" in refs/heads/*)   # a local extra/pr branch counts only if it did not grow out of prs
         [ -n "$marker" ] && g merge-base --is-ancestor "$marker" "$r" 2>/dev/null && continue ;; esac
       excl+=("$r")
