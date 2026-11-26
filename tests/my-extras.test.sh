@@ -230,13 +230,13 @@ rd="$(git -C "$K" show prs:README.md)"; has "readme: second entry first" "### v1
 gp() { python3 - "$X" "$@" <<'PY'
 import importlib.machinery, importlib.util, sys
 ld = importlib.machinery.SourceFileLoader("mx", sys.argv[1]); m = importlib.util.module_from_spec(importlib.util.spec_from_loader("mx", ld)); ld.exec_module(m)
-ex = [{"id": "a", "name": "Atlas", "live only": "yes"}, {"id": "b", "name": "Mars", "formerly": "Old Moon, Phobos"}]
+ex = [{"id": "a", "name": "Atlas", "live only": "yes", "formerly": "Deimos"}, {"id": "b", "name": "Mars", "formerly": "Old Moon, Phobos"}]
 print(" ".join(m.gone_parts(sys.argv[2:], ex)))
 PY
 }
 cp "$K/MY-EXTRAS.md" "$TMP/page.bak"; printf -- '- Venus (#9, in his kit since 2026-01-01): x\n- Ceres (retired 2026-02-02): y\n' >> "$K/MY-EXTRAS.md"
 out="$(gp Atlas Phobos Venus Ceres Pluto)"
-has "gone: live only named" "Now in the owner's live kit only, not published: Atlas." "$out"; has "gone: folded names its new home" "Folded into another extra: Phobos (into Mars)." "$out"
+has "gone: live only named" "Now in the owner's live kit only, not published: Atlas." "$out"; has "gone: folded into a live-only extra counts as live only" "not published: Deimos (folded into Atlas)." "$(gp Deimos)"; has "gone: folded names its new home" "Folded into another extra: Phobos (into Mars)." "$out"
 has "gone: given from the history" "Given to Artekka's kit: Venus." "$out"; has "gone: retired from the history" "Retired: Ceres." "$out"; has "gone: the rest still named" "No longer listed: Pluto." "$out"
 hasnt "gone: no old catch-all wording" "given to his kit or retired" "$out"
 cp "$TMP/page.bak" "$K/MY-EXTRAS.md"; hasnt "readme: list drops the merged extra" "**Dots**" "$rd"; has "readme: only new or changed rows" "No extra is new or changed in v1.0.1." "$rd"; hasnt "readme: nothing new in v1.0.1" "New and changed in v1.0.1" "$rd"; has "readme: nothing new carries the last list" "Last new and changed, in v1.0.0." "$rd"; has "readme: carried list in bullets" "- ✨ **Tabs**: tab colors" "${rd%%<!-- /own-fork:top -->*}"
