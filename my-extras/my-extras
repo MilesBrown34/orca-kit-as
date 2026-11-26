@@ -405,6 +405,36 @@ def extras_page(tag, extras):
     return "\n".join(lines).rstrip("\n") + "\n"
 
 
+def gone_parts(gone, extras):
+    """Says how each extra the last release listed left: kept for the live kit only (`live only: yes`), folded into
+    another extra (its old name on that extra's `formerly:` line), given to Artekka's kit (status Merged, or a line
+    under "Given to his kit"), or retired (a line there that says "(retired")."""
+    _, history = read_page()
+    live = set(ename(e) for e in extras if live_only(e))
+    into = {}
+    for e in extras:
+        for n in (x.strip() for x in e.get("formerly", "").split(",")):
+            if n:
+                into[n] = ename(e)
+    given = set(ename(e) for e in extras if e.get("status") == "Merged")
+    retired = set()
+    for h in history:
+        (retired if "(retired" in h else given).add(h.split(" (", 1)[0].strip())
+    kinds = [("Now in the owner's live kit only, not published", lambda n: n in live, lambda n: n),
+             ("Folded into another extra", lambda n: n in into, lambda n: "%s (into %s)" % (n, into[n])),
+             ("Given to Artekka's kit", lambda n: n in given, lambda n: n),
+             ("Retired", lambda n: n in retired, lambda n: n)]
+    out, left = [], list(gone)
+    for label, test, show in kinds:
+        hit = [n for n in left if test(n)]
+        if hit:
+            out.append("%s: %s." % (label, ", ".join(show(n) for n in hit)))
+            left = [n for n in left if n not in hit]
+    if left:
+        out.append("No longer listed: %s." % ", ".join(left))
+    return out
+
+
 def readme_log_entry(tag, prev, extras, rows):
     kit = version("prs")
     now = set(ename(e) for e in listed(extras))
@@ -420,8 +450,7 @@ def readme_log_entry(tag, prev, extras, rows):
         parts.append("New extras: " + ", ".join(added) + ".")
     if changed:
         parts.append("Changed: " + ", ".join(changed) + ".")
-    if gone:
-        parts.append("Extras given to his kit or retired: " + ", ".join(gone) + ".")
+    parts += gone_parts(gone, extras)
     if not added and not gone and not changed:
         parts.append("No new extras; %d in the kit." % len(now))
     return head + "\n" + " ".join(parts)
