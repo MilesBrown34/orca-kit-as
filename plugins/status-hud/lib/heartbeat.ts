@@ -28,6 +28,9 @@ export function parseHeartbeat(text: string): Heartbeat | null {
     state,
     activity: typeof o.activity === 'string' ? o.activity : '',
     at: o.at,
+    // The optional fields travel too: without them another session's row loses its project and its group.
+    ...(typeof o.project === 'string' ? { project: o.project } : {}),
+    ...(typeof o.seat === 'string' && o.seat !== '' ? { seat: o.seat } : {}),
   }
 }
 
