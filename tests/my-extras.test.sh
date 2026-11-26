@@ -47,7 +47,7 @@ cat > "$K/MY-EXTRAS.md" <<'EOF'
 EOF
 
 # --- header, check, files
-out="$("$X" header)"; has "header: no release yet" "your main: not released yet" "$out"; hasnt "header: nothing new" "▲" "$out"; has "header: his kit shown green" "$(printf '\033[32mArtekka 1.0 ✓')" "$out"; hasnt "header: nothing unlisted" "⚠" "$out"
+out="$("$X" header)"; hasnt "header: no release words" "your main" "$out"; hasnt "header: nothing new" "▲" "$out"; has "header: his kit shown green" "$(printf '\033[32mArtekka 1.0 ✓')" "$out"; hasnt "header: nothing unlisted" "⚠" "$out"
 out="$("$X" check)"; rc_is "check: clean prs passes" 0 $?
 has "files: from the branch" "scripts/launch.sh" "$("$X" files tabs)"
 out="$("$X" refresh)"; has "page: table row" "| Tabs | tab colors | Only mine | — |" "$(cat "$K/MY-EXTRAS.md")"
@@ -60,7 +60,7 @@ sed -i 's/^- status: Building$/- status: Only mine/' "$K/MY-EXTRAS.md"
 
 # --- a stray edit straight on prs is caught; a tracking-only commit is not
 echo "stray" >> "$K/hud.ts"; q commit -am "quick fix on prs"
-out="$("$X" header)"; has "header: unlisted change flagged" "⚠ 1 unlisted change" "$out"
+out="$("$X" header)"; hasnt "header: an unlisted change is not on the line" "⚠" "$out"
 out="$("$X" check)"; rc=$?; rc_is "check: stray commit fails" 1 $rc; has "check: names it" "quick fix on prs" "$out"
 # ...and a change straight on prs that a later commit undoes exactly leaves prs as it was: neither counts.
 # A third stray commit beside the pair is still caught, and a partial undo cancels nothing.
@@ -80,12 +80,12 @@ out="$("$X" check)"; rc_is "check: tracking-only commit is fine" 0 $?
 
 # --- his new commit under the same version number: red, and it says how many changes
 echo "# note" >> "$H/NOTES.md"; git -C "$H" add NOTES.md; git -C "$H" commit -qm "same version, one more commit"; q fetch -q upstream
-out="$("$X" header)"; has "header: same version, new commits named" "▲ Artekka 1.0 + 1 new change (news)" "$out"; has "header: same version, new commits in red" "$(printf '\033[1;31m▲')" "$out"; hasnt "header: same version with new commits is not green" "✓" "$out"
+out="$("$X" header)"; has "header: same version, new commits marked" "▲ Artekka 1.0" "$out"; hasnt "header: no change count" "new change" "$out"; has "header: same version, new commits in red" "$(printf '\033[1;31m▲')" "$out"; hasnt "header: same version with new commits is not green" "✓" "$out"
 
 # --- his new release: marker, news, refit only for the extra whose files he changed
 ver "$H" 1.1; echo "his launcher change" >> "$H/scripts/launch.sh"; printf '# Changelog\n\n## 1.1\n- **New: faster launch.**\n\n## 1.0\n' > "$H/CHANGELOG.md"
 git -C "$H" commit -qam "1.1"; q fetch -q upstream
-out="$("$X" header)"; has "header: newer version marked" "▲ Artekka 1.1, you have 1.0 (news)" "$out"; hasnt "header: not green when behind" "✓" "$out"
+out="$("$X" header)"; has "header: newer version marked" "▲ Artekka 1.1" "$out"; hasnt "header: no other words" "you have" "$out"; hasnt "header: no news pointer" "(news)" "$out"; hasnt "header: not green when behind" "✓" "$out"
 has "header: his newer kit in red" "$(printf '\033[1;31m▲')" "$out"; hasnt "header: his newer kit is not yellow" "$(printf '\033[1;33m▲')" "$out"; hasnt "header: NO_COLOR is plain" "$(printf '\033[')" "$(NO_COLOR=1 "$X" header)"
 out="$("$X" news)"; has "news: versions" "His latest: 1.1" "$out"; has "news: changelog heading" "New: faster launch." "$out"
 has "news: overlapping extra needs refit" "Tabs needs a refit (he changed scripts/launch.sh)" "$out"; has "news: other extra fine" "Dots: not affected" "$out"
@@ -222,7 +222,7 @@ out="$("$X" check)"; rc_is "check: readme commits belong to the extra" 0 $?
 [ "$(git -C "$R" rev-parse v1.0.0^{commit})" = "$(git -C "$K" rev-parse prs)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL release: tag not on the fork"; }
 out="$("$X" news)"; has "news: released main shown" "Your main (released): v1.0.0." "$out"
 echo more2 > "$K/my-extras/x"; q commit -qam "tracking 3"
-out="$("$X" header)"; hasnt "header: carries no release flag" "⚑" "$out"; has "header: names the released main" "your main v1.0.0" "$out"
+out="$("$X" header)"; hasnt "header: carries no release flag" "⚑" "$out"; hasnt "header: never names the released main" "your main" "$out"
 sed -i 's/^- status: Sent$/- status: Merged/' "$K/MY-EXTRAS.md"   # Dots went to his kit: the next entry says so
 out="$("$X" release 2>&1)"; rc_is "release: second release overwrites main" 0 $?; has "release: patch bump by default" "released v1.0.1" "$out"
 rd="$(git -C "$K" show prs:README.md)"; has "readme: second entry first" "### v1.0.1 (" "${rd%%### v1.0.0*}"; has "readme: entry says kit unchanged" "Artekka's kit still 1.1." "$rd"; has "readme: entry names the extra that left" "retired: Dots." "$rd"; hasnt "readme: list drops the merged extra" "**Dots**" "$rd"; has "readme: only new or changed rows" "No extra is new or changed in v1.0.1." "$rd"; hasnt "readme: nothing new in v1.0.1" "New and changed in v1.0.1" "$rd"; has "readme: nothing new carries the last list" "Last new and changed, in v1.0.0." "$rd"; has "readme: carried list in bullets" "- ✨ **Tabs**: tab colors" "${rd%%<!-- /own-fork:top -->*}"
