@@ -127,6 +127,28 @@ launch_set_account() {  # <N|dir|''>
   fi
 }
 # Display name: the first line of an optional ACCOUNT file in the config dir, else the dir itself.
+# Optional launch hooks (docs/MULTI-ACCOUNT.md): executables in ${KIT_HOOKS_DIR:-~/.orcastration-kit/hooks}.
+#   pick-account [dir]  prints the config dir to launch on ('' = the default account). Asked when no --account
+#                       is given: by start-team.sh with no argument, by recycle-sibling.sh with the account the
+#                       session was on (it may print that same dir to keep it). A failing hook changes nothing.
+#   pre-launch          runs before every claude start with CLAUDE_CONFIG_DIR set to the launch's account
+#                       (sibling-shell.sh runs it in the tab; launch_open runs it for a tab with no wrapper).
+launch_hooks_dir() { printf '%s' "${KIT_HOOKS_DIR:-$HOME/.orcastration-kit/hooks}"; }
+launch_pick_account() {  # [current dir] — sets LAUNCH_ACCOUNT_DIR from the pick-account hook, when there is one
+  local h d; h="$(launch_hooks_dir)/pick-account"
+  [ -x "$h" ] || return 0
+  if ! d="$("$h" "${1:-}")"; then
+    echo "launch hook pick-account failed; keeping ${1:-the default account}" >&2; return 0
+  fi
+  launch_set_account "$d"
+}
+launch_pre_launch() {  # runs the pre-launch hook for LAUNCH_ACCOUNT_DIR; never fails the launch
+  local h; h="$(launch_hooks_dir)/pre-launch"
+  [ -x "$h" ] || return 0
+  if [ -n "$LAUNCH_ACCOUNT_DIR" ]; then CLAUDE_CONFIG_DIR="$LAUNCH_ACCOUNT_DIR" "$h"; else (unset CLAUDE_CONFIG_DIR; "$h"); fi ||
+    echo "launch hook pre-launch failed; launching anyway" >&2
+  return 0
+}
 launch_account_label() {
   local d="${LAUNCH_ACCOUNT_DIR:-$HOME/.claude}" l
   l="$(head -1 "$d/ACCOUNT" 2>/dev/null || true)"
@@ -810,6 +832,7 @@ _launch_spawn() {  # run LAUNCH_ARGV; GUI emulators are detached so they outlive
 # 0 + LAUNCH_FRESH on success (LAUNCH_FRESH=unverified when there is no pgrep); 1 otherwise.
 launch_open() {
   local name="$1" prompt="$2" old="$3" s
+  launch_use_wrapper || launch_pre_launch   # a wrapper runs it itself, before each start in its tab
   case "$LAUNCH_BACKEND" in
     manual) return 1 ;;
     wsl-wt)

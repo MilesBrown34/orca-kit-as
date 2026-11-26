@@ -177,8 +177,11 @@ HELP
 old="$(launch_pids "$name")"
 if [ -n "$ACCOUNT" ]; then
   launch_set_account "$ACCOUNT"
-elif [ -n "$old" ]; then  # keep the session on the account it was running on
+elif [ -n "$old" ]; then  # keep the session on the account it was running on, unless a pick-account hook moves it
   launch_set_account "$(launch_account_of_pid "$(printf '%s\n' "$old" | head -1)")"
+  launch_pick_account "$LAUNCH_ACCOUNT_DIR"
+else
+  launch_pick_account
 fi
 
 # Which mode? In-place needs EXACTLY one old claude whose PARENT is a `sibling-shell.sh <Name>` wrapper
