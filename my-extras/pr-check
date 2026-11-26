@@ -28,8 +28,10 @@ while IFS= read -r f; do
   case "$f" in my-extras/*|tests/my-extras.test.sh|MY-EXTRAS.md|CLAUDE.local.md) say "$br touches a private file: $f" ;; esac
 done <<<"$files"
 # Commits on this branch that prs got from somewhere else than this branch = something leaked in.
+# An extra built ON TOP of this one (it contains this whole branch) leaks nothing into it: this one can still go alone.
 for other in $(g for-each-ref --format='%(refname:short)' 'refs/heads/extra/*'); do
   [ "$other" = "$br" ] && continue
+  g merge-base --is-ancestor "$br" "$other" && continue
   shared="$(g rev-list "$UP..$br" --not "$UP" | while read -r c; do g merge-base --is-ancestor "$c" "$other" && echo "$c"; done)"
   [ -z "$shared" ] || say "$br shares commits with $other: send one extra at a time"
 done
