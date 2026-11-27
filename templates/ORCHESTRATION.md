@@ -113,8 +113,7 @@ Team — `scripts/start-team.sh` and `scripts/recycle-sibling.sh` read this bloc
 it; without it the defaults are seat `Orca`, siblings `Sib1`..`Sib2`, normal permissions). Keep
 the `team:` line unindented and the keys indented. `permission_mode` is one of `normal`
 (asks before risky actions), `accept-edits` (`--permission-mode acceptEdits`), `auto`
-(`--permission-mode auto`), `bypass-available` (`--allow-dangerously-skip-permissions`: starts
-like `normal`; Shift+Tab can switch to bypass, no permission checks); `start-team.sh --mode X` saves it here so recycles reuse it.
+(`--permission-mode auto`); `start-team.sh --mode X` saves it here so recycles reuse it.
 `worktrees` is `advised` (every session is instructed to work in its own git worktree; nothing
 blocks it) or `enforced` (the kit's PreToolUse hook blocks file edits in the main checkout, except
 `docs/orchestration/**`, the log and the status doc — needs the `.kit-hooks` marker). Keep
@@ -149,9 +148,6 @@ this machine, plus one priority slot for the paths the seat lists in
 `~/.orcastration-kit/runtime/gate-priority.txt` (release/train gates). Lower it if gates flake under load.
 While a priority gate runs (deploy mode) new normal gates wait and the other running gates are confined to the first `GATE_DEPLOY_OTHERS_PCT` (25) percent of the CPUs, then given their own masks back. `gate_reuse_check` (optional; add it to the team block, or set `GATE_REUSE_CHECK`) is a command run as `<it> <the gate command>` before a gate queues: exit 0 means the tree already has a green record, so the gate is skipped.
 `model` / `effort` (both optional) set the default for every launch: `model` is `opus[1m]`, `sonnet[1m]`, `haiku` or a full model id (default `opus[1m]`), `effort` one of `low|medium|high|xhigh|max` (default: not passed). The launch scripts ALWAYS pass `--model` and never inherit the old session's, so a recycled session starts on the model its lane needs, not on whatever the terminal had. `--model` / `--effort` flags override the block; a bad value in the block is ignored with a warning, a bad flag exits 64. Per-lane choices: orchestrate skill, "Model per lane".
-`names` (optional, e.g. `names: Mars,Venus,Vulcan`, a comma list with no spaces) is a pool of sibling names used instead of `prefix` + a number: `start-team.sh` keeps a pool name that is already running and draws the rest at random. A pool smaller than `siblings` refuses with exit 64; the seat's name is never drawn; `--names A,B,C` overrides it for one launch. `numbered: w` (1-4 letters) numbers them, `w1-Mars`, `w2-Venus`...: a running sibling keeps its number, a new one takes the lowest free (`--numbered w` for one launch).
-`validators` (optional, default 0) opens that many validator lanes beside the siblings, named `v1-<name>`, `v2-<name>` from the same `names` pool (no pool: `v1-<prefix>`). A v-lane never builds: the seat gives it READs, train audits, falsify runs and measurements. The letter is the role, so the Validator block can say "the v-lanes". `numbered: v` is refused while `validators` is above 0; a recycle keeps a v-lane's name; `--validators N` overrides the count for one launch.
-`tab_profile` / `tab_color` (both optional) style Windows Terminal tabs on WSL. `tab_profile`: the Windows Terminal profile each tab uses (default: the distro's own, e.g. `Ubuntu`; `none` = Windows Terminal's default). `tab_color`: `auto` (default: one color per repo, remembered in `~/.orcastration-kit/runtime/tab-colors`, so a team matches and two projects differ), a fixed `#rrggbb`, or `none`. Each tab's session also gets `CLAUDE_TAB_COLOR=#rrggbb` and `COLORTERM=truecolor`.
 `terminal` picks how session windows open: `auto` (detect) or one of `wsl-wt`, `wsl-conhost`,
 `tmux`, `tmux-detached`, `macos-iterm`, `macos-terminal`, `gitbash-cmd`, `linux-<emulator>`
 (e.g. `linux-gnome-terminal`), `manual`. `bash scripts/start-team.sh --terminal list` shows
@@ -163,7 +159,6 @@ team:
   seat:             Orca
   prefix:           Sib
   siblings:         2
-  validators:       0
   permission_mode:  normal
   worktrees:        advised
   git_guard:        off
@@ -194,8 +189,6 @@ The seat merges a READ-passed branch with `bash scripts/seat-merge.sh <branch> <
 - `yield_max_s` / `yield_poll_s`: the merge waits (at most `yield_max_s`, default 3600, polling every `yield_poll_s`, default 5) while another session holds a "waiting pusher" ticket, so a retrying push is not starved.
 - `marker_exempt`: repeatable, a path prefix the committed-conflict-marker scan skips (default none; a doc that quotes markers on purpose). The scan runs on every merge before the format check and refuses a merged tree that holds markers. It is read before the merge, so a branch cannot exempt its own markers.
 - `idle_minutes`: the builder's worktree is removed after a merge only if nothing in it changed this recently (default 30).
-- `require_read`: `yes` = a merge by `seat-merge.sh`, and a `git push` to the default branch (needs `git_guard: on`), is refused unless the reviewed sha carries a READ record from ANOTHER session: the reviewer runs `bash scripts/seat-merge.sh --read-pass <branch> <sha>` (a git note; `git notes --ref=read-pass show <sha>` reads it). The seat's own record does not count, nor its subagents', so turn it on only when a sibling or validator does the READs. A commit added after the review needs its own record; at push, commits that touch only `allowed_paths` need none. Default: not asked; `SEAT_MERGE_REQUIRE_READ=yes` can turn it on, never off.
-- `read_paths`: path prefixes. When set, only a commit that changes one of them needs a READ record at push (default: every commit outside `allowed_paths`). For a project whose small changes land without a READ.
 - `SEAT_MERGE_LOG_DIR` (env only): where a refused run keeps its check log; defaults to `logs/` under the runtime dir.
 - `SEAT_MERGE_RUNTIME_DIR` (env only): where the lock and tickets live; defaults to `KIT_RUNTIME_DIR`, else `~/.orcastration-kit/runtime`.
 
@@ -247,7 +240,7 @@ A sibling that NEVER builds — it only READs (verifies), re-reads fix rounds, v
 falsifies guards, and measures. Independent of every row because it built none of them.
 
 ```
-validator:      <e.g. "the v-lanes (v1-<name>): never build" — or Check — or "none: any non-builder sibling READs">
+validator:      <e.g. Check — or "none: any non-builder sibling READs">
 lanes:          READ · re-read · train/merge verification · falsification · measurement
 never:          build or fix rounds (a validator that builds loses its independence)
 ```

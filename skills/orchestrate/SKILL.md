@@ -105,13 +105,11 @@ Every hand-off edge (downstream consumes upstream output) and every high-risk cl
 | Verdict must state **DERIVED** (re-derived from spec/ground truth) or **CONSISTENCY-CHECKED** (only checked against the board's claim) | Every sibling reads the board, so all are anchored by the seat's framing; only DERIVED is verification |
 | Instruct: "falsify the brief, don't confirm it" | Counteracts the shared anchor |
 
-**Validator seat (recommended):** one sibling (ORCHESTRATION.md → Validator) that **never builds** — READ, re-read, train/merge verification, falsification, measurement. A terminal that never builds is independent of every row. Others may READ when it's busy. Never hand the validator a build or fix round. With `validators:` in the team block the validator lanes are named `v1-<name>`, `v2-<name>` (`scripts/start-team.sh`): the letter is the role, so a READ goes to a v-lane first, a v-lane never builds, and the Validator block can say "the v-lanes".
+**Validator seat (recommended):** one sibling (ORCHESTRATION.md → Validator) that **never builds** — READ, re-read, train/merge verification, falsification, measurement. A terminal that never builds is independent of every row. Others may READ when it's busy. Never hand the validator a build or fix round.
 
 **The contract also carries** (each omission has produced a wrong verdict): authorized exceptions you approved (fence extensions, bundled work) · "rebuild any enumeration from scratch, don't check the builder's" · for "output unchanged" claims, "compile/build base + head and compare" · the environment's false-signal shapes (killed background run = NON-result; crash after passing summaries ≠ red; pass summary + non-zero exit = REAL failure; never pipe the gate) · reference gate counts for main and the branch's base.
 
 Verdicts: **PASS** → reconcile. **DEVIATES/BROKEN** → findings to the SAME builder (fix-roundtrip) → scoped delta re-read; downstream blocked until PASS (LESSON 18). The subagent `verifier` (`/orcastration-kit:verify-feature`) remains the fallback when no independent sibling is free — say so on the row. **Context independence first, then model:** launch the verifier session on its lane's model (§3a — top tier for the high-risk classes) with `--model`; never trade a fresh context for a model match.
-
-**When the overlay says `require_read: yes`** (ORCHESTRATION.md → Merge), the session that READ the row records its PASS before it reports: `bash scripts/seat-merge.sh --read-pass <branch> <sha>` (put that line in the READ contract). `seat-merge.sh`, and a `git push` to the default branch (`git_guard: on`), then refuse a sha with no record or with only yours (your subagents record as you).
 
 ## 6 · Reconcile + board writes
 
