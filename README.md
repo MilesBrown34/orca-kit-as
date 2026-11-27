@@ -1,25 +1,39 @@
 <!-- own-fork:top -->
-**This is PRS's fork of [Artekka's original orchestration kit](https://github.com/Artekka/orcastration-kit).** It is his kit, kept current with his releases, plus 29
+**This is PRS's fork of [Artekka's original orchestration kit](https://github.com/Artekka/orcastration-kit).** It is his kit, kept current with his releases, plus 16
 extras: things built while running it on real projects, kept as separate branches and offered to him one at a time.
 Install this fork to get all of them; **[the full list of extras](EXTRAS.md)** says what each one does.
-The official release is **v1.0.3**, on Artekka's 0.9.0; releases are on the Releases page, and this fork's changelog is at
+The official release is **v1.0.4**, on Artekka's 0.18.0; releases are on the Releases page, and this fork's changelog is at
 the end of this file.
 
-New and changed in v1.0.3. ✨ Feature: something new to use or see · 🐛 Fix: something broken, repaired · 🔧 Update: a change to how the workflow runs.
+New and changed in v1.0.4. ✨ Feature: something new to use or see · 🐛 Fix: something broken, repaired · 🔧 Update: a change to how the workflow runs.
 
-#### Start and setup
+#### Installation settings
 
-- 🐛 **Kit update** (changed): the project report and refresh compare with the folder a folder install is read from, not the installed copy
+- 🔧 **Start word** (changed): the chat command key (`chat_cmd=`) is part of this extra now; follows the plugin's new name; `accounts_cmd=` asks which account at every start from the menu (team, chat, kit-init, [u], [w]; `-` = the default account)
+- 🔧 **Kit update** (changed): a project refresh also adds the kit scripts the project lacks (the kit's scripts now load each other); `kit-update.sh status` (installed against offered version) removed: the start menu's line is the only version check
+- ✨ **Account hooks**: optional `pick-account` and `pre-launch` executables in the kit home's `hooks/` folder: a team start or helper restart with no `--account` asks `pick-account` (a restart passes the account it was on); `pre-launch` runs before every claude start with that start's account; a hand-off file may carry `resume=<session id>` to reopen the same conversation, e.g. on another account. No hooks = no change
 
 #### Status bar
 
-- 🐛 **HUD spawn directory** (changed): the quiet chip runs a folder install's quiet-mode.sh from the kit's own folder, not the installed copy
+- 🔧 **Status bar** (changed): Artekka's look is the default (`layout: classic`, the helmet icon, no background state, no program or live chips until set) and the grouped look is `layout: groups`; the title counts per account; the account dot is back and can be hidden (`hideItems: dot`); pane rows select a session again; the WORK/QUIET chip shows only in kit projects
+
+#### Tests, gates and guards
+
+- 🐛 **Secrets guard** (changed): a long Bash command that cannot be checked inside the hook's time limit (more than 64 cd targets, or over 120,000 path checks) is refused with "split it into smaller commands"; before, about 200 `cd` segments took 26 s, the hook was dropped and the command ran unchecked.
+- 🔧 **Falsify checklist** (changed): also holds the falsify lines that were in lesson homes; the checklist is cut to ten boxes
+- ✨ **Gate log evidence**: `gate-throttle.sh --log` refuses a tree with uncommitted or untracked paths (exit 65), voids a run whose tree changed while it ran (exit 66), and says KILLED WHILE QUEUED when killed before the command ran; reason: a gate log must name the tree it tested
+- ✨ **Hook time test**: `tests/hook-time.test.sh` times every shipped PreToolUse hook on large inputs against half its limit; reason: a hook past its limit lets the call run unchecked
 
 #### Seat, verifier and lessons
 
-- 🔧 **Lessons clean** (changed): the clean counts repeated lessons and proposes where each should live (a hook or test, a skill line, a rule line), for you to approve one by one
-- ✨ **Lesson homes**: repeated lessons live where sessions read them: falsify, verifier, board and orchestrate lines and two brief-template items; a recycled builder's brief also carries its row's STATUS.md, so it resumes instead of restarting; `gate-throttle.sh --log` refuses a tree with uncommitted or untracked paths (gate evidence names a committed tree); a board hook refuses a new `HH:MMZ` stamp that is ahead of the clock
-- 🔧 **Retro asks before remembering**: the retro skill turns a correction into a memory only when the human said to keep it ("remember this", or words to that effect); otherwise the fix in the work is enough
+- 🔧 **Lessons from the checks** (changed): the lessons-clean skill and its test are part of this extra now
+- 🔧 **Lean board** (changed): also holds the orient skill line that was in lesson homes
+- 🔧 **Lesson homes** (changed): the board clock-stamp check removed (it never fired); the gate-log refusal and the hook-time test are their own extras (Gate log evidence, Hook time test); the seat, orient-brief and board steps run `ctx-fill.py` without `--window` unless it prints UNKNOWN; orient-brief never rebases a branch already on origin; reconcile recounts expected-count lines after every merge
+- 🐛 **Train skills stage by path**: the audit-train and assemble-train regen check stages changes by path (`git ls-files -mo --exclude-standard -z | git update-index --add --remove -z --stdin`), not with `git add -A`; reason: the kit's git guard refuses `git add -A`
+
+#### Start and setup
+
+- ✨ **Sweep add-on**: the scheduled disk sweep runs an optional executable last, `disk-sweep-extra --dry-run|--apply <main checkout>` in the kit home's `hooks/` folder (900 s limit; its lines join the report, `freed <KB> <what>` counts toward the total, its exit code never fails the sweep); reason: a machine's own cleanup runs under the sweep's switch, lock, schedule and first-run dry run
 <!-- /own-fork:top -->
 
 <p align="center"><img src="assets/orcastration-kit-logo.png" alt="Orcastration Kit logo: an orca leaping from a wave beside a gear" width="520"></p>
@@ -444,6 +458,9 @@ Artekka's own changelog is in [CHANGELOG.md](CHANGELOG.md), his releases top dow
 Unreleased. Below, one entry per release of this fork, newest first.
 
 <!-- own-fork:changelog -->
+
+### v1.0.4 (2026-11-26)
+Artekka's kit 0.9.0 → 0.18.0. New extras: Account hooks, Gate log evidence, Hook time test, Sweep add-on, Train skills stage by path. Changed: Start word, Kit update, Status bar, Secrets guard, Lessons from the checks, Falsify checklist, Lean board, Lesson homes. Now in the owner's live kit only, not published: Bypass, Tabs, Validator lanes (folded into Tabs). Folded into another extra: Background state (into Status bar), HUD setup Done (into Status bar), HUD spawn directory (into Status bar), Koi icon (into Status bar), Lessons clean (into Lessons from the checks), Pane keys (into Status bar), Programs and live version (into Status bar), Programs on a background row (into Status bar). Retired: Lighter seat skill, Retro asks before remembering, Seat checks, Seat keeps working while it waits, Seat never codes, subagents included, Verifier checks stubs, Verifier reads the base.
 
 ### v1.0.3 (2026-11-11)
 Artekka's kit still 0.9.0. New extras: Lesson homes, Retro asks before remembering. Changed: Kit update, HUD spawn directory, Lessons clean.
