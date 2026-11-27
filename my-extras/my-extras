@@ -644,8 +644,11 @@ def cmd_release(dry, bump="patch"):
     if wt:
         drop_copy(wt)
     if r.returncode != 0:
-        tail = "\n".join((r.stdout + r.stderr).splitlines()[-12:])
-        raise SystemExit("release refused: the gate is red (exit %d). Last lines:\n%s" % (r.returncode, tail))
+        log = gitdir_file("release-gate.log")   # the whole run, kept in .git: the last lines rarely name the failing suite
+        with open(log, "w", encoding="utf-8") as f:
+            f.write(r.stdout + r.stderr)
+        red = [l for l in (r.stdout + r.stderr).splitlines() if re.match(r"^[\w.-]+: \d+ passed, [1-9]", l)]
+        raise SystemExit("release refused: the gate is red (exit %d). Red suites: %s\nFull log: %s" % (r.returncode, "; ".join(red) or "(none named; read the log)", log))
     git("tag", "-a", tag, what, "-m", "%s Orca-kit %s on Artekka's kit %s, plus the extras listed in %s" % (RELEASE_MARK, tag, version("prs"), EXTRAS_PAGE))
     # prs itself is never pushed here: it goes only to the private backup remote (decided 2026-11-12). The pre-push lock
     # (push-check) refuses prs-only commits on any other remote; MY_EXTRAS_RELEASE_TAG lets through, for these pushes
