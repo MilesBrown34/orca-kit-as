@@ -158,7 +158,15 @@ for sc in pending-work.sh bottleneck-watch.sh main-checkout-sync.sh; do
   pin "orchestrate poll names $sc" $O "bash scripts/$sc"
   [ -f "$ROOT/scripts/$sc" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL the poll names scripts/$sc but it does not ship"; }
 done
+# Lesson homes (2026-11-14): repeated lessons live in the text sessions read at that step.
+pin "pushed branch: never rebased (orient-brief step 4)" skills/orient-brief/SKILL.md "a row whose branch is already on origin, a fix round or a resumed row, is never rebased:"
 pin "falsify: mutate the guarded value itself" skills/falsify/SKILL.md "| **Mutate the guarded value itself** —"
 pin "falsify: a refusal case is refused for its own reason" skills/falsify/SKILL.md "**A refusal case is refused for its own reason.** It asserts the message names the bad input"
+pin "reconcile: recount expected-count lines" skills/reconcile/SKILL.md "**⚠ After every merge or pick, recount each expected-count line**"
+# no skill or template sends a session to its env block for the window
+for f in skills/orient/SKILL.md skills/orient-brief/SKILL.md skills/orchestrate/SKILL.md templates/CLAUDE-section.md templates/AGENT_BOARD.md templates/briefs/_TEMPLATE.md; do
+  grep -nE 'window[^.]{0,40}(from|in) (YOUR|your|your own|own) env block|--window <1m[^>]*env block|env block[^.]{0,30}--window|what your env block says|window \(own env block\)' "$ROOT/$f" >/dev/null \
+    && { fail=$((fail+1)); echo "FAIL $f still takes the window from the env block"; } || pass=$((pass+1))
+done
 echo "docs-pins: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
