@@ -1,3 +1,41 @@
+<!-- own-fork:top -->
+**This is PRS's fork of [Artekka's original orchestration kit](https://github.com/Artekka/orcastration-kit).** It is his kit, kept current with his releases, plus 16
+extras: things built while running it on real projects, kept as separate branches and offered to him one at a time.
+Install this fork to get all of them; **[the full list of extras](EXTRAS.md)** says what each one does.
+The official release is **v1.0.4**, on Artekka's 0.18.0; releases are on the Releases page, and this fork's changelog is at
+the end of this file.
+
+New and changed in v1.0.4. ✨ Feature: something new to use or see · 🐛 Fix: something broken, repaired · 🔧 Update: a change to how the workflow runs.
+
+#### Installation settings
+
+- 🔧 **Start word** (changed): the chat command key (`chat_cmd=`) is part of this extra now; follows the plugin's new name; `accounts_cmd=` asks which account at every start from the menu (team, chat, kit-init, [u], [w]; `-` = the default account)
+- 🔧 **Kit update** (changed): a project refresh also adds the kit scripts the project lacks (the kit's scripts now load each other); `kit-update.sh status` (installed against offered version) removed: the start menu's line is the only version check
+- ✨ **Account hooks**: optional `pick-account` and `pre-launch` executables in the kit home's `hooks/` folder: a team start or helper restart with no `--account` asks `pick-account` (a restart passes the account it was on); `pre-launch` runs before every claude start with that start's account; a hand-off file may carry `resume=<session id>` to reopen the same conversation, e.g. on another account. No hooks = no change
+
+#### Status bar
+
+- 🔧 **Status bar** (changed): Artekka's look is the default (`layout: classic`, the helmet icon, no background state, no program or live chips until set) and the grouped look is `layout: groups`; the title counts per account; the account dot is back and can be hidden (`hideItems: dot`); pane rows select a session again; the WORK/QUIET chip shows only in kit projects
+
+#### Tests, gates and guards
+
+- 🐛 **Secrets guard** (changed): a long Bash command that cannot be checked inside the hook's time limit (more than 64 cd targets, or over 120,000 path checks) is refused with "split it into smaller commands"; before, about 200 `cd` segments took 26 s, the hook was dropped and the command ran unchecked.
+- 🔧 **Falsify checklist** (changed): also holds the falsify lines that were in lesson homes; the checklist is cut to ten boxes
+- ✨ **Gate log evidence**: `gate-throttle.sh --log` refuses a tree with uncommitted or untracked paths (exit 65), voids a run whose tree changed while it ran (exit 66), and says KILLED WHILE QUEUED when killed before the command ran; reason: a gate log must name the tree it tested
+- ✨ **Hook time test**: `tests/hook-time.test.sh` times every shipped PreToolUse hook on large inputs against half its limit; reason: a hook past its limit lets the call run unchecked
+
+#### Seat, verifier and lessons
+
+- 🔧 **Lessons from the checks** (changed): the lessons-clean skill and its test are part of this extra now
+- 🔧 **Lean board** (changed): also holds the orient skill line that was in lesson homes
+- 🔧 **Lesson homes** (changed): the board clock-stamp check removed (it never fired); the gate-log refusal and the hook-time test are their own extras (Gate log evidence, Hook time test); the seat, orient-brief and board steps run `ctx-fill.py` without `--window` unless it prints UNKNOWN; orient-brief never rebases a branch already on origin; reconcile recounts expected-count lines after every merge
+- 🐛 **Train skills stage by path**: the audit-train and assemble-train regen check stages changes by path (`git ls-files -mo --exclude-standard -z | git update-index --add --remove -z --stdin`), not with `git add -A`; reason: the kit's git guard refuses `git add -A`
+
+#### Start and setup
+
+- ✨ **Sweep add-on**: the scheduled disk sweep runs an optional executable last, `disk-sweep-extra --dry-run|--apply <main checkout>` in the kit home's `hooks/` folder (900 s limit; its lines join the report, `freed <KB> <what>` counts toward the total, its exit code never fails the sweep); reason: a machine's own cleanup runs under the sweep's switch, lock, schedule and first-run dry run
+<!-- /own-fork:top -->
+
 <p align="center"><img src="assets/orcastration-kit-logo.png" alt="Orcastration Kit logo: an orca leaping from a wave beside a gear" width="520"></p>
 
 # Orcastration Kit
@@ -14,7 +52,7 @@ project: three concurrent sessions, ~15 workstreams, one evening, zero collision
 ```bash
 # 1. Install into your repo (normal shell, not inside Claude; on Windows run `wsl` first)
 cd ~/projects/myapp
-claude plugin marketplace add Artekka/orcastration-kit
+claude plugin marketplace add <this-repo>   # <this-repo> = this GitHub page's owner/name, from its address
 claude plugin install orcastration-kit@artekka-kits --scope project
 
 # 2. Set up the repo and start the team — inside Claude; tell it your test command,
@@ -64,11 +102,12 @@ workflow; upgrade it, get the newly distilled lessons.
 | `plugins/status-hud` | **optional** second plugin (`status-hud@artekka-kits`): a band or pane that shows every session's context fill, model and activity; `kit-init` asks (default: no), `/hud band\|pane\|off\|quiet` switches it. Host meters work on Linux and WSL only |
 | `HOW-IT-WORKS.md` · `docs/how-it-works.html` | the guide to the whole loop: one diagram, one short section per system (what it does, why it exists, which setting changes it), and how to make it your own |
 | `skills/falsify` | mutation-prove a guard/test can fail: commit GREEN first, diff-verified mutant, prediction written before the run, red observed unfiltered, byte-clean restore, re-green |
+| `skills/lessons-clean` | the weekly lessons clean: folds the lines sessions submit at the end of `docs/LESSONS.md` into numbered lessons, condensed once; ends by asking the human for additions |
 | `skills/reconcile` | land one worktree at a time onto main, push merges immediately, re-prove the gate there |
 | `skills/retro` | session close-out; in orchestrator mode skips deploy and replies "retro complete" to the seat |
 | `skills/post-feature` · `skills/bootstrap-project` | per-feature close-out checklist · bare directory → kit-adopted project |
 | `agents/verifier.md` | the read-only verifier subagent (contract-only, four checks, structured verdict) |
-| `hooks/` | SessionStart hook: fresh sessions in a repo with a board are told to orient and send READY to the seat; silent no-op elsewhere · `worktree-guard.sh` (PreToolUse on Edit/Write/MultiEdit/NotebookEdit): with `worktrees: enforced` in ORCHESTRATION.md, blocks edits in the main checkout except `docs/orchestration/**`, the log and the status doc; no-op otherwise (the default is `advised`) · `git-guard.sh` (PreToolUse on Bash): with `git_guard: on`, blocks `git stash` (except list/show), `git add -A`/`.`/`--all`, `git commit -a`, `git pull --rebase` with the safe alternative; no-op otherwise (default `off`) · `discard-guard.py`, `pkill-full-guard.py`, `prettier-dir-guard.py`, `conflict-marker-guard.py` (PreToolUse on Bash) and `sendmessage-sha-guard.py` (PreToolUse on SendMessage): with `safety_guards: on`, refuse a discard of uncommitted edits, `pkill -f`, `prettier --write` on a directory, a commit that would carry a conflict marker, and a message that names a sha git cannot resolve (python3; they fail open). Tests: `bash tests/run.sh` |
+| `hooks/` | SessionStart hook: fresh sessions in a repo with a board are told to orient and send READY to the seat; silent no-op elsewhere · `worktree-guard.sh` (PreToolUse on Edit/Write/MultiEdit/NotebookEdit): with `worktrees: enforced` in ORCHESTRATION.md, blocks edits in the main checkout except `docs/orchestration/**`, the log and the status doc; no-op otherwise (the default is `advised`) · `git-guard.sh` (PreToolUse on Bash): with `git_guard: on`, blocks `git stash` (except list/show), `git add -A`/`.`/`--all`, `git commit -a`, `git pull --rebase`, a force-push (`-f`/`--force`/`--force-with-lease`/`--mirror`/`+branch`), `<cmd>; git commit` and `git reset --soft origin/…` with the safe alternative; no-op otherwise (default `off`) · `discard-guard.py`, `pkill-full-guard.py`, `prettier-dir-guard.py`, `conflict-marker-guard.py` (PreToolUse on Bash) and `sendmessage-sha-guard.py` (PreToolUse on SendMessage): with `safety_guards: on`, refuse a discard of uncommitted edits, `pkill -f`, `prettier --write` on a directory, a commit that would carry a conflict marker, and a message that names a sha git cannot resolve (python3; they fail open) · `secrets-guard.sh` (PreToolUse on Read/Grep and Bash): with a `never_read:` list in ORCHESTRATION.md → Secrets, refuses reading, searching or naming a listed path (key stores); no list, no guard. Tests: `bash tests/run.sh` |
 | `scripts/kit-word.sh` · `scripts/kit-launch.sh` | your own start word (kit-init asks once per machine): typing it lists your projects with the kit's version, starts a project's team or one chat, or sets the kit up on a new one; `<word> news` runs an optional `news_cmd`; settings in `~/.orcastration-kit/launcher.conf` |
 | `scripts/start-team.sh` | open the seat + N siblings, each in its own window (terminal auto-detected), default names, skips any already running; `--dry-run`, `--terminal <backend>` / `--terminal list`, `--model` / `--effort` (always passed explicitly) |
 | `scripts/recycle-sibling.sh` | replace a session with a fresh `claude --name X`: **in the same tab** when it runs under `sibling-shell.sh`, else a new window first and then SIGTERM the old one (`--new-tab` forces that); `--dry-run` (prints `mode:`), `--terminal`, `--account` (keeps each session on its own Claude Code account), `--model` / `--effort` (always passed, never inherited: the lane picks the model) |
@@ -80,7 +119,7 @@ workflow; upgrade it, get the newly distilled lessons.
 | `scripts/ctx-fill.py` | measure a session's REAL context fill from its transcript; `--window 1m\|200k` picks the marks (350K/400K on 1M, 120K/150K on 200K); a Haiku transcript implies 200K. `--line` prints one measured paste line for a report; `--check "<line>"` verifies it (exact fill at the claimed time, zone-aware, 30-minute limit, any account); `--host <ssh-target>` runs it on another machine (`KIT_REMOTE_REPO` names the checkout there) |
 | `scripts/statusline-ctx.sh` | optional statusline: live context fill vs the 350K/400K marks (120K/150K on a 200K window) (yellow = self-report, red = hand over); enable via `templates/settings-snippets.md` |
 | `scripts/bootstrap.sh` | the mechanical half of `bootstrap-project` (idempotent, `--dry-run`) |
-| `templates/` | `AGENT_BOARD.md` (banner/handover/READY/archive shapes), `ORCHESTRATION.md` (gate, deploy, team, validator, doc paths), `AI_CONTEXT.md` + `build-log.md` (institutional memory), `CLAUDE-section.md`, `CLAUDE-slimness.md` (keep the always-loaded file slim), `briefs/` (row brief template + README), settings snippet, optional agents + memory starter |
+| `templates/` | `AGENT_BOARD.md` (banner/handover/READY/archive shapes), `ORCHESTRATION.md` (gate, deploy, team, validator, doc paths), `AI_CONTEXT.md` + `build-log.md` (institutional memory), `CLAUDE-section.md`, `CLAUDE-slimness.md` (keep the always-loaded file slim), `briefs/` (row brief template + README), `rules/example.md` (a path-scoped rules file for `.claude/rules/`: loaded only when a session touches a matching file), settings snippet, optional agents + memory starter |
 | `docs/GETTING-STARTED.md` | first-timer walkthrough: install → kit-init → seat + siblings → recycling → failure modes |
 | `docs/MULTI-ACCOUNT.md` | **optional:** run one team across several Claude Code accounts — `CLAUDE_CONFIG_DIR` per account, the shared session registry that makes cross-account messaging work, `--account` on both launch scripts |
 | `docs/GLOSSARY.md` | the kit's vocabulary (seat, sibling, row, fence, gate, READ, wave train …) |
@@ -89,6 +128,10 @@ workflow; upgrade it, get the newly distilled lessons.
 | `docs/EXAMPLE-SESSION.md` | **a real annotated 12-hour session** — one seat, three sibling builders, two deploy trains, and the six things the seat got wrong |
 
 **What the WORK/QUIET chip does and when you'll see it:** The chip is a switch for the kit's quiet mode. QUIET holds every NEW test/gate run started through `scripts/gate-throttle.sh` while you use the machine yourself; runs already going finish, and WORK lets new ones start normally. It only helps if your team runs its gate through that throttle, so the chip appears only when `scripts/quiet-mode.sh` exists in the session's directory (or quiet mode is already on). No throttle, no chip. If a press fails, the chip turns red and says `failed` for a minute, and the toast says why. `/hud help` repeats this, and `quietModeRequiresFile` changes the file it looks for (empty always shows the chip).
+
+**Choosing what the HUD shows:** kit-init opens a setup page in your browser when it installs the HUD. Every item is numbered on a picture of the HUD: point at a number to see what it is and when it appears, click it to jump to it in the list, keep or remove each, then press **Done** to save. Open it again with `bash scripts/hud-guide.sh open`; add `--try` to look around without saving.
+
+![The status HUD setup page: the HUD drawn with numbered items, one pop-up open, and the list of items with Keep and Remove](docs/images/status-hud-setup.png)
 
 **Generic vs project-specific:** the kit never hardcodes a gate or deploy command.
 Project specifics live in the consuming repo's `docs/orchestration/ORCHESTRATION.md`
@@ -101,7 +144,7 @@ Per repo (recommended — the kit is active only in the repos you install it int
 Run from inside the repo:
 
 ```bash
-claude plugin marketplace add Artekka/orcastration-kit   # or a local path
+claude plugin marketplace add <this-repo>   # this GitHub page's owner/name, or a local path
 claude plugin install orcastration-kit@artekka-kits --scope project   # or --scope local
 ```
 
@@ -113,13 +156,13 @@ Then, in each project: run `/orcastration-kit:kit-init` once (it copies the scri
 `scripts/`), then `bash scripts/start-team.sh`. Step by step: [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md).
 
 Per-project (self-describing repo — teammates/machines get the plugin offered
-automatically) — add to the project's `.claude/settings.json`:
+automatically) — add to the project's `.claude/settings.json` (`<this-repo>` as above):
 
 ```json
 {
   "extraKnownMarketplaces": {
     "artekka-kits": {
-      "source": { "source": "github", "repo": "Artekka/orcastration-kit" }
+      "source": { "source": "github", "repo": "<this-repo>" }
     }
   },
   "enabledPlugins": { "orcastration-kit@artekka-kits": true }
@@ -265,6 +308,8 @@ rules protect anything in use.
 - **Turn it off:** `bash <kit>/scripts/disk-sweep.sh --off` (on again: `--on`; `--status` shows which).
 - **Run it by hand:** `bash <kit>/scripts/disk-sweep.sh [--repo DIR]` is a dry run; add `--apply` to remove, `--urgent` for
   shorter ages (automatic at 85% used).
+- **Add your own sweep:** an executable `~/.orcastration-kit/hooks/disk-sweep-extra` runs last, as
+  `disk-sweep-extra --dry-run|--apply <main checkout>`. Its lines join the report; `freed <KB> <what>` counts toward the total.
 
 | It removes | It keeps |
 |---|---|
@@ -419,3 +464,26 @@ branch and PR flow, commit messages and the optional pre-push secret scan. Every
 
 - Miles Brown (@MilesBrown34): also presented the disk-cleanup issue behind `retro-worktrees.sh`, `docker-cache-cap.sh` and the low-disk guard
 - Naga/Omie (@Babasher): presented the disk-cleanup issue behind the same scripts
+
+## PRS's changelog
+
+Artekka's own changelog is in [CHANGELOG.md](CHANGELOG.md), his releases top down; the extras' lines sit there under
+Unreleased. Below, one entry per release of this fork, newest first.
+
+<!-- own-fork:changelog -->
+
+### v1.0.4 (2026-11-26)
+Artekka's kit 0.9.0 → 0.18.0. New extras: Account hooks, Gate log evidence, Hook time test, Sweep add-on, Train skills stage by path. Changed: Start word, Kit update, Status bar, Secrets guard, Lessons from the checks, Falsify checklist, Lean board, Lesson homes. Now in the owner's live kit only, not published: Bypass, Tabs, Validator lanes (folded into Tabs). Folded into another extra: Background state (into Status bar), HUD setup Done (into Status bar), HUD spawn directory (into Status bar), Koi icon (into Status bar), Lessons clean (into Lessons from the checks), Pane keys (into Status bar), Programs and live version (into Status bar), Programs on a background row (into Status bar). Retired: Lighter seat skill, Retro asks before remembering, Seat checks, Seat keeps working while it waits, Seat never codes, subagents included, Verifier checks stubs, Verifier reads the base.
+
+### v1.0.3 (2026-11-11)
+Artekka's kit still 0.9.0. New extras: Lesson homes, Retro asks before remembering. Changed: Kit update, HUD spawn directory, Lessons clean.
+
+### v1.0.2 (2026-11-10)
+Artekka's kit still 0.9.0. New extras: Falsify checklist, Force-push guard, HUD spawn directory, Lean board, Lessons clean, Pane keys, Seat checks, Seat keeps working while it waits, Seat never codes, subagents included, Validator lanes, Verifier checks stubs. Changed: Start word, Programs and live version, Secrets guard, Lessons from the checks. Extras given to his kit or retired: CPU temperature, Cap count fix, Gate log, Gate memory, Model badges, Session state.
+
+### v1.0.1 (2026-10-26)
+Artekka's kit still 0.9.0. New extras: Rules by path and a review checklist, Secrets guard, Verifier reads the base. Changed: Kit update, HUD setup Done, Koi icon, Lessons from the checks.
+
+### v1.0.0 (2026-10-23)
+First official release: Artekka's 0.9.0 plus 20 extras.
+<!-- /own-fork:changelog -->
