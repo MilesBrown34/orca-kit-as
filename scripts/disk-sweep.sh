@@ -46,7 +46,11 @@
 #  4. a scratch folder (KIT_SWEEP_SCRATCH, optional): node_modules, build output found by content and browser profiles inside a
 #     folder with no file changed in 7 days and no .keep file. A line per item goes to PURGED.txt beside it first. Git checkouts in
 #     scratch are left alone.
-# Absent pieces (no Docker, no scratch folder, no board, no origin) each print one "skipped: <why>" line.
+#  5. your own sweep (optional): an executable <kit home>/hooks/disk-sweep-extra (KIT_SWEEP_EXTRA names another) runs last, as
+#     `disk-sweep-extra --dry-run|--apply <main checkout>`, for at most KIT_SWEEP_EXTRA_TIMEOUT seconds (default 900). Every line
+#     it prints goes into the report; a line `freed <KB> <what>` also counts toward the freed total. Its exit code never fails
+#     the sweep. It runs under the same switch, lock and first-run dry run as the rest.
+# Absent pieces (no Docker, no scratch folder, no board, no origin, no extra sweep) each print one "skipped: <why>" line.
 # Report: KIT_SWEEP_REPORT_DIR (default ~/.orcastration-kit/disk-sweep/reports/<repo>-<id>/) / <date>-<time>[-dry-run].txt.
 # Its first six lines: free space before and after (df), freed per class, kept per reason, what needs a decision, saved bundles.
 #
@@ -587,11 +591,32 @@ sweep_scratch() {
   done < <(find "$SCRATCH" -mindepth 2 \( -name .git -prune \) -o \( -type d \( -name node_modules -o -name 'playwright-artifacts-*' -o -name 'playwright_chromiumdev_profile-*' -o -name '.org.chromium.Chromium.*' \) -prune -print \) -o \( -type f -name index.html -print \) 2>/dev/null)
 }
 
+# ── your own sweep ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+EXTRA="${KIT_SWEEP_EXTRA:-$KH/hooks/disk-sweep-extra}"
+EXTRA_TIMEOUT="${KIT_SWEEP_EXTRA_TIMEOUT:-900}"; [[ "$EXTRA_TIMEOUT" =~ ^[0-9]+$ ]] || EXTRA_TIMEOUT=900
+sweep_extra() {
+  local line kb what rc=0 mode=--apply
+  if [ ! -f "$EXTRA" ] || [ ! -x "$EXTRA" ]; then out "skipped: no extra sweep (an executable $EXTRA adds one)"; return; fi
+  [ "$dry" = 1 ] && mode=--dry-run
+  while IFS= read -r line; do
+    case "$line" in
+      "") ;;
+      "extra-exit "*) rc=${line#extra-exit } ;;
+      "freed "[0-9]*" "?*)
+        kb=${line#freed }; what=${kb#* }; kb=${kb%% *}
+        if [[ "$kb" =~ ^[0-9]+$ ]]; then freed extra "$what" "$kb"; else out "extra: $line"; fi ;;
+      *) out "extra: $line" ;;
+    esac
+  done < <(with_timeout "$EXTRA_TIMEOUT" "$EXTRA" "$mode" "$MAIN" </dev/null 2>&1 | tr -d '\000-\010\013-\037'; printf '\nextra-exit %s\n' "${PIPESTATUS[0]}")
+  [ "$rc" = 0 ] || out "the extra sweep exited $rc; the kit's own sweep is not affected"
+}
+
 sweep_worktrees
 sweep_saves
 sweep_headless
 sweep_docker
 sweep_scratch
+sweep_extra
 
 # ── report ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 free_after=$(free_kb)
