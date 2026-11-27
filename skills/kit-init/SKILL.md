@@ -86,6 +86,7 @@ Scaffold a repo for the seat + siblings workflow. Sources: `${CLAUDE_PLUGIN_ROOT
      SEAT=$(sed -nE 's/^[[:space:]]+seat:[[:space:]]*([^[:space:]#]+).*/\1/p' docs/orchestration/ORCHESTRATION.md | head -1)
      QF="${KIT_RUNTIME_DIR:-$HOME/.orcastration-kit/runtime}/quiet-mode"
      VALS=$(printf '{"showForNames":"%s","quietModeFlagFile":"%s","quietModeOnCmd":"bash scripts/quiet-mode.sh on","quietModeOffCmd":"bash scripts/quiet-mode.sh off"}' "${SEAT:-Orca}" "$QF")
+     ACCTS=()
      for D in default "$HOME"/.claude-acct*; do
        # an extra account counts when logged in; macOS keeps logins in the Keychain, so there every dir counts
        if [ "$D" = default ]; then unset CLAUDE_CONFIG_DIR; SJ="$HOME/.claude/settings.json"; WHO="the default account"
@@ -101,13 +102,16 @@ Scaffold a repo for the seat + siblings workflow. Sources: `${CLAUDE_PLUGIN_ROOT
        elif ! printf '%s' "$VALS" | claude plugin configure status-hud@artekka-kits --values-stdin; then
          echo "status HUD installed for $WHO, but configuring it FAILED (claude's own message is above): the plugin is installed and runs with its defaults (its default showForNames is the seat name, so it draws only in the seat's window; set showForNames to your seat). Tell the human, and offer to retry: printf '%s' '$VALS' | claude plugin configure status-hud@artekka-kits --values-stdin${CLAUDE_CONFIG_DIR:+ (with CLAUDE_CONFIG_DIR=$CLAUDE_CONFIG_DIR)}"
        else
-         echo "status HUD installed for $WHO (shown in: ${SEAT:-Orca})"
+         echo "status HUD installed for $WHO (shown in: ${SEAT:-Orca})"; ACCTS+=(--account "$D")
        fi
      done
      unset CLAUDE_CONFIG_DIR
+     # the setup page: opens in the browser, set to these settings; its Done saves for every account above
+     [ ${#ACCTS[@]} -eq 0 ] || bash "${CLAUDE_PLUGIN_ROOT}/scripts/hud-guide.sh" open "${ACCTS[@]}"
    fi
    ```
    On Yes, commit `.claude/settings.json` if the install changed it (explicit path), and tell the human: "The HUD appears in the seat's window from its next start; `/hud band`, `/hud pane` or `/hud off` switch it, `/hud quiet` toggles quiet mode."
+   The block ends by opening the HUD setup page. Tell the human, one line: "A page opened in your browser to pick what the HUD shows: point at a number to see what it is, keep or remove each item, then press Done (the address is above if no browser opened)." Then run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/hud-guide.sh" wait` in the background and go on with the next step; when it ends, acknowledge it in one short line, e.g. "Your HUD choices are saved." (do not list the choices; exit 2 means no Done in time: the page can be opened again any time with `hud-guide.sh open`). If the page could only open as a file (open says so) and the human pastes a line starting `Apply my status HUD choices`, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/hud-guide.sh" apply '<the whole line>'` once per account the HUD was installed for (`CLAUDE_CONFIG_DIR=<dir>` before it for an extra account), and say what it printed. The same line pasted in any later session means the same thing.
 10. **Interface (optional) — ONE `AskUserQuestion`**, after the HUD step: "How do you want to watch and talk to your team? Change it any time — just ask Claude." → **CLI (Recommended)** — the terminals you already have; nothing changes · **Orcastration Station** — an optional desktop window (Windows with WSL) that shows every agent's chat and can type to one in tmux; v0.16.0 prints the install paths and installs nothing. Put the answer in `IFACE=` and run it from the plugin (the script is not copied into the project):
    ```bash
    IFACE=<cli|station>

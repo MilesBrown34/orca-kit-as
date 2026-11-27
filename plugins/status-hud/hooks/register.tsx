@@ -4,16 +4,20 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Heartbeat, Snapshot } from '../types'
 import { parseConfig, type Config } from '../lib/config'
 import { accountFromConfigDir, nameFromArgs, oneLine } from '../lib/heartbeat'
+import { parseProjectNames, repoFromCommonDir, seatFromOverlay } from '../lib/project'
+import { countApps, liveVersion, parsePs } from '../lib/apps'
 import type { Io } from '../lib/io'
 import { ensureStatusDirs } from '../lib/ensureDir'
 import { newTickState, tick } from '../lib/tick'
 import { QUIET_EXPLAIN, quietFailure, quietNote, toggleQuietMode } from '../lib/quietmode'
-import { drawBand, drawPane, type Line, type View } from '../lib/layout'
+import { bandScrollMax, drawBand, drawPane, type Line, type View } from '../lib/layout'
 
 const PANE = 'status-hud'
 const snapA = atom({ plugin: 'status-hud', key: 'snap' } as const, null)
 const flashA = atom({ plugin: 'status-hud', key: 'flash' } as const, {})
 const selA = atom({ plugin: 'status-hud', key: 'sel' } as const, 0)
+const openA = atom({ plugin: 'status-hud', key: 'open' } as const, [] as string[])
+const scrollA = atom({ plugin: 'status-hud', key: 'scroll' } as const, 0)
 const variantA = atom({ plugin: 'status-hud', key: 'variant' } as const, null)
 
 type Dollar = EngineInterface
@@ -31,11 +35,27 @@ const S: {
   hasFlash: boolean
   /** Some session is busy: redraw each tick so its mark turns. */
   anyBusy: boolean
+  /** Descriptions of this session's background work still running, from the last `classic.Stop`. */
+  bg: string[]
   last: Snapshot | null
   /** The session directory (session.start's cwd): the chip's toggle script is looked up there. */
   cwd: string
+  /** The session's project (main checkout; '' outside a repo), and when its files (team block, short names, board) were last read. */
+  repo: string
+  projectAt: number
+  /** The claude process this mod runs in: tracked programs below it are this session's. 0 = unknown. */
+  claudePid: number
+  /** This session's project's live version, read from its board with the team block. */
+  live: string
   /** Set by `/hud band|pane` (true) or `/hud off` (false) in this process only: it overrides showForNames here and nowhere else. */
   forceShow: boolean | null
+  /** Short project names from projectNamesFile, and the refusal last reported for it ('' = none). */
+  names: Record<string, string>
+  namesErr: string
+  /** The refusal already put on the status line, so it is said once, not every minute. */
+  namesSaid: string
+  /** The band's console height at its last drawing: the scroll buttons clamp with it. */
+  bandRows: number
 } = {
   me: { id: '', name: '', model: '', account: 1, tokens: 0, window: 1_000_000, state: 'idle', activity: '', at: 0 },
   ts: newTickState(),
@@ -43,9 +63,18 @@ const S: {
   lastFull: 0,
   hasFlash: false,
   anyBusy: false,
+  bg: [],
   last: null,
   cwd: '',
+  repo: '',
+  projectAt: 0,
+  claudePid: 0,
+  live: '',
   forceShow: null,
+  names: {},
+  namesErr: '',
+  namesSaid: '',
+  bandRows: 12,
 }
 
 /**
@@ -56,23 +85,38 @@ function shown(): boolean {
   return S.forceShow ?? shownByConfig()
 }
 
+/** The turn is over: idle, or (backgroundState) `bg` naming the first background job (+N for the rest) while any still runs. */
+function settle($: Dollar): void {
+  const n = S.cfg?.backgroundState ? S.bg.length : 0
+  S.me.state = n > 0 ? 'bg' : 'idle'
+  S.me.activity = n > 0 ? oneLine(`bg: ${S.bg[0]}${n > 1 ? ` +${n - 1}` : ''}`, 100) : ''
+  S.lastFull = 0
+  void doTick($)
+}
+
 function shownByConfig(): boolean {
   const names = S.cfg?.showForNames ?? []
   return names.length === 0 || names.includes(S.me.name)
 }
 
-function makeIo($: Dollar): Io {
+function makeIo($: Dollar, home: string): Io {
+  // Every spawn runs from the home directory, never the session's own: a session that removes the worktree it
+  // stands in has no current directory until its next `cd`, and a spawn from there fails to start (ENOENT).
+  // The quiet chip's commands are the one exception: they name their script by a relative path, so they run in the
+  // session's directory; one that cannot start there is a failed press (exit 127), never an error in the chat.
+  const at = (timeoutMs?: number, cwd?: string) => (timeoutMs ? { cwd: cwd || home, timeoutMs } : { cwd: cwd || home })
   return {
     read: p => $.fs.read(p).then(String, () => null),
     writeAtomic: async (p, text) => {
       const tmp = `${p}.${S.me.id}.tmp`
       await $.fs.write(tmp, text)
-      // One spawn: owner-only permissions, then the atomic rename.
-      await $.process.run(['sh', '-c', 'chmod 600 "$1" && mv -f "$1" "$2"', 'sh', tmp, p])
+      // One spawn: owner-only permissions, then the atomic rename. A tick that cannot spawn is skipped, not an
+      // error in the chat: the next tick writes the same file again.
+      await $.process.run(['sh', '-c', 'chmod 600 "$1" && mv -f "$1" "$2"', 'sh', tmp, p], at()).catch(() => undefined)
     },
     list: p => $.fs.list(p).then(es => es.filter(x => x.kind === 'file').map(x => ({ name: x.name, mtimeMs: x.mtimeMs })), () => []),
-    remove: async p => void (await $.process.run(['rm', '-f', p]).catch(() => undefined)),
-    run: (argv, timeoutMs) => $.process.run(argv, timeoutMs ? { timeoutMs } : {}).then(r => ({ exitCode: r.exitCode, stdout: r.stdout, stderr: r.stderr }), () => ({ exitCode: 127, stdout: '' })),
+    remove: async p => void (await $.process.run(['rm', '-f', p], at()).catch(() => undefined)),
+    run: (argv, timeoutMs, cwd) => $.process.run(argv, at(timeoutMs, cwd)).then(r => ({ exitCode: r.exitCode, stdout: r.stdout, stderr: r.stderr }), () => ({ exitCode: 127, stdout: '' })),
     now: () => $.clock.now(),
   }
 }
@@ -92,7 +136,13 @@ async function doTick($: Dollar): Promise<void> {
       } catch {
         /* no response yet: keep the last reading */
       }
-      const snap = await tick(io, c, S.me, S.ts, exists, S.cwd)
+      await refreshProject(c, io, now)
+      if (S.namesErr !== S.namesSaid) {
+        S.namesSaid = S.namesErr
+        if (S.namesErr) $.ui.status(`status-hud: short names not used, ${S.namesErr.slice(0, 160)}`)
+      }
+      await refreshApps(c, io)
+      const snap = { ...(await tick(io, c, S.me, S.ts, exists, S.cwd)), live: S.live, projectNames: S.names }
       S.hasFlash = Object.keys(S.ts.flash).length > 0
       S.anyBusy = snap.sessions.some(x => x.state === 'busy')
       S.last = snap
@@ -109,10 +159,56 @@ async function doTick($: Dollar): Promise<void> {
   }
 }
 
+/** The project's files (team block, short names, board): re-read every minute. */
+async function refreshProject(c: Config, io: Io, now: number): Promise<void> {
+  if (S.projectAt !== 0 && now - S.projectAt < 60_000) return
+  S.projectAt = now
+  // The overlay may be absent: read as '' (no orchestrator named).
+  const overlay = S.repo ? ((await io.read(`${S.repo}/docs/orchestration/ORCHESTRATION.md`)) ?? '') : ''
+  const seat = seatFromOverlay(overlay)
+  if (seat) S.me.seat = seat
+  else delete S.me.seat
+  await refreshNames(c, io)
+  // No board file set (the default): no live-version chip, and nothing read or remembered.
+  if (!c.board) {
+    S.live = ''
+    return
+  }
+  const board = S.repo ? ((await io.read(`${S.repo}/${c.board}`)) ?? '') : ''
+  S.live = await rememberedLive(c, io, liveVersion(board))
+}
+
+/** The projects key's short names. A malformed file is refused whole, said once on the status line, and full names show. */
+async function refreshNames(c: Config, io: Io): Promise<void> {
+  const text = await io.read(c.projectNamesFile)
+  const r = parseProjectNames(text ?? '')
+  S.names = r.names
+  S.namesErr = r.error ? `${c.projectNamesFile}: ${r.error}` : ''
+}
+
+/**
+ * The live version survives a board rewrite that drops the DEPLOY line: the last one read is kept per project in the
+ * status dir and shown until the board names a version again (a newer ship replaces it).
+ */
+async function rememberedLive(c: Config, io: Io, fromBoard: string): Promise<string> {
+  if (!S.repo) return fromBoard
+  const path = `${c.statusDir}/live-${S.repo.replace(/[^\w.-]+/g, '_')}`
+  if (fromBoard === '') return ((await io.read(path)) ?? '').trim()
+  if (fromBoard !== S.live) await io.writeAtomic(path, `${fromBoard}\n`)
+  return fromBoard
+}
+
+/** The tracked programs this session started and is still waiting on: its claude process's descendants. */
+async function refreshApps(c: Config, io: Io): Promise<void> {
+  if ((c.apps.length === 0 && !c.autoApps) || S.claudePid === 0) return
+  const r = await io.run(['ps', '-eo', 'pid=,ppid=,args='])
+  S.me.apps = r.exitCode === 0 ? countApps(parsePs(r.stdout), c.apps, S.claudePid, c.autoApps) : []
+}
+
 async function flipQuiet($: Dollar): Promise<string> {
   const { cfg: c, io } = S
   if (!c || !io) return 'Status HUD is starting.'
-  const r = await toggleQuietMode(io, c, S.last?.quietMode ?? null)
+  const r = await toggleQuietMode(io, c, S.last?.quietMode ?? null, S.cwd)
   // A failure is state, not just a toast: the chip stays red until it expires or a press works.
   S.ts.quietErr = r.ok ? null : quietFailure(r, await $.clock.now())
   S.lastFull = 0
@@ -139,12 +235,26 @@ async function setVariant($: Dollar, v: 'band' | 'pane' | 'off'): Promise<string
 async function viewOf($: Dollar): Promise<View | null> {
   const snap = await read($, snapA)
   if (!snap || !S.cfg) return null
-  return { snap, cfg: S.cfg, flash: await read($, flashA), sel: await read($, selA), now: snap.now }
+  return { snap, cfg: S.cfg, flash: await read($, flashA), sel: await read($, selA), now: snap.now, open: await read($, openA), scroll: await read($, scrollA) }
+}
+
+/** The band's scroll buttons move three rows, never past either end. */
+async function scrollBy($: Dollar, d: number): Promise<void> {
+  const v = await viewOf($)
+  if (!v) return
+  const max = bandScrollMax(v, S.bandRows)
+  await update($, scrollA, n => Math.max(0, Math.min(max, Math.min(n, max) + d)))
 }
 
 function press($: Dollar, id: string): void {
   if (id === 'quiet') void flipQuiet($)
   else if (id.startsWith('sel:')) void update($, selA, () => Number(id.slice(4)))
+  else if (id === 'up') void scrollBy($, -3)
+  else if (id === 'down') void scrollBy($, 3)
+  else if (id.startsWith('grp:')) {
+    const p = id.slice(4)
+    void update($, openA, o => (o.includes(p) ? o.filter(x => x !== p) : [...o, p]))
+  }
 }
 
 function paint($: Dollar, t: Table, lines: readonly Line[]) {
@@ -180,7 +290,7 @@ export const register: Register = (on, options) => {
     const home = (await $.env.get('HOME')) ?? ''
     const c = parseConfig(options, home)
     S.cfg = c
-    S.io = makeIo($)
+    S.io = makeIo($, home || '/')
     S.exists = p => $.fs.exists(p)
     S.cwd = e.cwd ?? ''
     const saved = await $.store.get('variant')
@@ -191,9 +301,15 @@ export const register: Register = (on, options) => {
     me.id = await $.session.id()
     me.model = (await $.session.model()).replace(/^claude-/, '').replace(/-\d.*$/, '')
     // The engine gives a mod no session name: read it off the parent claude process (`sh`'s parent is claude).
-    const ps = await S.io.run(['sh', '-c', 'ps -o args= -p $PPID; echo ::; tr "\\0" "\\n" < /proc/$PPID/environ 2>/dev/null | grep "^CLAUDE_CONFIG_DIR="'])
-    const [args = '', env = ''] = ps.stdout.split('::')
+    const ps = await S.io.run(['sh', '-c', 'ps -o args= -p $PPID; echo ::; tr "\\0" "\\n" < /proc/$PPID/environ 2>/dev/null | grep "^CLAUDE_CONFIG_DIR="; echo ::; echo $PPID'])
+    const [args = '', env = '', pid = ''] = ps.stdout.split('::')
+    S.claudePid = Number(pid.trim()) || 0
     me.name = c.sessionName || (await $.env.get('CLAUDE_HUD_NAME')) || nameFromArgs(args) || `s-${me.id.slice(0, 6)}`
+    // The project: the main checkout of the session's directory, so a sibling in its own worktree counts too.
+    const common = S.cwd ? await S.io.run(['git', '-C', S.cwd, 'rev-parse', '--path-format=absolute', '--git-common-dir']) : { exitCode: 1, stdout: '' }
+    S.repo = common.exitCode === 0 ? repoFromCommonDir(common.stdout) : ''
+    if (S.repo) me.project = S.repo.split('/').pop() ?? ''
+    S.projectAt = 0
     me.account = accountFromConfigDir(env.trim().replace(/^CLAUDE_CONFIG_DIR=/, '') || (await $.env.get('CLAUDE_CONFIG_DIR')))
     await $.command.register({ name: 'hud', description: 'Status HUD: /hud band | pane | off | quiet | help' })
     $.clock.every(500, () => void doTick($))
@@ -227,12 +343,19 @@ export const register: Register = (on, options) => {
   }).catch(($, e, next) => next(e))
 
   on('turn.complete', ($, e, next) => {
-    S.me.state = 'idle'
-    S.me.activity = ''
-    S.lastFull = 0
-    void doTick($)
+    // A subagent's turn ending says nothing about this session's own turn.
+    if (e.agentId !== undefined) return next(e)
+    settle($)
     return next(e)
   })
+
+  // The engine lists the background work still in flight when the main turn stops: idle with some is `bg`, not done.
+  on('classic.Stop', ($, e, next) => {
+    // The description only: a shell task's command can carry a secret and the heartbeat is plaintext.
+    S.bg = (e.background_tasks ?? []).map(t => t.description || t.type)
+    if (S.me.state === 'idle' || S.me.state === 'bg') settle($)
+    return next(e)
+  }).catch(($, e, next) => next(e))
 
   on('command.run', { command: 'hud' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
@@ -249,6 +372,7 @@ export const register: Register = (on, options) => {
     const variant = (await read($, variantA)) ?? S.cfg?.variant ?? 'band'
     const v = await viewOf($)
     if (variant !== 'band' || e.props.hasSurvey || !v || !shown()) return next(e)
+    S.bandRows = e.props.maxRows
     return paint($, $.ui.resolve(e) as unknown as Table, drawBand(v, e.props.bodyColumns, e.props.maxRows))
   })
 

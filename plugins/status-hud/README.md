@@ -6,10 +6,12 @@ It is project-agnostic: it knows nothing about any repo until you configure it.
 It ships with the orchestration kit as an **optional** component: `/orcastration-kit:kit-init` asks whether to install it (default No), and you can add or remove it any time — just ask Claude.
 This copy was renamed from the upstream HUD's `gameMode*` keys to `quietMode*` (and its slash command to `/hud quiet`) to match the kit's quiet mode; an install configured with the old keys must be reconfigured.
 
-Two looks, one setting (`variant`):
+Two looks, one setting (`variant`), each drawn in one of two layouts (`layout`, default `classic`):
 
-- **band**: a framed band of up to 10 rows above the prompt. Host meters on the left, one row per session on the right, mode chips along the bottom.
-- **pane**: a side pane about 60 columns wide with a half-block sprite header, bigger meters, a load graph, a clickable session list and the selected session's detail.
+- **band**, classic: a framed band of 10 rows above the prompt. Host meters on the left, the keys on the first row of the sessions box, then up to two columns of five sessions (`+N more (/hud pane)` when they do not fit), mode chips along the bottom.
+- **band**, groups: a framed band of up to 12 rows. Host meters on the left, one column of session rows (7 shown; `[▼ N more]` / `[▲ N above]` under it scroll 3 rows a click), a narrow PROJECTS column on the right (its title on the top border above it), the keys (CONTEXT, then STATUS) on the top border over the sessions, mode chips along the bottom. A console with 10 or 11 rows shows 5 or 6 session rows.
+  Either layout: fewer than 10 rows, or under 90 columns, gets the 3-row compact form. `/hud off` hides it.
+- **pane**: a side pane about 60 columns wide with a half-block sprite header (`paneIcon`), bigger meters, a load graph, every session row (as tall as the pane allows; click one to select it and show its detail). Groups adds a KEY section (context colors, busy/idle marks, projects) and the context of the session you are in.
 
 Only the sessions named in `showForNames` (default `Orca`, the kit's default seat; kit-init sets it to yours) draw it; every other session still runs the mod and writes its heartbeat, so the shown HUD lists all of them. `/hud band` or `/hud pane` in a hidden session shows it there until that session ends.
 
@@ -17,12 +19,19 @@ Switch while running with `/hud band`, `/hud pane` or `/hud off`. The choice is 
 
 ## What it shows
 
-- **Every session**: name, account dot (blue = account 1, purple = account 2), context bar and size, busy/shell/idle glyph, and the last tool or prompt as the activity line.
+- **Every session**: account dot (blue = account 1, purple = account 2; `hideItems: dot` hides it), name (in groups, blue for the session you are in), model badge, context bar and size, busy/shell/idle glyph, and the last tool or prompt as the activity line.
+  With `backgroundState: true` a session whose turn ended while background work it started still runs shows `◔` bg (it can be talked to but is not done) and `bg: <first job> +N` as its activity, followed by the tracked programs it is running, e.g. `· godot ×2`.
   Colors: green below the amber mark, amber from it, red from the report mark. Every color has a second cue: `~` after the size at amber, `!` at red.
   A session that crosses the report mark **flashes red** for `flashSeconds`.
 - **Host**: CPU load against the thread count (with sparkline), RAM, disks, GPU utilization and temperature, VRAM.
 - **Windows commit limit** (WSL): amber at `commitWarnPct`, red at `commitCritPct`. This is a real failure mode: Windows hits its commit limit and stops the WSL VM while the Linux side looks fine, with nothing logged inside Linux.
-- **Chips**: WORK/QUIET (shown only where the kit's quiet-mode script exists; clickable when both commands are configured; red `failed` for a minute after a failed press), commit warning, sessions over the report mark, load high, session count.
+- **Chips**: WORK/QUIET (shown only where the kit's quiet-mode script exists; clickable when both commands are configured; red `failed` for a minute after a failed press), the alerts (Windows commit, sessions over the report mark, load high), the session count.
+  With `boardFile` set: the project's live version (`live v1.4.2`, from the board's `DEPLOY FREE (live v1.4.2)` line; none recorded, no chip). With `trackApps` or `autoWindowsApps`: one chip per tracked program while it runs (`blender ×2: Mars +1`: the sessions that started and are waiting on it, `+N` for copies no session claims, e.g. ones opened by hand; `running` when none does). With `comfyUrl`: ComfyUI's queue while it has jobs.
+  Classic puts them all from the left, the session count last. Groups puts the session count and information from the left and the alerts against the right edge (on a row of their own in the pane), most urgent first.
+- **Orchestrator groups** (groups layout): the session whose name is its project's `seat:` (the team block in `docs/orchestration/ORCHESTRATION.md`) is that project's orchestrator. Its row starts with `[+]`; a click opens its group, `[-]`, with the project's other sessions beneath it, names indented two (builders first, then `v<N>-` verifiers); the model column and everything after it line up on every row. Groups start closed, more than one can be open, and the open set is per session. A chat with no orchestrator running sits at the top, with no toggle. A hidden worker past the report mark still raises the `≥350K` alert chip. A session's project is the main checkout of its directory (a sibling in its own worktree counts).
+- **Projects key** (groups layout): up to three projects with an orchestrator running, as the suffix of its name (`Hub-MA` gives `MA`) and a short name from `projectNamesFile` (lines `<project folder> <short name>`, `#` comments; a project listed twice or a line that is not two words refuses the whole file, said once on the status line), else the folder name. The band shows it as a column right of the sessions, the pane as the PROJECTS line of its KEY.
+- **Narrow band** (groups layout): when the top border cannot hold the keys, parts go in this order: the account counts, the STATUS key, the CONTEXT key. The PROJECTS title stays.
+- **Sessions title**: counts sessions per Claude account. Hex colors are drawn as 24-bit color where the terminal says it supports it (`COLORTERM=truecolor`).
 
 ## How it works
 
@@ -96,6 +105,9 @@ The quiet-mode values above are the defaults: the flag file the kit's `scripts/q
 | Option | Default | Meaning |
 |---|---|---|
 | `variant` | `band` | `band`, `pane` or `off`. `/hud` changes it at run time. |
+| `layout` | `classic` | `classic` (two columns of sessions, keys on their first row) or `groups` (orchestrator groups, one scrolling list, keys on the border, PROJECTS column, alerts apart). See the looks above. |
+| `paneIcon` | `helmet` | The pane's sprite: `helmet` or `koi`. |
+| `backgroundState` | false | Show `◔` bg and the job for a session whose turn ended while its background work still runs (else `○` idle). |
 | `contextAmberMark` | 300000 | Tokens at which a session turns amber. |
 | `contextReportMark` | 350000 | Tokens at which it turns red and flashes. Raise or lower it to taste. |
 | `flashSeconds` | 6 | Flash length after crossing the report mark. 0 turns the flash off. |
@@ -104,6 +116,14 @@ The quiet-mode values above are the defaults: the flag file the kit's `scripts/q
 | `commitSeconds` | 30 | Minimum seconds between commit readings. |
 | `mounts` | `/` | Comma-separated mount points for the disk meters. |
 | `showForNames` | `Orca` | Comma-separated session names that draw the HUD (exact, case-sensitive). Empty shows it in every session. kit-init sets your seat. |
+| `projectNamesFile` | `~/.orcastration-kit/hud-projects.conf` | Short names for the projects key (see Projects key above). |
+| `hideItems` | (none) | Comma-separated item ids to switch off; see Items below. |
+| `trackApps` | (none) | Programs that get a chip while running (see Chips), e.g. `blender,godot,gemini`. `label=name` matches another file name. Empty: no program chips. |
+| `autoWindowsApps` | false | Any Windows program a session starts and waits on gets a chip under its own name (`krita`, `godot` from `Godot_v4.7-stable_win64.exe`), listed or not. |
+| `ignoreApps` | `cmd,powershell,curl,tasklist,…` | Windows programs that never get a chip of their own (helpers run all the time). |
+| `windowsAppsCmd` | tasklist one-liner | Prints Windows' running programs (CSV), so programs started outside a session count too. Empty skips Windows. |
+| `comfyUrl` | (none) | A ComfyUI server (e.g. `http://127.0.0.1:8188`); its queue gets a chip while it has jobs. Asked through Windows' own curl on WSL (a server on Windows is out of WSL's reach). Empty skips it. |
+| `boardFile` | (none) | The project's board, e.g. `docs/orchestration/AGENT_BOARD.md`; the live version comes from its DEPLOY slot line. The last one read is kept in the status dir, so a board rewrite that drops the line does not blank the chip. |
 | `statusDir` | `~/.claude-status-hud` | Shared directory. All sessions must use the same one. |
 | `sessionName` | (detected) | Override the detected session name. |
 | `refreshSeconds` | 3 | Heartbeat and redraw interval. |
@@ -118,13 +138,26 @@ The Quiet Mode chip is hidden unless a flag file or status command is configured
 
 **What the WORK/QUIET chip does and when you'll see it:** The chip is a switch for the kit's quiet mode. QUIET holds every NEW test/gate run started through `scripts/gate-throttle.sh` while you use the machine yourself; runs already going finish, and WORK lets new ones start normally. It only helps if your team runs its gate through that throttle, so the chip appears only when `scripts/quiet-mode.sh` exists in the session's directory (or quiet mode is already on). No throttle, no chip. If a press fails, the chip turns red and says `failed` for a minute, and the toast says why. `/hud help` repeats this, and `quietModeRequiresFile` changes the file it looks for (empty always shows the chip).
 
+## Items
+
+Every drawn item has an id for `hideItems`. Unknown ids are ignored. The setup page (`docs/status-hud-guide.html` in the kit, opened set to your current settings by `bash scripts/hud-guide.sh open`) shows each one numbered on a picture drawn by this plugin's own layout code: point at a number for a pop-up, click it to jump to the item in the list, pick the layout and whether background work shows, keep or remove each item, and press Done. The page is served to this machine only (`scripts/hud-guide-server.py`), so Done saves through `bash scripts/hud-guide.sh apply` (only `layout`, `backgroundState`, `paneIcon` and known `hideItems` ids) for each `--account` it was opened for; `open --file` opens it as a plain file instead, where Copy my choices gives one line to paste to Claude; `open --try` is the same page in try mode, where Done only shows what it would save and no setting changes. After a layout change, rebuild the page with `bash scripts/hud-guide.sh build` (node 22.18 or later; `tests/hud-guide.test.sh` fails while it is out of date).
+
+| Area | Ids |
+|---|---|
+| Host | `host-title`, `cpu`, `history`, `ram`, `win`, `gpu`, `vram`, `disk`, `disk2` |
+| Sessions | `sessions-title`, `dot`, `context-key`, `state-key`, `projects-key`, `model`, `bar`, `tokens`, `state`, `activity` |
+| Chips | `work-mode`, `count`, `live`, `apps`, `warnings` |
+
+`projects-key` is the band's PROJECTS column (with its title) and the pane's PROJECTS line; `disk2` is any disk after the first; `apps` is every program chip and the ComfyUI queue chip; `warnings` is every alert chip.
+
 ## Develop
 
 ```bash
 tsc -p .                              # type-check (the engine lays .claude-plugin/types when it loads the mod)
 claude plugin validate .
 claude plugin test .
-npx tsx scripts/preview.ts band 180   # print the band for sample data; also: pane 60, band 100 10, band 180 10 1
+npx tsx scripts/preview.ts band 180   # print the band for sample data; also: pane 60, band 100 12, band 180 12 1
+bash ../../scripts/hud-guide.sh build # rebuild the setup page (docs/status-hud-guide.html) after a layout change
 ```
 
 Layout and logic are plain modules in `lib/`; `hooks/register.tsx` only wires them to the engine. Tests use fakes for files and processes, plus an engine-level mock world in `tests/world.ts`.

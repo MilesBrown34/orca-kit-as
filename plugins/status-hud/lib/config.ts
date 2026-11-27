@@ -1,7 +1,15 @@
 import type { PluginOptions } from 'claude-code'
 
+import { type App, parseApps } from './apps'
+
 export type Config = {
   variant: 'band' | 'pane' | 'off'
+  /** classic: the band and pane as the upstream HUD draws them; groups: orchestrator groups, one scrolling list, keys on the border, a PROJECTS column. */
+  layout: 'classic' | 'groups'
+  /** The sprite at the top of the pane. */
+  paneIcon: 'koi' | 'helmet'
+  /** A turn that ends with background work still running reports ◔ bg (true) or ○ idle (false). */
+  backgroundState: boolean
   amberMark: number
   reportMark: number
   flashMs: number
@@ -23,6 +31,20 @@ export type Config = {
   quietOffCmd: string
   /** The file (relative to the session directory, or absolute) the on/off commands need; the chip is hidden without it. Empty skips the check. */
   quietRequiresFile: string
+  /** Items switched off, by id (README: Items). */
+  hide: Set<string>
+  /** Programs that get a chip while they run (trackApps). */
+  apps: App[]
+  /** Windows programs a session runs get a chip without being listed (autoWindowsApps); these names never do. */
+  autoApps: ReadonlySet<string> | null
+  /** Prints Windows' running programs (tasklist CSV); empty skips Windows. Spaced out by commitSeconds. */
+  winAppsCmd: string
+  /** ComfyUI's address; its queue gets a chip while it has jobs. Empty skips it. */
+  comfyUrl: string
+  /** The board file, relative to the project: its DEPLOY slot line carries the live version. Empty: no live-version chip. */
+  board: string
+  /** Short names for the projects key: lines `<project folder> <short name>`; a missing file means full names. */
+  projectNamesFile: string
 }
 
 const num = (v: unknown, d: number, min = 0): number =>
@@ -35,6 +57,9 @@ export function parseConfig(o: PluginOptions, home: string): Config {
   const dir = str(o.statusDir).trim()
   return {
     variant: variant === 'pane' || variant === 'off' ? variant : 'band',
+    layout: str(o.layout, 'classic') === 'groups' ? 'groups' : 'classic',
+    paneIcon: str(o.paneIcon, 'helmet') === 'koi' ? 'koi' : 'helmet',
+    backgroundState: o.backgroundState === true,
     amberMark: num(o.contextAmberMark, 300_000),
     reportMark: num(o.contextReportMark, 350_000),
     flashMs: num(o.flashSeconds, 6) * 1000,
@@ -54,5 +79,12 @@ export function parseConfig(o: PluginOptions, home: string): Config {
     quietOnCmd: str(o.quietModeOnCmd).trim(),
     quietOffCmd: str(o.quietModeOffCmd).trim(),
     quietRequiresFile: str(o.quietModeRequiresFile, 'scripts/quiet-mode.sh').trim(),
+    hide: new Set(str(o.hideItems).split(',').map(s => s.trim().toLowerCase()).filter(Boolean)),
+    apps: parseApps(str(o.trackApps)),
+    autoApps: o.autoWindowsApps !== true ? null : new Set(str(o.ignoreApps, 'cmd,powershell,pwsh,conhost,curl,tasklist,explorer,wsl,wslhost,where,whoami,clip,reg,taskkill,code').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)),
+    winAppsCmd: str(o.windowsAppsCmd, 'T=/mnt/c/Windows/System32/tasklist.exe; [ -x "$T" ] && "$T" /fo csv /nh').trim(),
+    comfyUrl: str(o.comfyUrl).trim().replace(/\/+$/, ''),
+    board: str(o.boardFile).trim(),
+    projectNamesFile: (str(o.projectNamesFile).trim() || '~/.orcastration-kit/hud-projects.conf').replace(/^~(?=\/|$)/, home),
   }
 }

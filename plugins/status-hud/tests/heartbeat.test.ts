@@ -15,6 +15,10 @@ test('heartbeat round-trips and a torn or foreign file is skipped, not thrown', 
   expect(parseHeartbeat('[]')).toBe(null)
   expect(parseHeartbeat('{"id":"a"}')).toBe(null)
   expect(parseHeartbeat('{"id":"a","name":"n","at":5,"state":"weird","account":9}')?.state).toBe('idle')
+  // Another session's project survives the read (its row is grouped by it); an unknown field is dropped.
+  const full = hb({ project: 'my-app' })
+  expect(parseHeartbeat(serializeHeartbeat(full))).toEqual(full)
+  expect(parseHeartbeat(JSON.stringify({ ...hb(), color: '#16a085' }))).toEqual(hb())
 })
 
 test('staleness: older than the limit is gone', async () => {
