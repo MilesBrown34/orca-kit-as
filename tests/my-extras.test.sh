@@ -275,7 +275,8 @@ git -C "$K" tag -d v1.1.1 >/dev/null
 # --- a live-only extra stays on prs and never reaches the official branch: the release publishes a copy without it
 sed -i '/^- what: tab colors$/a - live only: yes' "$K/MY-EXTRAS.md"
 echo more6 > "$K/my-extras/x"; q commit -qam "tracking 6"
-out="$("$X" release 2>&1)"; rc_is "release: with a live-only extra" 0 $?; has "release: says the copy went out" "is now prs without the live-only extras" "$out"
+out="$(MY_EXTRAS_GATE='test -d .git && ! test -e scripts/tabs-steady' "$X" release 2>&1)"; rc_is "release: with a live-only extra (its gate runs in a clone without the extra: .git is a folder there)" 0 $?; has "release: says the copy went out" "is now prs without the live-only extras" "$out"
+[ ! -e "$K/.worktrees/release-public" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL release: the public copy was left behind"; }
 has "live only: prs keeps it" "tab colors" "$(git -C "$K" show prs:scripts/launch.sh)"; [ -f "$K/scripts/tabs-steady" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL live only: prs lost the extra's file"; }
 hasnt "live only: the official branch lacks it" "tab colors" "$(git -C "$R" show main:scripts/launch.sh)"
 git -C "$R" cat-file -e main:scripts/tabs-steady 2>/dev/null && { fail=$((fail+1)); echo "FAIL live only: the extra's file reached the official branch"; } || pass=$((pass+1))

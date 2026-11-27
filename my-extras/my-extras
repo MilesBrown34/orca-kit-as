@@ -538,9 +538,18 @@ def prepare(bump, who):
     return tag, prev, extras, rows, nf.name, held
 
 
+def drop_copy(wt):
+    """Remove the public copy's folder (a clone; an older run's worktree there is pruned too)."""
+    import shutil
+    git("worktree", "remove", "--force", wt, check=False)
+    shutil.rmtree(wt, ignore_errors=True)
+    git("worktree", "prune", check=False)
+
+
 def public_copy(tag, held, extras):
-    """prs without the live-only extras, for the fork's official branch: a worktree of prs in which every merge that
-    brought such an extra in is reverted, as one commit. Returns (worktree, sha, report). Refuses when a revert
+    """prs without the live-only extras, for the fork's official branch: a local clone of prs in which every merge that
+    brought such an extra in is reverted, as one commit (a clone, not a worktree: in a worktree `.git` is a file naming
+    this folder, and the kit's docs-pins test reads it as a stray old plugin id, so the gate there is always red). Returns (worktree, sha, report). Refuses when a revert
     conflicts, or when the copy differs from prs in a file those merges did not change."""
     names = dict((e["id"], ename(e)) for e in extras)
     held_all = set()
@@ -567,10 +576,11 @@ def public_copy(tag, held, extras):
     if not merges:
         raise SystemExit("release refused: prs holds %s (live only) but no merge on prs brought it in; it cannot be left out by itself." % who)
     wt = os.path.join(REPO, ".worktrees", "release-public")
-    git("worktree", "remove", "--force", wt, check=False)
-    git("worktree", "add", "-q", "--detach", wt, "prs")
+    drop_copy(wt)
+    subprocess.run(["git", "clone", "-q", "--no-checkout", REPO, wt], check=True)
+    subprocess.run(["git", "-C", wt, "checkout", "-q", "--detach", git("rev-parse", "prs")], check=True)
     def stop(msg):
-        git("worktree", "remove", "--force", wt, check=False)
+        drop_copy(wt)
         raise SystemExit(msg)
     for m in merges:
         r = subprocess.run(["git", "-C", wt, "revert", "-m", "1", "--no-commit", m], capture_output=True, text=True)
@@ -578,6 +588,7 @@ def public_copy(tag, held, extras):
             stop("release refused: leaving out %s conflicts with a later change on prs (reverting merge %s). Ask Claude to resolve it." % (who, m[:7]))
     subprocess.run(["git", "-C", wt, "commit", "-q", "-m", "release %s: without %s (live only, never on %s)" % (tag, who, OFFICIAL)], check=True)
     sha = subprocess.run(["git", "-C", wt, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    git("fetch", "-q", wt, sha)   # the copy's commit, into this repo, for the checks below and the tag
     diff = [f for f in git("diff", "--name-only", "prs", sha).splitlines() if f]
     foreign = [f for f in diff if f not in files]
     if foreign:
@@ -607,7 +618,7 @@ def cmd_release(dry, bump="patch"):
     if dry:
         if held:   # prove now that the live-only extras come out cleanly; the copy is thrown away
             wt, _, report = public_copy(tag, held, extras)
-            git("worktree", "remove", "--force", wt, check=False)
+            drop_copy(wt)
             plan.insert(1, report + " (the README step comes first, so the real copy carries it)")
             plan[2] = "tag that copy as %s" % tag
             plan = [p.replace("with prs", "with that copy") if p.startswith("overwrite ") else p for p in plan]
@@ -631,7 +642,7 @@ def cmd_release(dry, bump="patch"):
     print("gate: " + GATE + (" (on the copy)" if held else ""))
     r = subprocess.run(GATE, shell=True, cwd=where, capture_output=True, text=True)
     if wt:
-        git("worktree", "remove", "--force", wt, check=False)
+        drop_copy(wt)
     if r.returncode != 0:
         tail = "\n".join((r.stdout + r.stderr).splitlines()[-12:])
         raise SystemExit("release refused: the gate is red (exit %d). Last lines:\n%s" % (r.returncode, tail))
