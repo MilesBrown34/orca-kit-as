@@ -3,6 +3,8 @@
 
 Newest first. Everything below the closing marker is Artekka's changelog, unchanged.
 
+- **Fixed, status HUD: the Windows commit warning line sits at its level on every bar.** The pane's wider bar drew it at about 57% instead of 85%, and the narrow band's 8-cell bar did not draw it at all. (PRS 2026-11-27)
+- **Changed, status HUD groups: no indented names, one context line.** Workers line up with every other row, so the row's width goes to the activity; the pane's only context line is the selected row's, as in the kit's own pane. (PRS 2026-11-27)
 - **Changed, status HUD: one extra became five.** Spawn fix, item switches and pane icon, activity (background state, program chips, live version), the groups layout, and the setup page are separate extras, each on the kit's own files with small hooks; the bar draws the same. (PRS 2026-11-27)
 - **Changed, status HUD: the kit's own look is the default.** New settings `layout` (`classic`, the default, or `groups`: orchestrator groups, one scrolled column, keys on the border) and `backgroundState` (default off); `paneIcon` defaults to `helmet`; program chips (`trackApps`, `autoWindowsApps`, `comfyUrl`) and the live version chip (`boardFile`) are off until set. (PRS 2026-11-26)
 - **Changed, status HUD: closer to the kit's own bar.** The sessions title counts per account only (`dotMode` removed); the account dot is back at the start of every row and can be hidden (`hideItems: dot`); pane rows select a session again; the WORK/QUIET chip shows only where the session's folder has `scripts/quiet-mode.sh`; the project colour palette is gone. (PRS 2026-11-26)
