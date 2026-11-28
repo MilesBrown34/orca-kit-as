@@ -78,7 +78,10 @@ function meterRow(s: Scr, x: number, y: number, label: string, f: number, fg: Co
   s.put(x + 6 + barW, y, text, textFg, null, true)
 }
 
-type Meter = { label: string; f: number; fg: Col; text: string; textFg: Col; mark: number; hist?: { d: number[]; lo: number; hi: number } }
+/** `mark`: the warning line's cell on the band's 14-cell bar; `warn`: the same line as a fraction of the bar, so a bar of another width (pane, compact) puts it at the same point. */
+type Meter = { label: string; f: number; fg: Col; text: string; textFg: Col; mark: number; warn?: number; hist?: { d: number[]; lo: number; hi: number } }
+/** The warning line's cell on a bar `w` cells wide; -1 when the meter has none. */
+const markAt = (m: Meter, w: number): number => (m.warn === undefined ? m.mark : Math.round(m.warn * w))
 
 export function meters(v: View, max: number): Meter[] {
   const host = v.snap.host
@@ -90,7 +93,7 @@ export function meters(v: View, max: number): Meter[] {
   out.push({ label: 'RAM', f: host.ramUsedGb / host.ramTotalGb, fg: C.cyan, text: `${gb(host.ramUsedGb)}/${gb(host.ramTotalGb, 0)}G`, textFg: C.tx, mark: -1, hist: { d: host.hist.ram, lo: 0, hi: host.ramTotalGb } })
   if (host.commit) {
     const cl = commitLevel(host.commit.usedPct, v.cfg)
-    out.push({ label: 'WIN', f: host.commit.usedPct / 100, fg: LV[cl], text: `${Math.round(host.commit.usedPct)}% commit`, textFg: LV[cl], mark: Math.round((v.cfg.commitWarnPct / 100) * 14) })
+    out.push({ label: 'WIN', f: host.commit.usedPct / 100, fg: LV[cl], text: `${Math.round(host.commit.usedPct)}% commit`, textFg: LV[cl], mark: Math.round((v.cfg.commitWarnPct / 100) * 14), warn: v.cfg.commitWarnPct / 100 })
   }
   if (host.gpu) {
     out.push({ label: 'GPU', f: host.gpu.util / 100, fg: C.purple, text: `${lpad(String(Math.round(host.gpu.util)), 3)}% ${Math.round(host.gpu.tempC)}°C`, textFg: C.purple, mark: -1, hist: { d: host.hist.gpu, lo: 0, hi: 100 } })
@@ -248,7 +251,7 @@ export function drawCompact(v: View, W: number): Line[] {
     if (x + need > W) break
     s.put(x, 0, m.label, C.steel)
     x += m.label.length + 1
-    bar(s, x, 0, 8, m.f, m.fg, m.mark)
+    bar(s, x, 0, 8, m.f, m.fg, markAt(m, 8))
     x += 9
     x = s.put(x, 0, m.text, m.textFg, null, true) + 2
   }
@@ -306,7 +309,7 @@ export function drawPane(v: View, cols: number): Line[] {
   const barW = clamp(W - 30, 8, 26)
   const ms = meters(v, 8)
   const m = new Scr(W, Math.max(1, ms.length))
-  ms.forEach((x, i) => meterRow(m, 1, i, x.label, x.f, x.fg, x.text, barW, x.textFg, x.mark))
+  ms.forEach((x, i) => meterRow(m, 1, i, x.label, x.f, x.fg, x.text, barW, x.textFg, markAt(x, barW)))
   if (!host) m.put(1, 0, 'waiting for host reading…', C.dim)
   for (let y = 0; y < m.h; y++) lines.push([seg(m, y)])
   if (host) {
