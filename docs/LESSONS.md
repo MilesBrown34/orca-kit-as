@@ -1995,6 +1995,8 @@ or a human catching what the checks had passed.*
     an all-banned case.
 
 ## Submitted (not yet cleaned)
+- A context-fill number in a report comes from a fresh meter run at the moment of sending, never an estimate (repeat). Why: a builder wrote "fill ~150K" in a RED report from a guess while the meter would have read far higher.
+- A bug that only shows after a fixed time limit (a wait that gives up after N seconds) is proven live with a probe that holds past N, old and new code run side by side in the background, all in a throwaway temp folder. Why: script-shape tests showed the limit was gone, but only the live run showed the old code really left the folder behind (gave up at N plus its retries) and the new one removed it.
 - A context-fill number in a report comes from a fresh meter run at the moment of sending, never an estimate (repeat). Why: a verifier wrote about 130K from its head; the meter read 179,567 and a correction had to follow. Case: a verifier's report, 2026-11-24.
 - A "the page renders the same" proof by DOM snapshot strips inline script elements before comparing, and is shown able to see a real difference first. Why: the page's own script text sits in the body snapshot, so a comment-only change reads as a DOM difference while the drawn page is identical. Case: a base-vs-head page check, 2026-11-24, the verifier.
 - A context-fill number in a report comes from a fresh meter run at the moment of sending, never an estimate (repeat). Why: a builder twice wrote a guessed fill in a GREEN-FINAL and had to send a correction (said ~200K, measured 247K). Case: builder hand-off reports, 2026-11-24.
