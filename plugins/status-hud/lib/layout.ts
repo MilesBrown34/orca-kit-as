@@ -6,8 +6,10 @@ import { C, type Col, type Run, Scr, bar, clamp, graph2, lpad, pad, spark, sprit
 import { commitLevel, fillLevel, flashPhase, isFlashing, loadLevel, type Level } from './thresholds'
 import { activityChips, bgShown } from './activity'
 import { canToggle, QUIET_EXPLAIN } from './quietmode'
+import { alertBreak, chipLineGroups, drawBandGroups, grouped, groupsChips, groupsCur, groupsKey, groupsRows } from './groups'
 
-export type View = { snap: Snapshot; cfg: Config; flash: Record<string, number>; sel: number; now: number }
+/** `open`, `scroll` (groups layout): projects whose orchestrator row is open; rows the band's list is scrolled down. */
+export type View = { snap: Snapshot; cfg: Config; flash: Record<string, number>; sel: number; now: number; open?: readonly string[]; scroll?: number }
 /** One drawn piece of a line; `press` makes it a Button (`quiet`, or `sel:<index>`). */
 export type Seg = { runs: Run[]; press?: string }
 export type Line = Seg[]
@@ -64,6 +66,7 @@ export function chips(v: View): Chip[] {
 }
 
 function chipLine(v: View, width: number, left: string, right: string): Line {
+  if (grouped(v.cfg)) return chipLineGroups(v, width, left, right)
   const line: Line = [one(left, C.dim)]
   let used = left.length + right.length
   for (const c of chips(v)) {
@@ -181,6 +184,7 @@ const acctSummary = (ss: readonly Heartbeat[]): string => {
 export function drawBand(v: View, cols: number, maxRows: number): Line[] {
   const W = clamp(cols, 20, 200)
   if (W < 90 || maxRows < 10) return drawCompact(v, W)
+  if (grouped(v.cfg)) return drawBandGroups(v, W, maxRows)
   const ss = v.snap.sessions
   const LX = 47
   const s = new Scr(W, 10)
@@ -333,9 +337,11 @@ export function drawPane(v: View, cols: number): Line[] {
     graph2(g, 1, 1, host.hist.load, W - 2, 0, Math.max(host.threads, 1), LV[loadLevel(host.load[0], host.threads, v.cfg)])
     for (let y = 0; y < 3; y++) lines.push([seg(g, y)])
   }
+  lines.push(...groupsKey(v, W))
   lines.push(sep(W, acctSummary(ss)))
-  ss.forEach((h, i) => lines.push([seg(sessionRow(v, h, W - 2, i === v.sel), 0, `sel:${i}`)]))
-  const cur = ss[clamp(v.sel, 0, Math.max(0, ss.length - 1))]
+  if (grouped(v.cfg)) lines.push(...groupsRows(v, W))
+  else ss.forEach((h, i) => lines.push([seg(sessionRow(v, h, W - 2, i === v.sel), 0, `sel:${i}`)]))
+  const cur = grouped(v.cfg) ? groupsCur(v) : ss[clamp(v.sel, 0, Math.max(0, ss.length - 1))]
   if (cur) {
     const lv = fillLevel(cur.tokens, v.cfg)
     const t = new Scr(W, 3)
@@ -346,12 +352,12 @@ export function drawPane(v: View, cols: number): Line[] {
     for (let y = 0; y < 3; y++) lines.push([seg(t, y)])
   }
   lines.push(sep(W, 'MODE'))
-  const cl = chips(v)
+  const cl = grouped(v.cfg) ? groupsChips(v) : chips(v)
   let row: Line = [one(' ', C.tx)]
   let used = 1
   for (const c of cl) {
     const w = c.label.length + 1
-    if (used + w > W && row.length > 1) {
+    if ((used + w > W || alertBreak(v, cl, c)) && row.length > 1) {
       lines.push(row)
       row = [one(' ', C.tx)]
       used = 1

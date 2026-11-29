@@ -7,6 +7,7 @@ import { accountFromConfigDir, nameFromArgs, oneLine } from '../lib/heartbeat'
 import { activitySnap, activityTick, afterTurn, setBackground, setClaudePid } from '../lib/activity'
 import type { Io } from '../lib/io'
 import { ensureStatusDirs } from '../lib/ensureDir'
+import { bandRows, bandScrollMax, groupsSnap, groupsTick, setBandRows } from '../lib/groups'
 import { newTickState, tick } from '../lib/tick'
 import { QUIET_EXPLAIN, quietFailure, quietNote, toggleQuietMode } from '../lib/quietmode'
 import { findRepo } from '../lib/repo'
@@ -16,6 +17,8 @@ const PANE = 'status-hud'
 const snapA = atom({ plugin: 'status-hud', key: 'snap' } as const, null)
 const flashA = atom({ plugin: 'status-hud', key: 'flash' } as const, {})
 const selA = atom({ plugin: 'status-hud', key: 'sel' } as const, 0)
+const openA = atom({ plugin: 'status-hud', key: 'open' } as const, [] as string[])
+const scrollA = atom({ plugin: 'status-hud', key: 'scroll' } as const, 0)
 const variantA = atom({ plugin: 'status-hud', key: 'variant' } as const, null)
 
 type Dollar = EngineInterface
@@ -87,6 +90,8 @@ async function doTick($: Dollar): Promise<void> {
     const now = await $.clock.now()
     if (S.lastFull === 0 || now - S.lastFull >= c.refreshMs) {
       S.lastFull = now
+      const said = await groupsTick(c, io, S.me, now)
+      if (said) $.ui.status(said)
       try {
         const u = await $.session.usage()
         S.me.tokens = u.context.tokens ?? S.me.tokens
@@ -98,6 +103,7 @@ async function doTick($: Dollar): Promise<void> {
       const snap = await tick(io, c, S.me, S.ts, exists, S.cwd)
       activitySnap(snap)
       S.hasFlash = Object.keys(S.ts.flash).length > 0
+      groupsSnap(snap)
       S.anyBusy = snap.sessions.some(x => x.state === 'busy')
       S.last = snap
       await update($, snapA, () => snap)
@@ -150,12 +156,26 @@ async function setVariant($: Dollar, v: 'band' | 'pane' | 'off'): Promise<string
 async function viewOf($: Dollar): Promise<View | null> {
   const snap = await read($, snapA)
   if (!snap || !S.cfg) return null
-  return { snap, cfg: S.cfg, flash: await read($, flashA), sel: await read($, selA), now: snap.now }
+  return { snap, cfg: S.cfg, flash: await read($, flashA), sel: await read($, selA), now: snap.now, open: await read($, openA), scroll: await read($, scrollA) }
+}
+
+/** The band's scroll buttons move three rows, never past either end (groups layout). */
+async function scrollBy($: Dollar, d: number): Promise<void> {
+  const v = await viewOf($)
+  if (!v) return
+  const max = bandScrollMax(v, bandRows())
+  await update($, scrollA, n => Math.max(0, Math.min(max, Math.min(n, max) + d)))
 }
 
 function press($: Dollar, id: string): void {
   if (id === 'quiet') void flipQuiet($)
   else if (id.startsWith('sel:')) void update($, selA, () => Number(id.slice(4)))
+  else if (id === 'up') void scrollBy($, -3)
+  else if (id === 'down') void scrollBy($, 3)
+  else if (id.startsWith('grp:')) {
+    const p = id.slice(4)
+    void update($, openA, o => (o.includes(p) ? o.filter(x => x !== p) : [...o, p]))
+  }
 }
 
 function paint($: Dollar, t: Table, lines: readonly Line[]) {
@@ -269,6 +289,7 @@ export const register: Register = (on, options) => {
     const variant = (await read($, variantA)) ?? S.cfg?.variant ?? 'band'
     const v = await viewOf($)
     if (variant !== 'band' || e.props.hasSurvey || !v || !shown()) return next(e)
+    setBandRows(e.props.maxRows)
     return paint($, $.ui.resolve(e) as unknown as Table, drawBand(v, e.props.bodyColumns, e.props.maxRows))
   })
 

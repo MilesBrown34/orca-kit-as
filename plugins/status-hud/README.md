@@ -13,6 +13,14 @@ Two looks, one setting (`variant`):
 
 Only the sessions named in `showForNames` (default `Orca`, the kit's default seat; kit-init sets it to yours) draw it; every other session still runs the mod and writes its heartbeat, so the shown HUD lists all of them. `/hud band` or `/hud pane` in a hidden session shows it there until that session ends.
 
+**Groups layout** (`layout: groups`):
+
+- **band**: up to 12 rows. One column of session rows (7 shown; `[▼ N more]` / `[▲ N above]` under it scroll 3 rows a click), a narrow PROJECTS column on the right (its title on the top border above it), the keys (CONTEXT, then STATUS) on the top border over the sessions. A console with 10 or 11 rows shows 5 or 6 session rows. When the top border cannot hold the keys, parts go in this order: the account counts, the STATUS key, the CONTEXT key; the PROJECTS title stays.
+- **pane**: adds a KEY section (context colors, busy/idle marks, projects); like Artekka's pane, the one context line under the rows is the selected row's.
+- **Orchestrator groups**: the session whose name is its project's `seat:` (the team block in `docs/orchestration/ORCHESTRATION.md`) is that project's orchestrator. Its row starts with `[+]`; a click opens its group, `[-]`, with the project's other sessions beneath it (builders first, then `v<N>-` verifiers); names are not indented, and the name, the model column and everything after it line up on every row. Groups start closed, more than one can be open, and the open set is per session. A chat with no orchestrator running sits at the top, with no toggle. A hidden worker past the report mark still raises the `≥350K` alert chip. A session's project is the main checkout of its directory (a sibling in its own worktree counts).
+- **Projects key**: up to three projects with an orchestrator running, as the suffix of its name (`Hub-MA` gives `MA`) and a short name from `projectNamesFile` (lines `<project folder> <short name>`, `#` comments; a project listed twice or a line that is not two words refuses the whole file, said once on the status line), else the folder name.
+- **Chips**: the session count and the other information from the left, the alerts against the right edge (on a row of their own in the pane), most urgent first. The name of the session you are in is blue.
+
 Switch while running with `/hud band`, `/hud pane` or `/hud off`. The choice is remembered across sessions. `/hud quiet` toggles the kit's quiet mode. `/hud` alone prints a one-line summary.
 
 ## What it shows
@@ -121,6 +129,8 @@ The quiet-mode values above are the defaults: the flag file the kit's `scripts/q
 | `boardFile` | (none) | The project's board, e.g. `docs/orchestration/AGENT_BOARD.md`; the live version comes from its DEPLOY slot line. The last one read is kept in the status dir, so a board rewrite that drops the line does not blank the chip. |
 | `refreshSeconds` | 3 | Heartbeat and redraw interval. |
 | `staleSeconds` | 120 | When a silent session counts as gone. |
+| `layout` | `classic` | `classic` (the looks above) or `groups` (see Groups layout). |
+| `projectNamesFile` | `~/.orcastration-kit/hud-projects.conf` | Short names for the groups layout's projects key (see Groups layout). |
 | `cpuRedLoad` | 0 | Load at which CPU turns red. 0 means 90% of the thread count. |
 | `quietModeFlagFile` | `~/.orcastration-kit/runtime/quiet-mode` | If this file exists, quiet mode is on (cheap check, preferred). A leading `~` means your home. |
 | `quietModeStatusCmd` | (none) | Alternative, used when the flag file is empty: exit code 0 means on. |
