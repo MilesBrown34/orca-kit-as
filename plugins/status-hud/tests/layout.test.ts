@@ -146,3 +146,15 @@ test('the band\'s key says what the state marks mean', async () => {
   expect(key).toContain('○ idle')
   for (const cols of [120, 100]) for (const l of drawBand(view(), cols, 10)) expect(widthOf(l)).toBeLessThanOrEqual(cols)
 })
+
+test('the pane\'s sections do not touch: an empty line above every divider and above the selected session\'s lines', async () => {
+  for (const w of [30, 60, 80]) {
+    const text = drawPane(view(), w).map(lineText)
+    const dividers = text.map((t, i) => (t.startsWith('─') ? i : -1)).filter(i => i > 0)
+    expect(dividers.length).toBeGreaterThanOrEqual(3)
+    for (const i of dividers) expect((text[i - 1] as string).trim()).toBe('')
+    const detail = text.findIndex(t => t.includes('▸ '))
+    expect(detail).toBeGreaterThan(0)
+    expect((text[detail - 1] as string).trim()).toBe('')
+  }
+})
