@@ -7,7 +7,9 @@ then chases a ghost. A cited sha is checkable in milliseconds, so the hook check
 
 How: it reads the PreToolUse JSON on stdin. For SendMessage, it takes tool_input.message and finds every token of 7 to 40 hex
 characters that holds at least one letter AND one digit. Each is run through `git rev-parse --verify --quiet <tok>^{object}` in the
-repo of the session's cwd (any worktree sees every object). A token that fails is refused (exit 2, ONE stderr line naming the token(s)).
+repo of the session's cwd (any worktree sees every object); a token it cannot find there is then tried in the kit's own folder and in
+~/.claude, when each is a git repo (retro commits memory notes and lessons there and reports those shas). A token that fails
+everywhere is refused (exit 2, ONE stderr line naming the token(s)).
 Any object counts (commit, TREE, blob), not only a commit: validators cite trees and blobs to prove a tip.
 Skipped (not a sha): a token touching a letter, digit, `/`, `-`, `_` or `#` (a path, a uuid, a word, a color code, `0x...`), a token
 after a single `.` (`file.abc1234`, `./x`) but NOT after `..` (both sides of `a..b` are checked), a token in square brackets (a
@@ -16,7 +18,9 @@ may sit between). Upper case is read as lower case. A message with more than 30 
 
 Anything it cannot read (malformed JSON, no message, git missing, a timeout, a cwd that is not a repo) FAILS OPEN with exit 0:
 a broken hook must never block all messages. It never rewrites the message.
-Seam (tests): SENDMESSAGE_SHA_GUARD_REPO is the repo to ask (default: the repo of the hook's cwd).
+Seams (tests): SENDMESSAGE_SHA_GUARD_REPO is the repo to ask (default: the repo of the hook's cwd); SENDMESSAGE_SHA_GUARD_ALSO is
+the os.pathsep list of other folders to try (default: the kit's own folder and ~/.claude; set but empty: none). An other folder that
+is no repo, or whose git fails, is skipped; it never makes the hook fail open.
 Wiring: hooks/hooks.json, PreToolUse with matcher SendMessage.
 """
 import importlib.util
@@ -70,6 +74,24 @@ def repo_dir(cwd):
     return top.stdout.strip()
 
 
+def other_repos(primary):
+    """Top folders of the other repos a cited sha may live in, without `primary` or duplicates."""
+    env = os.environ.get("SENDMESSAGE_SHA_GUARD_ALSO")
+    folders = [f for f in env.split(os.pathsep) if f] if env is not None else [HERE, os.path.join(os.path.expanduser("~"), ".claude")]
+    out = []
+    for folder in folders:
+        try:
+            top = subprocess.run(
+                ["git", "-C", folder, "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=GIT_TIMEOUT_S
+            )
+        except Exception:
+            continue
+        path = top.stdout.strip()
+        if top.returncode == 0 and path and path != primary and path not in out:
+            out.append(path)
+    return out
+
+
 def unresolved(tokens, repo):
     """The tokens git says are no commit. git exit 1 = unknown; any other failure (not a repo, no git) raises -> fail open."""
     bad = []
@@ -97,7 +119,15 @@ def main():
         tokens = candidates(message)
         if not tokens or not load_lib("kitgate").enabled(cwd):
             return 0
-        bad = unresolved(tokens, repo_dir(cwd))
+        repo = repo_dir(cwd)
+        bad = unresolved(tokens, repo)
+        for other in other_repos(repo) if bad else []:
+            try:
+                bad = unresolved(bad, other)
+            except Exception:  # this other folder cannot answer; the next one may
+                continue
+            if not bad:
+                break
     except Exception:  # fail open: a broken hook must never block all messages
         return 0
     if bad:
