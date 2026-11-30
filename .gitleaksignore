@@ -10,3 +10,5 @@ ccd8702f481bdc6f8a2f90689d63f97abb108061:tests/leak-guard.test.sh:home-path:104
 06344e9ccc637ceaa7accb96afd3c4b0a5b585d3:tests/hook-discard-guard.test.sh:email:10
 06344e9ccc637ceaa7accb96afd3c4b0a5b585d3:tests/hook-gate.test.sh:email:8
 06344e9ccc637ceaa7accb96afd3c4b0a5b585d3:tests/hook-sendmessage-sha-guard.test.sh:email:10
+# The comment above first named those placeholder addresses itself (reworded in the next commit); a full-history scan still finds them there.
+016876e08353c96ecd4399be20a1aeb452104b96:.gitleaksignore:email:7
