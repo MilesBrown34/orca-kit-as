@@ -1995,6 +1995,8 @@ or a human catching what the checks had passed.*
     an all-banned case.
 
 ## Submitted (not yet cleaned)
+- A log or status entry takes each row's facts from its merge commit, its gate log's SHA line and its verifier's report, never from the archived board row, which can be a snapshot taken before the merge. Why: four archived rows still read paused or waiting though all four were merged. Case: a milestone log entry, 2026-11-28.
+- A claim that a warning shows on every gate is checked against clean builds only: a builder's incremental build can print 0 warnings on a tree that has one. Why: a log entry said every later gate printed the warning; two builder gates printed 0 and the verifier caught it. Case: a milestone log entry, 2026-11-28.
 - A text check that refuses named protected places matches by path parts after ONE normalizing pass (home variables and ~ expanded, backslashes read as /, // /./ x/../ collapsed) and lists every protected place explicitly. Why: a plain substring match covered one place only by accident (a parent folder's name was a prefix of the protected folder's), so the switch to part matching silently dropped it until a test named that folder. Case: a request-list content check, 2026-11-29, the builder.
 - A mutation-test driver must treat a gate that exits 126/127 (not executable, not found) or prints no pass/fail line as NO RESULT, never as a kill: a run where every mutant "died" with zero failure lines proved nothing (2026-11-27).
 - A context-fill number in a report comes from a fresh meter run at the moment of sending, never an estimate (repeat). Why: a builder wrote "fill ~150K" in a RED report from a guess while the meter would have read far higher.
