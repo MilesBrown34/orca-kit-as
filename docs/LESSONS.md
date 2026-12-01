@@ -1995,6 +1995,8 @@ or a human catching what the checks had passed.*
     an all-banned case.
 
 ## Submitted (not yet cleaned)
+- When a predecessor seat swapped the work the human asked for for a substitute (cards in place of the rewrite he asked for), the new seat rereads the human's original words and does what they ask; his answers to the substitute are not a yes to the swap (2026-12-01).
+- A guard refusal hit by one session is never sent to another session or a 'sanctioned route' to run: asking a peer to do it, or to name a way around it, is the same refused work; only the human decides (2026-12-01).
 - A row of variants made by moving one knob needs the clean check on EVERY variant before any picture is shown: the base variant passing proved nothing (1 of 5 clean on the first build; the shifted ones folded where the move met a fixed edge). (2026-12-01, builder)
 - (2026-12-01, a seat) When the human describes a screen shape the tool can't do yet (one card with a box per picture), route his exact words to whoever builds the tool and say what works today; never ship a substitute shape that touches many items (N separate cards) without his OK on that exact shape: three wrong substitutes in a row cost a full round each and 96 writes to undo.
 - Before running a falsify mutant that moves a boundary, check it against where the plants sit: a mutant that moves an edge onto a plant's exact value, or past no plant, cannot fail, so its 'survived' says nothing. Why: a planned mutant moving a near/over edge from 1.5 + N to 1.5 would have passed plants at 1.5 and 1.5 + N + 0.01 by construction; caught on paper and replaced by one moving it to 1.5 + 2N, which went red. Case: 2026-11-30, a three-mark grade with plants at its edges.
