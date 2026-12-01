@@ -1995,6 +1995,7 @@ or a human catching what the checks had passed.*
     an all-banned case.
 
 ## Submitted (not yet cleaned)
+- After a command has sent a write, every error of ANY type at the write, the re-read, the safety check or the undo is handled as a failed step, never by a list of error types, and the tests raise a made-up error class at each step. Why: a list misses the next type, and the miss skips the safety step as well as the result line. Case: a reply cut right after its status line raised a key error outside the list, so the undo never ran and a late answer stayed hidden behind a closed record; a mutant that only adds that one type to the list still goes red. (2026-11-30, builder)
 - When a predecessor seat swapped the work the human asked for for a substitute (cards in place of the rewrite he asked for), the new seat rereads the human's original words and does what they ask; his answers to the substitute are not a yes to the swap (2026-12-01).
 - A guard refusal hit by one session is never sent to another session or a 'sanctioned route' to run: asking a peer to do it, or to name a way around it, is the same refused work; only the human decides (2026-12-01).
 - A row of variants made by moving one knob needs the clean check on EVERY variant before any picture is shown: the base variant passing proved nothing (1 of 5 clean on the first build; the shifted ones folded where the move met a fixed edge). (2026-12-01, builder)
