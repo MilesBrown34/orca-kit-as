@@ -78,6 +78,16 @@ q reset --hard HEAD~2
 echo more > "$K/my-extras/x"; q commit -am "tracking 2"
 out="$("$X" check)"; rc_is "check: tracking-only commit is fine" 0 $?
 
+# --- the update check itself (network on, against the local stand-in of his kit): a fetch that fails must never show
+# the green ✓, because the copy of his kit here may be old (2026-12-03: ✓ for 8 hours while two releases were out)
+touch "$K/.git/my-extras-refresh"   # keep the background page refresh (gh) from starting
+out="$(MY_EXTRAS_NO_NET=0 "$X" header)"; has "header: a check that worked and found nothing new is green" "$(printf '\033[32mArtekka 1.0 ✓')" "$out"
+real_url="$(git -C "$K" remote get-url upstream)"; q remote set-url upstream "$TMP/no-such-repo"
+out="$(MY_EXTRAS_NO_NET=0 "$X" header)"; hasnt "header: failed check is not green" "✓" "$out"
+has "header: failed check says so" "update check failed" "$out"; has "header: failed check in yellow" "$(printf '\033[1;33m⚠')" "$out"
+hasnt "header: failed check plain with NO_COLOR" "$(printf '\033[')" "$(NO_COLOR=1 MY_EXTRAS_NO_NET=0 "$X" header)"
+q remote set-url upstream "$real_url"
+
 # --- his new commit under the same version number: red, and it says how many changes
 echo "# note" >> "$H/NOTES.md"; git -C "$H" add NOTES.md; git -C "$H" commit -qm "same version, one more commit"; q fetch -q upstream
 out="$("$X" header)"; has "header: same version, new commits marked" "▲ Artekka 1.0" "$out"; hasnt "header: no change count" "new change" "$out"; has "header: same version, new commits in red" "$(printf '\033[1;31m▲')" "$out"; hasnt "header: same version with new commits is not green" "✓" "$out"

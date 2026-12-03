@@ -81,12 +81,21 @@ def touch(name):
 
 
 def fetch(force=False, wait="2"):
+    """None when skipped, True when the fetch worked, else a few words on why it failed. A failed fetch leaves the
+    old copy of his kit in place, so a caller that ignores the answer reports that old copy as current: the header
+    said "✓" for 8 hours on 2026-12-03 while two newer releases of his were out (the owner: "never told me")."""
     if NO_NET or not (force or stamp_old("my-extras-fetch")):
-        return
+        return None
     touch("my-extras-fetch")   # even when offline: try again tomorrow, never slow every start
     remote = UP.split("/")[0]
-    subprocess.run(["timeout", wait, "git", "-C", REPO, "fetch", "-q", remote],
-                   capture_output=True, text=True)
+    r = subprocess.run(["timeout", wait, "git", "-C", REPO, "fetch", "-q", remote],
+                       capture_output=True, text=True)
+    if r.returncode == 0:
+        return True
+    if r.returncode == 124:
+        return "no answer in %s s" % wait
+    why = (r.stderr.strip().splitlines() or ["git fetch exit %d" % r.returncode])[-1]
+    return why.replace("fatal: ", "")[:60]
 
 
 def version(ref):
@@ -749,6 +758,11 @@ def bad(text):
     return text if os.environ.get("NO_COLOR") else "\033[1;31m%s\033[0m" % text
 
 
+def warn(text):
+    """Bold yellow: the check itself failed, so nothing is known; plain when NO_COLOR is set."""
+    return text if os.environ.get("NO_COLOR") else "\033[1;33m%s\033[0m" % text
+
+
 def good(text):
     """Green: the installed kit is his current one; plain when NO_COLOR is set."""
     return text if os.environ.get("NO_COLOR") else "\033[32m%s\033[0m" % text
@@ -759,11 +773,14 @@ def cmd_header():
     red with ▲ and his newest version when he has anything prs lacks. No other words: the released main and
     unlisted changes are `news` and `check`'s business.
     Checks Artekka's kit on every start (the owner, 2026-11-25: a once-a-day check showed a new release up to a day
-    late); a fetch takes ~0.3 s, capped at 1 s so the start menu's 2 s budget is never spent on it."""
-    fetch(force=True, wait="1")
+    late); a fetch takes ~0.3-0.6 s, capped at 1.5 s inside the start menu's 2 s budget. A fetch that fails or runs
+    out of time shows a yellow "update check failed" line, never the green ✓."""
+    got = fetch(force=True, wait="1.5")
     nv = version(UP)
     if int(git("rev-list", "--count", "prs.." + UP) or 0) or nv != version(base()):
         line = bad("▲ Artekka %s" % nv)
+    elif got not in (None, True):   # never a ✓ the check could not make: his kit may be newer than the copy here
+        line = warn("⚠ Artekka %s? update check failed: %s" % (nv, got))
     else:
         line = good("Artekka %s ✓" % nv)
     print(line)
