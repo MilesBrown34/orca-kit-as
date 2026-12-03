@@ -3,6 +3,7 @@
 
 Newest first. Everything below the closing marker is Artekka's changelog, unchanged.
 
+- **Added, recycling: a restart into a row's brief waits for a resume note.** `recycle-sibling.sh` refuses (exit 3) to restart a session on the same row it was started on while that row's brief has had no commit since then, so a fresh session no longer restarts the row from the brief's old steps. A restart onto a different row is never checked; `--brief-current` overrides, `--dry-run` says which case applies. (PRS 2026-12-03)
 - **Fixed, status HUD: the pane's sections no longer touch.** One empty line sits above every divider (HOST, KEY, SESSIONS, MODE) and above the selected session's lines. (PRS 2026-11-29)
 - **Fixed, status HUD: the Windows commit warning line sits at its level on every bar.** The pane's wider bar drew it at about 57% instead of 85%, and the narrow band's 8-cell bar did not draw it at all. (PRS 2026-11-27)
 - **Changed, status HUD groups: no indented names, one context line.** Workers line up with every other row, so the row's width goes to the activity; the pane's only context line is the selected row's, as in the kit's own pane. (PRS 2026-11-27)
