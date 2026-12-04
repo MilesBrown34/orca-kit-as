@@ -25,4 +25,14 @@ eq "a non-SendMessage tool passes" "rc=0 " "$(feed "$H" "$(mkjson Bash command "
 for stdin in 'not json' '' '{}' '{"tool_name":"SendMessage","tool_input":{}}'; do eq "fail open on [$stdin]" "rc=0 " "$(feed "$H" "$stdin")"; done
 eq "a cwd that is not a repo fails open" "rc=0 " "$(feed "$H" "$(mkjson SendMessage message "tip $FAKE" "$TMP")")"
 eq "no git on PATH fails open" "rc=0 " "$(printf '%s' "$(mkjson SendMessage message "tip $FAKE" "$TMP/repo")" | env -i PATH=/nonexistent HOME="$HOME" KIT_HOOKS_CHECK_ONLY=1 "$(command -v python3)" -I "$H" >/dev/null 2>&1; echo "rc=$? ")"
+# a sha from the kit's own folder or from ~/.claude (retro commits memory notes and lessons there and reports their shas) is real
+G init -q -b main "$TMP/home/.claude"; echo note > "$TMP/home/.claude/n.md"; G -C "$TMP/home/.claude" add n.md; G -C "$TMP/home/.claude" commit -q -m mem
+MEM="$(G -C "$TMP/home/.claude" rev-parse --short=10 HEAD)"
+eq "passes: a sha from ~/.claude" "rc=0 " "$(feed "$H" "$(mkjson SendMessage message "memory $MEM" "$TMP/repo")" HOME="$TMP/home")"
+has "still refuses a sha found nowhere, ~/.claude a repo" "rc=2" "$(feed "$H" "$(mkjson SendMessage message "memory $MEM and $FAKE" "$TMP/repo")" HOME="$TMP/home")"
+has "with no other repos the ~/.claude sha is refused" "rc=2" "$(feed "$H" "$(mkjson SendMessage message "memory $MEM" "$TMP/repo")" HOME="$TMP/home" SENDMESSAGE_SHA_GUARD_ALSO=)"
+eq "passes: a sha from a repo in SENDMESSAGE_SHA_GUARD_ALSO" "rc=0 " "$(feed "$H" "$(mkjson SendMessage message "memory $MEM" "$TMP/repo")" SENDMESSAGE_SHA_GUARD_ALSO="$TMP/nowhere:$TMP/home/.claude")"
+mkdir -p "$TMP/plain/.claude"
+has "a ~/.claude that is no repo: a fake sha is still refused" "rc=2" "$(feed "$H" "$(mkjson SendMessage message "tip $FAKE" "$TMP/repo")" HOME="$TMP/plain")"
+eq "a ~/.claude that is no repo: a real sha passes" "rc=0 " "$(feed "$H" "$(mkjson SendMessage message "tip $SHORT" "$TMP/repo")" HOME="$TMP/plain")"
 finish hook-sendmessage-sha-guard
