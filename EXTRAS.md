@@ -1,6 +1,6 @@
 # Extras
 
-Every extra this fork adds to Artekka's orchestration kit, as of **v1.0.4** (on Artekka's 0.18.0): 16 in all. Each one is
+Every extra this fork adds to Artekka's orchestration kit, as of **v1.0.5** (on Artekka's 0.21.0): 26 in all. Each one is
 kept as its own branch (`extra/<id>`) and offered to him on its own; "since" names the release that first carried it.
 
 ✨ Feature: something new to use or see · 🐛 Fix: something broken, repaired · 🔧 Update: a change to how the workflow runs.
@@ -9,11 +9,17 @@ kept as its own branch (`extra/<id>`) and offered to him on its own; "since" nam
 
 - ✨ **Start word**: your start word opens a project menu with the kit's version: start a team, one chat, or set the kit up on a new project; setup asks for the word once per machine; `update_cmd=` adds [u] update the kit; `chat_cmd=` in launcher.conf names the command that starts Claude for [c] one chat and kit-init (default `claude`); `accounts_cmd=` makes every start from the menu ask which account and wait for the answer; reason: no script paths to type (since v1.0.0)
 - ✨ **Kit update**: `/orcastration-kit:kit-update` and `scripts/kit-update.sh`: summarize what changed, update the kit and the status bar on a yes, warn that open sessions keep the old version, list projects whose copied scripts are older and refresh them (adding the ones a project lacks) (since v1.0.0)
+- ✨ **Status bar setup page**: a setup page (opens at kit-init) with every status bar item numbered on a picture, Keep or Remove, and one Done press that saves; it offers the layout and background pickers when those extras are in; reason: choosing what the bar shows needs no settings file (since v1.0.5)
 - ✨ **Account hooks**: optional `pick-account` and `pre-launch` executables in the kit home's `hooks/` folder: a team start or helper restart with no `--account` asks `pick-account` (a restart passes the account it was on); `pre-launch` runs before every claude start with that start's account; a hand-off file may carry `resume=<session id>` to reopen the same conversation, e.g. on another account. No hooks = no change (since v1.0.4)
 
 ## Status bar
 
-- ✨ **Status bar**: the status bar as one extra: a setup page (numbered picture, pop-ups, one Done press; opens at kit-init) to pick what is shown; session rows grouped under their orchestrator (`[+]`), your own session in blue; a project key with short names; alerts on the right, most urgent first; chips for each program a session drives (Blender, Godot, Gemini, any Windows program; ComfyUI's queue) and for the live version from the board's `DEPLOY FREE (live <version>)` line; a ◔ state for a session whose background work still runs; the pane shows the same keys as the band and its icon is a setting (koi or helmet); host commands run from the home folder, so a removed worktree cannot break the hook (since v1.0.0)
+- 🐛 **Status bar spawn fix**: the status bar keeps updating when a session deletes its own worktree: every helper program runs from the home folder, the quiet chip's commands from the session's folder; reason: a deleted working folder made every spawn fail and froze the bar (since v1.0.5)
+- ✨ **Status bar**: switch any drawn item off (`hideItems`, the account dot included) and pick the pane icon (helmet or koi); reason: each person keeps only what they read (since v1.0.0)
+- ✨ **Status bar activity**: what sessions are doing: a ◔ state for a session whose background work still runs (`backgroundState`), a chip per running program and ComfyUI's queue (`trackApps`, `autoWindowsApps`, `comfyUrl`), and the live version from the board's `DEPLOY FREE (live <version>)` line (`boardFile`); each off until set; reason: a quiet row is not always an idle session (since v1.0.5)
+- ✨ **Status bar groups**: `layout: groups`: sessions grouped under their orchestrator (`[+]`/`[-]`), one scrolling column with the keys on the border, a PROJECTS column with short names (`projectNamesFile`); default `classic` is Artekka's layout; reason: a big team reads by orchestrator (since v1.0.5)
+- 🐛 **Status bar warning line**: the Windows commit warning line on the WIN meter sits at its level (85% by default) on every bar width; the pane's wider bar drew it at about 57% and the narrow band's 8-cell bar not at all; reason: a warning line in the wrong place makes a safe reading look close to the limit (since v1.0.5)
+- 🐛 **Status bar pane spacing**: the pane leaves one empty line above every section divider (HOST, KEY, SESSIONS, MODE) and above the selected session's lines; reason: sections drawn straight under the rows above them read as one block (since v1.0.5)
 
 ## Tests, gates and guards
 
@@ -23,6 +29,9 @@ kept as its own branch (`extra/<id>`) and offered to him on its own; "since" nam
 - 🔧 **Falsify checklist**: the falsify skill gets a "Before a result counts" checklist (the break removes or changes the guarded line, moved the value the check reads, the selection was not empty, the prediction names the guard's own failure line, it ran in the gate's mode, the full log is scored, a calibrated check) and four break designs (one per side and path, mutate the guarded value itself, flip the policy constant, paste the guard onto the other kind); reason: a break that changes nothing proves nothing (since v1.0.2)
 - ✨ **Gate log evidence**: `gate-throttle.sh --log` refuses a tree with uncommitted or untracked paths (exit 65), voids a run whose tree changed while it ran (exit 66), and says KILLED WHILE QUEUED when killed before the command ran; reason: a gate log must name the tree it tested (since v1.0.4)
 - ✨ **Hook time test**: `tests/hook-time.test.sh` times every shipped PreToolUse hook on large inputs against half its limit; reason: a hook past its limit lets the call run unchecked (since v1.0.4)
+- 🐛 **Leak scan ignore**: one fingerprint line in `.gitleaksignore` for the placeholder address that commit 016876e's own comment named; reason: a push that rewrites main (or a branch whose base lacks that commit) makes the gitleaks job scan the whole history, and it went red on every such push (9 red runs 2026-11-26) (since v1.0.5)
+- 🐛 **Sha guard repos**: `hooks/sendmessage-sha-guard.py` tries a sha it cannot find in the session's repo in the kit's own folder and in ~/.claude (each only when it is a git repo; seam `SENDMESSAGE_SHA_GUARD_ALSO`); a sha found nowhere is still refused; reason: retro reports memory and lesson commits made outside the project repo, and the guard refused 12 such real shas in one week, holding up the retro handshake (since v1.0.5)
+- ✨ **Lesson checks**: two PreToolUse hooks for repeated lessons: a stamp guard refuses a new "now" time stamp on the board, a brief or a status file that is more than 10 minutes ahead of the clock, and a SendMessage guard refuses a quoted own context fill more than 15% off the real one read from the transcript (since v1.0.5)
 
 ## Seat, verifier and lessons
 
@@ -31,6 +40,7 @@ kept as its own branch (`extra/<id>`) and offered to him on its own; "since" nam
 - 🐛 **Lean board**: a builder's start carries only the seat's live banner (cut at the next heading or 6000 characters); at every seat start the rows earlier seats closed move verbatim to the board archive; the brief template gets a `builds on` line; reason: closed rows on the board are re-read by every session and can pass for current (since v1.0.2)
 - 🔧 **Lesson homes**: repeated lessons live in the skill and template text read at that step (board, orchestrate, orient-brief, reconcile, the brief template); a restarted builder's brief carries its row's STATUS.md; reason: a lesson is read where it applies (since v1.0.3)
 - 🐛 **Train skills stage by path**: the audit-train and assemble-train regen check stages changes by path (`git ls-files -mo --exclude-standard -z | git update-index --add --remove -z --stdin`), not with `git add -A`; reason: the kit's git guard refuses `git add -A` (since v1.0.4)
+- ✨ **Recycle brief check**: `recycle-sibling.sh` refuses (exit 3) to restart a session into `orient-brief <ROW>` when the old session was started on that same row (read from its start prompt) and the brief has had no commit since then, since the fresh session would restart the row from the brief's old steps; a restart onto a different row, or from a session started on no row, is never checked; `--brief-current` overrides, `--dry-run` says which case applies (since v1.0.5)
 
 ## Start and setup
 
