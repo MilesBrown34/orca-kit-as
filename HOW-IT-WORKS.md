@@ -81,7 +81,7 @@ Conventions that bind only some files live in `.claude/rules/<area>.md` with a `
 
 **Why it exists:** A test and the code written by the same mind can ratify the same wrong value, and a check that cannot fail is not a check.
 
-**The knob:** the `Validator seat` block in `templates/ORCHESTRATION.md`; `skills/verify-feature/SKILL.md` (subagent fallback) with `agents/verifier.md`; `skills/falsify/SKILL.md`. `validators:` in the team block opens v-lanes (`v1-<name>`) that never build, so the role has a letter, not a name.
+**The knob:** the `Validator seat` block in `templates/ORCHESTRATION.md`; `skills/verify-feature/SKILL.md` (subagent fallback) with `agents/verifier.md`; `skills/falsify/SKILL.md`.
 
 ### Release trains and the deploy policy
 
@@ -137,7 +137,7 @@ Nothing in the kit is sacred. This is the order to tune things, what to drop whe
 |---|---|---|
 | The gate command | `command:` in the Gate block | Your real test command; add a fast path for RED proofs and a slow path for pre-deploy |
 | Throttle slots | `gate_slots` | 2; lower it if gates flake under load, raise it on a big machine |
-| Permission mode | `permission_mode` | `normal` (asks before risky actions); move to `accept-edits` or `auto` only once the guards are on; `bypass-available` adds bypass to Shift+Tab without starting in it |
+| Permission mode | `permission_mode` | `normal` (asks before risky actions); move to `accept-edits` or `auto` only once the guards are on |
 | Model per lane | `model` / `effort` | Strong model for risky rows and every READ, a cheaper one for mechanical rows |
 | Deploy policy | the `Deploy` block + `deploy_policy` | Ask first, until you trust the gate |
 | Question mode | `questions:` in `templates/ORCHESTRATION.md` | Non-blocking: keeps the team moving while you are away |

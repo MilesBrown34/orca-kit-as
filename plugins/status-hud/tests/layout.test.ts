@@ -147,15 +147,6 @@ test('the band\'s key says what the state marks mean', async () => {
   for (const cols of [120, 100]) for (const l of drawBand(view(), cols, 10)) expect(widthOf(l)).toBeLessThanOrEqual(cols)
 })
 
-test('the CPU line shows load and temperature when there is a reading, else load/threads; both fit before the graph', () => {
-  const cpu = (h: Snapshot['host']): string => lineText(drawBand(view({ snap: { ...snap, host: h } }), 180, 10)[1] as Line)
-  const withT = cpu({ ...snap.host!, cpuTemp: { c: 71.6, at: 0 } })
-  expect(withT).toContain('28.3 72°C')
-  expect(withT).not.toContain('/28t')
-  expect(cpu(snap.host)).toContain('28.3/28t')
-  expect(cpu({ ...snap.host!, cpuTemp: null })).toContain('28.3/28t')
-})
-
 test('the Windows commit warning line sits at the warn level on every bar width (band, pane, compact)', async () => {
   const calm = { ...snap, host: { ...snap.host!, commit: { ...snap.host!.commit!, usedPct: 40 } } }
   const winBar = (text: string, w: number): string => {

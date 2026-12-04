@@ -23,7 +23,7 @@
 # You can change the team's names, permission mode or terminal at any time — just ask Claude.
 #
 # Usage:
-#   scripts/recycle-sibling.sh [--dry-run] [--mode normal|accept-edits|auto|bypass-available] [--account N|DIR]
+#   scripts/recycle-sibling.sh [--dry-run] [--mode normal|accept-edits|auto] [--account N|DIR]
 #                              [--model M] [--effort E] [--new-tab] [--force|--force-children]
 #                              [--terminal BACKEND|auto|list] [--repo DIR] [--host TARGET | --here]
 #                              [--brief-current] <Name> [prompt]
@@ -85,7 +85,7 @@ while [ $# -gt 0 ]; do
     --force|--force-children) FORCE=1 ;;
     --brief-current) BRIEF_CURRENT=1 ;;
     --repo) shift; REPO="${1:?--repo needs a directory}" ;;
-    --mode) shift; MODE="${1:?--mode needs normal|accept-edits|auto|bypass-available}" ;;
+    --mode) shift; MODE="${1:?--mode needs normal|accept-edits|auto}" ;;
     --account) shift; ACCOUNT="${1:?--account needs a number (1, 2, 3...) or a config directory}" ;;
     # MODEL_SET / EFFORT_SET record "given", apart from "empty": `--model=` is a given, invalid value.
     --model) need_value $# --model "a model id, e.g. opus[1m]"; shift; MODEL="$1"; MODEL_SET=1 ;;
@@ -107,13 +107,11 @@ if [ "$TERM_OPT" = list ]; then launch_list_backends; exit 0; fi
 name="${args[0]}"
 launch_team_conf "$REPO"
 default_prompt="/orcastration-kit:orient"
-LAUNCH_HELPER=1
-if [ "$name" = "${TEAM_SEAT:-Orca}" ]; then default_prompt="/orcastration-kit:orchestrate"; LAUNCH_HELPER=0; fi
+if [ "$name" = "${TEAM_SEAT:-Orca}" ]; then default_prompt="/orcastration-kit:orchestrate"; fi
 prompt="${args[1]:-$default_prompt}"
 launch_check_args "$name" "$prompt"
 launch_set_mode "${MODE:-${TEAM_MODE:-normal}}"
 launch_resolve_model "$MODEL" "$MODEL_SET" "$EFFORT" "$EFFORT_SET"
-[ "$DRY" -eq 0 ] || LAUNCH_NO_RECORD=1   # a dry run saves nothing, not even the tab color it shows
 launch_init "$REPO" "${TERM_OPT:-${TEAM_TERMINAL:-}}"
 
 # ---- Which machine? (v0.21.0) Only a NEW session is placed or refused: a name that runs here is replaced in place.

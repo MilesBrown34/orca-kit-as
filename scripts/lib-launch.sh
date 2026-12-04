@@ -52,15 +52,12 @@ LAUNCH_EMULATORS="gnome-terminal konsole xfce4-terminal kitty alacritty wezterm 
 # Permission modes (claude --help, v2.1.x). Every mode keeps Claude Code's permission checks:
 # normal = no flag (asks before risky actions), accept-edits = --permission-mode acceptEdits
 # (file edits auto-approved, commands still ask), auto = --permission-mode auto.
-# bypass-available = --allow-dangerously-skip-permissions: starts like normal, and Shift+Tab can then
-# switch the session into bypass mode (no permission checks at all) when the human picks it.
 LAUNCH_MODE="${LAUNCH_MODE:-normal}"
-launch_valid_mode() { case "$1" in normal|accept-edits|auto|bypass-available) return 0 ;; *) return 1 ;; esac; }
+launch_valid_mode() { case "$1" in normal|accept-edits|auto) return 0 ;; *) return 1 ;; esac; }
 launch_mode_flags() {
   case "$1" in
     accept-edits) printf -- '--permission-mode acceptEdits ' ;;
     auto) printf -- '--permission-mode auto ' ;;
-    bypass-available) printf -- '--allow-dangerously-skip-permissions ' ;;
     *) printf '' ;;
   esac
 }
@@ -171,7 +168,7 @@ _launch_env() {  # <quote-fn> — the CLAUDE_CONFIG_DIR prefix, or nothing for t
 }
 
 launch_set_mode() {
-  launch_valid_mode "$1" || { echo "--mode must be normal|accept-edits|auto|bypass-available: '$1'" >&2; exit 64; }
+  launch_valid_mode "$1" || { echo "--mode must be normal|accept-edits|auto: '$1'" >&2; exit 64; }
   LAUNCH_MODE="$1"
 }
 
@@ -402,48 +399,6 @@ launch_init() {
     wsl-*) case "$LAUNCH_REPO" in *[\;\"\'\ ]*)
       echo "repo path must not contain spaces or ; \" ' on WSL (wt.exe/conhost command lines): $LAUNCH_REPO" >&2; exit 64 ;; esac ;;
   esac
-  # Windows Terminal tab style (team block `tab_profile:` / `tab_color:`). Without a profile, wt.exe styles a
-  # tab that runs wsl.exe like a plain console (the C:\ icon, the default colors), not like the distro's tabs.
-  LAUNCH_WT_PROFILE=""; LAUNCH_TAB_COLOR=""
-  if [ "$LAUNCH_BACKEND" = wsl-wt ]; then
-    case "${TEAM_TAB_PROFILE:-}" in none) ;; "") LAUNCH_WT_PROFILE="$LAUNCH_DISTRO" ;; *) LAUNCH_WT_PROFILE="$TEAM_TAB_PROFILE" ;; esac
-    case "${TEAM_TAB_COLOR:-auto}" in none) ;; auto) LAUNCH_TAB_COLOR="$(_launch_project_color)" ;; *) LAUNCH_TAB_COLOR="$TEAM_TAB_COLOR" ;; esac
-  fi
-}
-
-# One tab color per repo, so the seat's and every sibling's tab match and two projects differ. The first
-# launch takes the first color in the list below that no other repo holds and records it in
-# ${KIT_STATE_DIR:-~/.orcastration-kit}/runtime/tab-colors, one line per repo: "<repo path><TAB>#rrggbb"
-# (other tools, e.g. a status line, may read it). Edit that line, or set `tab_color:` in the team block, to change it.
-# The list is saturated colors ordered so each next one sits far around the color wheel from those before it, so the
-# first projects get the most different colors (Windows Terminal picks black or white tab text to match).
-# LAUNCH_NO_RECORD=1 (a dry run): show the color a launch would take, record nothing, create nothing.
-# Which Windows Terminal window a tab opens in (`helper_window:` in the team block, else in the team-defaults file).
-# The seat (LAUNCH_HELPER=0) always opens in the current window (`-w 0`). A helper (LAUNCH_HELPER=1: a builder or a
-# v-lane) opens there too with `same` (the default), in a window named `<repo folder>-team` with `team`, or in the
-# window of that name with any other word. Windows Terminal creates a named window the first time and reuses it after,
-# so the window you work in keeps the seats' tabs and each team's helpers sit together, one taskbar click away.
-launch_wt_window() {
-  [ "${LAUNCH_HELPER:-0}" = 1 ] || { printf '0'; return; }
-  case "${TEAM_HELPER_WINDOW:-same}" in
-    same) printf '0' ;;
-    team) printf '%s-team' "$(basename "$LAUNCH_REPO" | tr -c 'A-Za-z0-9._\n-' '-')" ;;
-    *) printf '%s' "$TEAM_HELPER_WINDOW" ;;
-  esac
-}
-
-_launch_project_color() {
-  local f="${KIT_STATE_DIR:-$HOME/.orcastration-kit}/runtime/tab-colors" c have free=()
-  local palette=("#ff1744" "#00e5ff" "#ffd600" "#2962ff" "#00e676" "#d500f9" "#ff6d00" "#651fff" "#aeea00" "#1de9b6" "#ff4081" "#0091ea")
-  if [ -n "${LAUNCH_NO_RECORD:-}" ]; then [ -f "$f" ] || f=/dev/null
-  else mkdir -p "$(dirname "$f")" && touch "$f" 2>/dev/null || return 0; fi
-  have="$(awk -F'\t' -v r="$LAUNCH_REPO" '$1 == r { print $2; exit }' "$f")"
-  if [ -n "$have" ]; then printf '%s' "$have"; return 0; fi
-  for c in "${palette[@]}"; do cut -f2 "$f" | grep -qixF -- "$c" || free+=("$c"); done
-  [ "${#free[@]}" -gt 0 ] || free=("${palette[@]}")
-  c="${free[0]}"
-  [ -n "${LAUNCH_NO_RECORD:-}" ] || printf '%s\t%s\n' "$LAUNCH_REPO" "$c" >> "$f"
-  printf '%s' "$c"
 }
 
 # The part identified by pgrep: `claude --name N [flags] prompt` (or the test override).
@@ -476,14 +431,7 @@ _launch_q_cmd() {  # cmd.exe: the global prompt whitelist already excludes its m
 launch_cmd() {
   local q=_launch_q_posix
   case "$LAUNCH_BACKEND" in wsl-*) q=_launch_q_wsl ;; esac
-  # Windows Terminal draws 24-bit color but does not say so (no COLORTERM), so Claude Code would round every hex
-  # color to the 256-color palette. CLAUDE_TAB_COLOR=#rrggbb tells the session (e.g. a status line) its tab's color.
-  local style=""
-  if [ "$LAUNCH_BACKEND" = wsl-wt ]; then
-    style="export COLORTERM=truecolor && "
-    [ -z "${LAUNCH_TAB_COLOR:-}" ] || style="export COLORTERM=truecolor CLAUDE_TAB_COLOR=$LAUNCH_TAB_COLOR && "
-  fi
-  printf 'cd %s && %s%s%s' "$(printf '%q' "$LAUNCH_REPO")" "$style" "$LAUNCH_NVM" "$(_launch_core "$1" "$2" "$q")"
+  printf 'cd %s && %s%s' "$(printf '%q' "$LAUNCH_REPO")" "$LAUNCH_NVM" "$(_launch_core "$1" "$2" "$q")"
 }
 
 # Git Bash: a cmd.exe command line (Windows path, native Windows claude).
@@ -507,11 +455,7 @@ _launch_argv() {  # <name> <prompt>
   local name="$1" prompt="$2" cmd emu bin
   case "$LAUNCH_BACKEND" in
     wsl-wt)
-      LAUNCH_ARGV=("$LAUNCH_WT" -w "$(launch_wt_window)" new-tab)
-      [ -z "${LAUNCH_WT_PROFILE:-}" ] || LAUNCH_ARGV+=(-p "$LAUNCH_WT_PROFILE")
-      LAUNCH_ARGV+=(--title "$name")
-      [ -z "${LAUNCH_TAB_COLOR:-}" ] || LAUNCH_ARGV+=(--tabColor "$LAUNCH_TAB_COLOR")
-      LAUNCH_ARGV+=(wsl.exe -d "$LAUNCH_DISTRO" --cd "$LAUNCH_REPO" -e bash -lc "$(launch_cmd "$name" "$prompt")") ;;
+      LAUNCH_ARGV=("$LAUNCH_WT" -w 0 new-tab --title "$name" wsl.exe -d "$LAUNCH_DISTRO" --cd "$LAUNCH_REPO" -e bash -lc "$(launch_cmd "$name" "$prompt")") ;;
     wsl-conhost)
       LAUNCH_ARGV=("$LAUNCH_PS" -NoProfile -Command "$(_launch_ps_cmd "$name" "$prompt")") ;;
     tmux)
@@ -750,28 +694,19 @@ launch_recycle_inplace() {
 
 # Optional `team:` block in docs/orchestration/ORCHESTRATION.md: an unindented `team:` line,
 # then indented `key: value` lines. Sets TEAM_SEAT TEAM_PREFIX TEAM_N TEAM_MODE TEAM_TERMINAL
-# TEAM_NAMES (a comma list, no spaces) TEAM_NUMBERED (letters numbering the pool: w -> w1-Mars) TEAM_NV (validator lanes, v1-<name>)
-# TEAM_TAB_PROFILE TEAM_TAB_COLOR TEAM_HELPER_WINDOW TEAM_MODEL TEAM_EFFORT (empty when absent; template placeholders like <Orca> are ignored for the
+# TEAM_MODEL TEAM_EFFORT (empty when absent; template placeholders like <Orca> are ignored for the
 # name/mode keys, but an invalid model/effort EXITS 64, since silently launching on the default model
 # is the failure this block exists to prevent).
 launch_team_conf() {  # <repo>
   local conf="$1/docs/orchestration/ORCHESTRATION.md" k v
   # shellcheck disable=SC2034  # TEAM_CONF is read by start-team.sh
   TEAM_CONF="$conf"; TEAM_SEAT=""; TEAM_PREFIX=""; TEAM_N=""; TEAM_MODE=""; TEAM_TERMINAL=""; TEAM_MODEL=""; TEAM_EFFORT=""; TEAM_MAX=""
-  TEAM_NAMES=""; TEAM_NUMBERED=""; TEAM_NV=""; TEAM_TAB_PROFILE=""; TEAM_TAB_COLOR=""; TEAM_HELPER_WINDOW=""
-  # helper_window: the project's block wins; without one, the machine's team-defaults file (a per-person choice)
-  local defs="${KIT_STATE_DIR:-$HOME/.orcastration-kit}/team-defaults" def_window=""
-  [ ! -f "$defs" ] || def_window="$(awk '/^helper_window:/ { print $2; exit }' "$defs")"
-  [[ "$def_window" =~ ^[A-Za-z][A-Za-z0-9._-]{0,39}$ ]] || def_window=""
-  TEAM_HELPER_WINDOW="$def_window"
   [ -f "$conf" ] || return 0
   while IFS='=' read -r k v; do
     case "$k" in
       seat) TEAM_SEAT="$v" ;; prefix) TEAM_PREFIX="$v" ;; siblings) TEAM_N="$v" ;;
       permission_mode) TEAM_MODE="$v" ;; terminal) TEAM_TERMINAL="$v" ;;
       model) TEAM_MODEL="$v" ;; effort) TEAM_EFFORT="$v" ;; max_sessions) TEAM_MAX="$v" ;;
-      names) TEAM_NAMES="$v" ;; numbered) TEAM_NUMBERED="$v" ;; validators) TEAM_NV="$v" ;;
-      tab_profile) TEAM_TAB_PROFILE="$v" ;; tab_color) TEAM_TAB_COLOR="$v" ;; helper_window) TEAM_HELPER_WINDOW="$v" ;;
     esac
   done < <(awk '
     /^team:[[:space:]]*$/ { on=1; next }
@@ -781,9 +716,6 @@ launch_team_conf() {  # <repo>
   launch_valid_name "$TEAM_PREFIX" || TEAM_PREFIX=""
   [[ "$TEAM_N" =~ ^[0-9]$ ]] || TEAM_N=""
   [[ "$TEAM_MAX" =~ ^[1-9][0-9]*$ ]] || TEAM_MAX=""
-  [[ "$TEAM_TAB_PROFILE" =~ ^[A-Za-z0-9._-]+$ ]] || TEAM_TAB_PROFILE=""
-  [[ "$TEAM_TAB_COLOR" =~ ^(auto|none|#[0-9A-Fa-f]{6})$ ]] || TEAM_TAB_COLOR=""
-  [[ "$TEAM_HELPER_WINDOW" =~ ^[A-Za-z][A-Za-z0-9._-]{0,39}$ ]] || TEAM_HELPER_WINDOW="$def_window"
   launch_valid_mode "$TEAM_MODE" || TEAM_MODE=""
   if [ -n "$TEAM_MODEL" ] && ! model_tag_static "$TEAM_MODEL"; then
     echo "team block: model '$TEAM_MODEL' is not valid ($MODEL_TAG_ERR; fix ${conf#"$1"/}) — refusing to launch" >&2; exit 64

@@ -91,7 +91,6 @@ function check(   k, w, sub_, j, a, dd, upd, np, skip, m, ch, base, soft, ref, g
   if (k > nw) return
   base = W[k]; sub(/.*\//, "", base)
   if (base == "cd" || base == "pushd") {   # later commands of this chain run in that folder
-    if (k < nw) rp_cds = rp_cds "\037" W[nw]   # for the READ record at push time (below)
     for (j = k + 1; j <= nw; j++) if (W[j] == "--" || !isopt(W[j]) || W[j] == "-") break
     if (j <= nw && W[j] == "--") j++
     cdir = (j <= nw ? joindir(cdir, W[j]) : "~")
@@ -112,12 +111,6 @@ function check(   k, w, sub_, j, a, dd, upd, np, skip, m, ch, base, soft, ref, g
   }
   if (k > nw) return
   sub_ = W[k]
-  if (sub_ == "push") {   # the words of every push go to hooks/lib/read-push.sh (the READ record at push time); no verdict here
-    rp_c = ""; for (rp_j = 1; rp_j < k; rp_j++) if (W[rp_j] == "-C") rp_c = W[rp_j + 1]
-    rp_out = rp_out "RP-DIRS\037" rp_c rp_cds "\nRP-ARGS"
-    for (rp_j = k + 1; rp_j <= nw; rp_j++) rp_out = rp_out "\037" W[rp_j]
-    rp_out = rp_out "\n"
-  }
   if (sub_ == "rebase") {   # a candidate: the shell part asks git whether the branch was pushed
     pos = 0; root = 0; br = ""; skip = 0
     for (j = k + 1; j <= nw; j++) {
@@ -297,9 +290,9 @@ END {
   while (qi < nq && qi < 20) { qi++; tokenize(Q[qi], QD[qi]) }
   if (verdict != "") print "V " verdict
   for (r = 1; r <= nr; r++) print "R\t" RB[r]
-  printf "%s", rp_out
 }
 ')"
+
 rebase_pushed() {  # <folder> [<branch>] -> 0 when the branch's pushed commits are not on origin's default branch
   local d="$1" b="$2" def x n
   [ -d "$d" ] || return 1
@@ -335,19 +328,6 @@ if [ -z "$rule" ] && [ -n "$cwd" ]; then
   done <<EOF_FOUND
 $found
 EOF_FOUND
-fi
-
-# The READ record at push time (seat_merge: require_read: yes). The tokenizer's push lines (RP-...) go to
-# hooks/lib/read-push.sh, which answers with one sentence when the push would put commits no other session reviewed on the
-# default branch, and with nothing otherwise. A rule above that already fired wins.
-rp="$(printf '%s\n' "$found" | grep '^RP-' || true)"
-if [ -z "$rule" ] && [ -n "$rp" ] && [ "${GIT_GUARD_CHECK_ONLY:-}" != 1 ]; then
-  why="$(printf '%s\n' "$rp" | bash "$(dirname "${BASH_SOURCE[0]}")/lib/read-push.sh" "$cwd" "$main" 2>/dev/null || true)"
-  if [ -n "$why" ]; then
-    why="$(printf '%s' "Blocked by orcastration-kit git guard. $why A human can still push from their own terminal." | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
-    printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"%s"}}\n' "$why"
-    exit 0
-  fi
 fi
 
 [ -n "$rule" ] || exit 0
