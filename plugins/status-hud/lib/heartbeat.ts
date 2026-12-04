@@ -29,6 +29,9 @@ export function parseHeartbeat(text: string): Heartbeat | null {
     ...(Array.isArray(o.apps) ? { apps: o.apps.filter((a): a is string => typeof a === 'string').slice(0, 20) } : {}),
     activity: typeof o.activity === 'string' ? o.activity : '',
     at: o.at,
+    // The optional fields travel too: without them another session's row loses its project and its group.
+    ...(typeof o.project === 'string' ? { project: o.project } : {}),
+    ...(typeof o.seat === 'string' && o.seat !== '' ? { seat: o.seat } : {}),
   }
 }
 

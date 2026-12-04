@@ -30,6 +30,10 @@ export type Config = {
   quietOffCmd: string
   /** The file (relative to the session directory, or absolute) the on/off commands need; the chip is hidden without it. Empty skips the check. */
   quietRequiresFile: string
+  /** classic: the upstream band and pane; groups: orchestrator groups, one scrolling list, keys on the border, a PROJECTS column (lib/groups.ts). */
+  layout: 'classic' | 'groups'
+  /** Short names for the projects key: lines `<project folder> <short name>`; a missing file means full names. */
+  projectNamesFile: string
 }
 
 const num = (v: unknown, d: number, min = 0): number =>
@@ -64,5 +68,7 @@ export function parseConfig(o: PluginOptions, home: string): Config {
     quietOnCmd: str(o.quietModeOnCmd).trim(),
     quietOffCmd: str(o.quietModeOffCmd).trim(),
     quietRequiresFile: str(o.quietModeRequiresFile, 'scripts/quiet-mode.sh').trim(),
+    layout: str(o.layout, 'classic') === 'groups' ? 'groups' : 'classic',
+    projectNamesFile: (str(o.projectNamesFile).trim() || '~/.orcastration-kit/hud-projects.conf').replace(/^~(?=\/|$)/, home),
   }
 }
