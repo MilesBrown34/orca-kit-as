@@ -81,6 +81,10 @@ kit's whole reason to exist.
     *PRS (2026-12-04):* A background job ends with its own exit status, never a trailing `grep` or
     `tail`, and its log folder exists before the shell redirects into it; otherwise the redirect
     fails before the script runs and the filter's exit 0 reads as "completed".
+    *PRS (2026-12-04):* A gate wrapper that takes its own `--log` file writes the build and test
+    lines there and prints only its slot line, so read the pass line from that log, never the
+    redirected stdout. Count PASS and FAIL on full lines, never on lines shortened by `cut` or
+    `head` (the verdict sits at the line's end), and check that the PASS count equals the run count.
     *Seen: 2 (last 2026-12-03)*
 
 11. **Gate red ≠ code red.** Know the project's infra-flake modes (e.g. one test
@@ -162,6 +166,11 @@ kit's whole reason to exist.
     assert the copied file equals the tip blob; a mutant loop stops on a failed apply or
     restore, never only prints; restore from a copy outside the scratch and `cmp` after (see
     47).
+    *PRS (2026-12-04):* A narrow falsify gate that copies only chosen files into a pre-built scratch
+    copy runs a mutant in any other file unapplied, and it scores as a survivor: copy every file
+    each mutant touches and read the mutated value in the run output. A hand-written mutant driver
+    exits non-zero on any failed check and prints the changed-line count; one that always exits 0
+    makes every correct red read as a survivor.
 
 22. **A change that ADDS test output needs one pass through the real gate stage** — gates
     that classify stage output by pattern make output part of the interface; a realistic
@@ -290,6 +299,10 @@ kit's whole reason to exist.
     *PRS (2026-12-04):* A change that makes a script require a new input or output line greps every
     stand-in test that runs the script and updates its fixtures in the same change; a stand-in suite
     no gate runs stayed red for weeks.
+    *PRS (2026-12-04):* A script that gains a call to a new helper breaks every test that copies it
+    into a temp tree with stand-ins, while the row's narrow gate, which runs the script itself,
+    stays green: grep the tests for the script's name, give each copy the new stand-in in the same
+    commit, and run the whole unit suite.
 
 ## Enumeration, evidence and honest claims (harvest 2026-08-28)
 
@@ -358,6 +371,11 @@ correcting the orchestrator, or a sibling correcting itself.*
     run; run gates with compiled-file writes off, so cache files never dirty the tree (see 63).
     PRS (2026-11-07): A sync by size and time skips a restore made within the same second; sync
     by checksum, and disable bytecode caches for the run.
+    *PRS (2026-12-04):* `python3 -I` ignores every PYTHON* variable, PYTHONDONTWRITEBYTECODE
+    included: pass `-B` and delete `__pycache__` first, in falsify runs and in any `-I` re-exec that
+    a clean-tree gate runs, or a same-length mutant's cache is reused and the child's cache voids
+    the gate as "tree changed".
+    *Seen: 2 (last 2026-11-18)*
 
 48. **A mutant that reds for the wrong reason is not evidence.** A "mutant" that *inserted*
     a duplicate step rather than *relocating* one produced a red — but proved only
@@ -489,7 +507,7 @@ came from a verifier finding or a falsify run that went red where the builder ex
     has stopped, and read `dirty=` on the gate's start line. The seat runs its own gates in a
     detached worktree of origin/main, since its board writes dirty the shared checkout. Falsify
     result files are named per round, never overwritten.
-    *Seen: 2 (last 2026-11-12)*
+    *Seen: 3 (last 2026-11-18)*
 
 64. Retired, see 30.
 
@@ -602,6 +620,9 @@ came from a verifier finding or a falsify run that went red where the builder ex
     *PRS (2026-12-04):* Nor can a fixture sized from the limit it checks (limit + 500 files): a
     mutant that raises the limit turns it into an unbounded write that filled a shared tmpfs; use a
     fixed size and assert the limit sits below it.
+    *PRS (2026-12-04):* The same for a check that reads its expected values (join rings, open loops,
+    the judged face set) from the file it judges: a broken join simply drops out of the list it
+    reads. Give it the reference as a separate input made from the untouched source.
     *Seen: 6 (last 2026-11-13)*
     *Home: skills/falsify/SKILL.md, mutant "Mutate the guarded value itself" (2026-11-14)*
 
@@ -679,6 +700,12 @@ came from a verifier finding or a falsify run that went red where the builder ex
     PRS (2026-11-07): An injected failure or delay is shown to take effect before its absence
     counts; a synthetic click moves no focus, so a focus claim is driven with trusted input and
     a control run.
+    *PRS (2026-12-04):* Every injected-input probe gets a positive control per input device: in a
+    headless engine, synthetic mouse events reached no handler while key events did, so every mouse
+    case read "no change" on broken code too. A verifier re-derives the event paths from the
+    handlers and drives the ones the builder did not script with trusted input; a test seam over an
+    OS setting is joined by one in-process trigger of the framework's own change path, proving the
+    awaited event really fires.
 
 101. **Prove a cause by pinning one path at a time, and measure options as patch scripts on the
     probe's temp copy.** Changing several causes together leaves a better result unattributable,
@@ -722,6 +749,9 @@ came from a verifier finding or a falsify run that went red where the builder ex
     *PRS (2026-12-04):* The same for a human's reference pictures and a rule they stated: check the
     reference against the rule step by step before building, and when it breaks the rule, ask which
     wins with the per-step numbers and one picture.
+    *PRS (2026-12-04):* The same for a target beside a part the brief freezes: measure whether it is
+    reachable with that part held still, and if it is not, raise the contradiction to the brief's
+    owner with the numbers before any plan or build.
 
 108. **Run a long background chain as one script, memory-gated per step, with a status file per
     step.** Separate commands can be reaped partway with nothing to show which step finished;
@@ -735,7 +765,7 @@ came from a verifier finding or a falsify run that went red where the builder ex
     mode, and make the gate name that mode.
     PRS (2026-11-14): Run it on an archived copy of the commit, so a killed run cannot leave a
     mutant in the worktree.
-    *Seen: 2 (last 2026-11-11)*
+    *Seen: 3 (last 2026-11-18)*
 
 111. **A stamp that records how something was made counts only if something reads it and stops
     on a mismatch.** A stamp nothing compares with the live settings can never catch a mismatch;
@@ -931,6 +961,9 @@ came from a verifier finding or a falsify run that went red where the builder ex
     each guard alone; where two checks guard one thing, keep one or add a case only each catches; a
     survivor can be harmless only for the layout the test builds, so add the layout where it
     matters.
+    *PRS (2026-12-04):* A re-check after a create step (check again after mkdir, verify after write)
+    is its own guard: disable only that call, which usually leaves the suite green, and pin it with
+    a race test that wraps the creating call to plant the bad state just before it runs.
     *Seen: 2 (last 2026-11-09)*
 
 145. **After a change that rebuilds the nodes, look them up again; a held reference reads a
@@ -998,6 +1031,9 @@ or a human catching what the checks had passed.*
     the wiring, and a guide built from the checked numbers makes them agree; add planted moves with
     the expected change written first plus a mutant, and gate the whole shape before quoting point
     numbers.
+    *PRS (2026-12-04):* A new pin that asserts only the outcome ("money +0") still passes when its
+    setup silently stops applying: delete the setup as a probe, prediction first, and put the
+    premise in the assertion.
     *Seen: 3 (last 2026-11-08)*
 
 154. **A check that dereferences what the mutant removed never runs, and one that clears a cache
@@ -1088,6 +1124,10 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-04):* A summary that averages groups averages the readings present and counts what
     it skipped, never dropping a whole group for one missing reading; dropping them hid the worst
     group, and the prediction built on it failed.
+    *PRS (2026-12-04):* A check that cannot measure an input fails it, never skips it, and its
+    known-bad set holds the fault in its strongest form: a whole-in-frame check skipped pictures
+    whose border was not one plain colour, which is exactly what an item cut off by the frame
+    produces, and a mild made-up bad passed.
 
 168. **A census counts the pool each state actually reaches, minimum over states.** A lookup that
     prefers a variant leaves the plain pool dead, and a count of plain lines passes unreachable
@@ -1134,7 +1174,11 @@ or a human catching what the checks had passed.*
     real check first runs its control alone through that check until it passes, and keeps every
     other text that depends on the changed thing valid, or the check refuses the page instead of the
     case.
-    *Seen: 8 (last 2026-12-02)*
+    *PRS (2026-12-04):* When a stricter rule elsewhere also refuses the case, only the reason
+    assertion makes the covered check falsifiable alone; asserting it also exposed a real bug, a
+    text-mode read that turned a lone carriage return into a line break and split the row before any
+    check ran.
+    *Seen: 10 (last 2026-12-02)*
     *Home: skills/falsify/SKILL.md, "A refusal case is refused for its own reason" (2026-11-14)*
 
 174. **A mutant's prediction lists every check that reaches the mutated line.** Plants, other
@@ -1172,6 +1216,9 @@ or a human catching what the checks had passed.*
 
 178. **A fallback is proven by a plant the primary path cannot handle.** A plant the primary
     handles leaves the fallback unrun.
+    *PRS (2026-12-04):* The converse: a test of the primary path plants input longer than any
+    fallback or truncation window ("else the last 200 characters"), or a broken extractor passes
+    through the fallback.
 
 179. **A retry on a flake signature requires the signature to be the run's whole output.** Otherwise
     a real failure that also prints it is retried into a pass.
@@ -1287,6 +1334,9 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-04):* After making a guard or check stricter, run the whole suite; an older test
     that breaks gets its stand-in reshaped to the real thing's shape, never a looser guard (a shell
     wrapper faking a server is exactly the lookalike the new rule must ignore).
+    *PRS (2026-12-04):* When a change adds a retry or other error handling to the transport layer,
+    check how the harness plants its faults: one that throws inside the transport now has every
+    planted fault retried, so the fault-injection tests stay green without testing what they say.
 
 204. **A kill that depends on the machine proves nothing elsewhere.** A constructor reading real
     sources before the test switches them off, or a guard whose verdict depends on what is
@@ -1303,6 +1353,10 @@ or a human catching what the checks had passed.*
     libraries, and the READ proves zero sockets under the guard-removed mutant with a socket audit
     hook plus a control run; otherwise the mutant really connects and reds only because nothing
     listened.
+    *PRS (2026-12-04):* Every in-process test that loads per-machine settings stands in all
+    home-derived paths, not only the ones its assertion reaches: a mutant that switches a refusal
+    off lets the code run on past it onto whatever real path the test left unpatched.
+    *Seen: 2 (last 2026-11-19)*
 
 207. **A guard that makes real defaults throw in tests un-pins what those defaults chose.** Re-pin
     each choice through a seam that takes the refused value, and verify a named stopper with a
@@ -1496,6 +1550,9 @@ or a human catching what the checks had passed.*
 
 251. **Sessions are identified by name and repo.** A host running two projects shares names, so a
     launcher matching by name alone skips a lane or counts the other team.
+    *PRS (2026-12-04):* A seat taking over on a host shared with another project builds its first
+    roster from the board's team line and team block and asks only those lanes; an idle session in
+    the agent list is not its own until its folder or name says so.
 
 252. **Evidence paths include the project.** Two seats sharing a row prefix write into one folder,
     and a verifier reads the other project's files.
@@ -1605,7 +1662,7 @@ or a human catching what the checks had passed.*
     PRS (2026-11-14): A brief whose resume point names the builder's status file leaks its narrative
     to a verifier started on that row; launch verifiers with plain orient and send the contract by
     message.
-    *Seen: 2 (last 2026-11-24)*
+    *Seen: 3 (last 2026-11-24)*
 
 276. **A lane you wait on is watched.** Subscribe to its idle notice and check its verdict file; a
     sibling can die mid-row with no message, and a turn that ends on "next I will" with no tool
@@ -1626,6 +1683,9 @@ or a human catching what the checks had passed.*
 
 280. **A "no behaviour change except X" claim is rebuilt from every product hunk by the verifier.**
     And an approved scope widening is read for side effects on every consumer of what it changes.
+    *PRS (2026-12-04):* A feature that replaces an old flow's ending lists every side effect the old
+    ending performed (payments, penalties, memory, refreshes) and gets a ruling on each; a probe of
+    the same ending on base and tip shows what was silently dropped.
 
 281. **A verification report states per step what actually ran.** Re-checked, rebuilt, parse only,
     not run; every count derives from that table, limits raised by hand are counted, and a bound
@@ -1638,6 +1698,9 @@ or a human catching what the checks had passed.*
 
 283. **A screenshot is evidence only after its fixture is checked against what the code reads.** One
     control per view; a hand-built fixture was the "bug".
+    *PRS (2026-12-04):* A headless screenshot helper that copies only the page file misses its
+    sibling assets and cuts off at the window height; inline the assets and size the window from the
+    page's scroll height first.
 
 284. **Before moving or archiving files, grep every open row's scripts and briefs for their
     names.** Another row reads them.
@@ -1659,6 +1722,8 @@ or a human catching what the checks had passed.*
     each verifier to resend its recent verdicts.** A row reassigned to a session recycled before it
     read the message has no owner and sits for hours behind a stale name; verdicts sent to the old
     seat are lost with it (see 36).
+    *PRS (2026-12-04):* After a team relaunch, also audit every worktree for an unrestored falsify
+    mutant and every READ folder for a verdict file written but never reported.
     *Seen: 2 (last 2026-11-12)*
 
 289. **Whatever reaches a session only by message is written to a durable file the moment it
@@ -1766,6 +1831,9 @@ or a human catching what the checks had passed.*
 308. **A test drives the default the product uses.** A pin that passes the guarded option explicitly
     stays green when the default flips, and a test that sets an identity variable for every run
     never meets the unset default real sessions use; keep one case each way (see 110).
+    *PRS (2026-12-04):* A pin on a duration the user feels times it through the screen with the
+    speed setting at its default, never on the inner model's clock: a model run of 16 s took twice
+    that at the default half speed while the pin stayed green.
 
 309. **A planted fault fires the same on every case.** Set it from a fixed base on each row (rest
     value plus offset), re-arm it on the test's own per-case event, never on idle input, and print
@@ -1808,6 +1876,9 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-04):* The same inside one test: a RED proves only each test's first failing check,
     so after the first green run list every check after a first failure and give each its own
     mutant, and write each case of a loop as its own subtest before recording RED.
+    *PRS (2026-12-04):* Each subtest case keeps all its assertions inside its own `with
+    self.subTest()` block; an assertion after the block raises as a plain error once a case fails,
+    the later cases never run, and the mutant is scored on one case.
 
 316. **A scratch tree is checked against its source before each measurement.** A mutant battery
     leaves a copied probe tree holding the last mutant, and copies laid over a test tree go stale
@@ -1851,6 +1922,9 @@ or a human catching what the checks had passed.*
     code on its branch, every pinned file included (helpers hold thresholds too; a missing file is
     loud), never against the method or version fields of the data it produced, which the producer
     can leave unchanged.
+    *PRS (2026-12-04):* A gate that runs a drift checker only against frozen copies of today's
+    records proves the checker works, not that the data agrees; run it on a live export in a named
+    procedure step, or say so in the row.
 
 323. **A self-test that walks the project's real files picks every file and count by name from what
     it reads.** A held file count, a literal line searched in the live file or a position in a list
@@ -1874,6 +1948,9 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-04):* A probe script compares every result with its saved prediction and exits
     non-zero on any miss, odd cases included, and prints "all cases ran and the control passed" as a
     separate line; an exit 0 that means only "ran" reads as "matched".
+    *PRS (2026-12-04):* A check whose predicate can throw (converting an unset value inside a filter
+    or `any()` callback) handles "unset" explicitly: the throw read as "no match", and the check
+    passed with dozens of error lines and no FAIL line.
     *Seen: 3 (last 2026-11-12)*
 
 327. **A test shim never acts inside a query.** A hook that clicks when a selector is asked for
@@ -1959,6 +2036,9 @@ or a human catching what the checks had passed.*
     known-good and a known-bad of each kind, make it relative (a ratio against the same input scored
     on wrong references, when the score swings with the input's signal), or name the kinds it cannot
     judge.
+    *PRS (2026-12-04):* A noise bound measured on one source (a hand-drawn reference's
+    re-measurement spread) applies only to that source; an exactly measured input needs its own
+    bound, or the report names, with counts, what the borrowed bound hides.
     *Seen: 3 (last 2026-11-12)*
 
 343. **A probe hunting a rare state samples every step and logs the full state the first time it
@@ -2124,6 +2204,9 @@ or a human catching what the checks had passed.*
     structured stores by key name only; scan loaded values in memory for whole values and fragments,
     printing counts; include deleted and history records, and seed the verifier's scanner
     independently (see 219).
+    *PRS (2026-12-04):* Match whole identity strings (full model names), not only tokens split from
+    them, and falsify the scan with a planted real identity before its zero counts: token splitting
+    dropped every piece of a hardware model name as too short or all digits.
 
 376. **A test stub for a machine probe uses made-up values.** Values just measured on this machine
     ship with a tracked file, and once pushed only a history rewrite removes them.
@@ -2235,6 +2318,9 @@ or a human catching what the checks had passed.*
 
 404. **A dataset that later READs reuse lives in a durable folder with checksums and a README.**
     Scratch is evidence on a cleanup clock, and the first quiet week deletes the baseline.
+    *PRS (2026-12-04):* The same for code: a reader or check script written in scratch is lost with
+    it, and later reports quote numbers nobody can re-run; commit each one to the row's branch the
+    day it is written.
 
 ## Gates, shells and git (harvest 2026-11-08 → 2026-11-13)
 
@@ -2250,6 +2336,10 @@ or a human catching what the checks had passed.*
 
 407. **A queue wrapper that runs `"$@"` has no `--help`.** Probing it queues a real job that holds a
     slot until killed; read its header and check the queue after any probe.
+    *PRS (2026-12-04):* The same for any project's command-line tool: read its options from the
+    source, or point it at a throwaway home; a refused call still wrote a record into the live data
+    folder.
+    *Seen: 2 (last 2026-11-18)*
 
 408. **Anything printed after a verdict line cannot change the exit code.** Under `pipefail`, `|
     head` exits 141 when it shuts the pipe early, failing green runs at random and more often as
@@ -2359,6 +2449,10 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-04):* A new cell-by-cell checker first reproduces a verdict already on record (the
     same failures on the same inputs), with its tolerance set to the sum of the roundings on both
     sides; otherwise two roundings meeting read as failures.
+    *PRS (2026-12-04):* A fault-injection sweep first proves its injected harness inert at zero
+    injection (cues at 0 pass, the injected code parses), or one broken harness line turns every
+    case red. A bar copied from a reference result takes the recorded value exactly or rounds away
+    from failing; a rounded-down bound failed the very result it came from.
 
 431. **A pass bar sits between measured groups, proven by plants just either side of it.** Score the
     planted known-bads and the earlier rejects before round 1, since a bar picked by intuition can
@@ -2399,6 +2493,10 @@ or a human catching what the checks had passed.*
     a crease kept adding points to several times its input, and the downstream self-crossing check
     then exhausted the machine's memory; measure that checker's peak memory on a normal input before
     feeding it anything bigger (see 103).
+    *PRS (2026-12-04):* Before the first full run of a spatial candidate-pair search (a grid or box
+    join between points, edges and triangles), measure peak memory on one slice and chunk under a
+    cap: pairs grow with density times radius times chunk size, and one unmeasured run took 16 GB in
+    under 30 s while the memory reaper killed other sessions' runs.
 
 438. **A search that keeps the least-changed candidate drifts toward the defect it should remove.**
     Make "defect gone" a hard pass test and minimise change only among the candidates that pass; a
@@ -2445,7 +2543,10 @@ or a human catching what the checks had passed.*
     joined by AND, or rules that overlap, a case that also breaks another part is refused there, so
     deleting the target part leaves the suite green; work out each mutant's exact failing tests from
     the code before the run, and prove the case on a copy with only that part removed (see 144).
-    *Seen: 3 (last 2026-11-24)*
+    *PRS (2026-12-04):* To prove a guard by mutation, the mutant reaches the guard alone: one that
+    redirects a path or value trips the program's own refusals first; plant a direct touch that
+    swallows its own error, so only the guard can turn the run red.
+    *Seen: 4 (last 2026-11-24)*
 
 446. **A rule that leaves out measurements is falsified with a plant inside the left-out zone, not
     only with the case it was written for.** A plant there must still move the result where the
@@ -2505,6 +2606,9 @@ or a human catching what the checks had passed.*
     early, finds nothing due and starts a full wait again makes its other timer nearly twice as
     late; trimming one stream's wait would have pushed its 20-second heartbeat to about 40 (see
     313).
+    *PRS (2026-12-04):* The same when a fixed wait before an "exactly N writes" check becomes a wait
+    for the first expected write: the shorter window hides a late duplicate, so count at the call
+    (what was sent) or keep the old window.
 
 457. **When a reader finds failures by planting faults, ask for a reachability label on each finding
     before ordering a fix round, kept apart from severity.** Reached (the real system did it, with
@@ -2571,6 +2675,9 @@ or a human catching what the checks had passed.*
     yet the shell expands it onto the real folder. Ask whether a glob part can match the name in
     some case, check the matcher against real bash on each case variant, and refuse Windows-form
     spellings of the same folder or record them as a known gap (see 209).
+    *PRS (2026-12-04):* A guard refusing a folder that overlaps another compares folder identity
+    (device and inode of the folder and its existing parents), not resolved path text: realpath
+    keeps two letter cases of one folder apart, so the guard passed the very folder it must refuse.
 
 468. **A test-run guard meant to catch every touch of a protected folder covers every route to it,
     and its reach is measured by an independent instrument.** Guard the listing half and the data
@@ -2578,6 +2685,9 @@ or a human catching what the checks had passed.*
     guard's own code (a target passed by environment is dropped when a test restores it), a
     throwaway bad file mounted over the folder and an open counter. Each blind spot reads as "0
     touches", and children started in isolated mode load no guard at all.
+    *PRS (2026-12-04):* Run the measured suite as the normal user inside a nested user namespace
+    (namespace root reads permission-000 files and fakes reds), put the sentinel on a tmpfs with
+    strict access times, and include a direct read as the control.
 
 469. **A go-live that writes protected data to a new place (a backup, an export, a cache) first
     proves that every access guard covers that place.** A guard that learns protected folders from a
@@ -2703,6 +2813,121 @@ or a human catching what the checks had passed.*
     pointer in each project that acts on it.** Memory indexes load per project, so a decision kept
     only in another project's notes is invisible to its sessions, and a seat argued a decided value
     with the human from a typo.
+
+## Pins, windows and value checks (harvest 2026-12-04)
+
+491. **A condition mutant replaces the whole condition (`if False:`), never prefixes `False and`.**
+    With an `or` inside the condition, precedence leaves that half live, so the mutant is weaker
+    than intended and its survival reads as a gap in the tests (see 132).
+
+492. **A new pin is falsified one hop downstream of what it reads, not only at the producer it
+    calls.** A pin that re-applies the readers' formula to the producer's output stays green when a
+    reader's own inputs are swapped: a swap at the one call site that books two time terms passed
+    every gate while a per-minute rate fell by a third.
+
+493. **A fix that guards a time window is probed at both edges: the step just before the guard
+    starts and the gap after the awaited write answers.** The guard covers only the middle; a form
+    that waited for its save in flight still sent the old answer from an upload before the save and
+    from a late change notice after it.
+
+494. **A check over a path asserts the extreme along the whole path, not only where it ends; a check
+    built per view holds per view.** A run can climb what it must not and fall off the far side,
+    ending where it should; and "true at some view" lets another object stand in for the one
+    checked.
+
+495. **A "no change, no write" check compares values at any depth, never serialized text.** A text
+    dump calls `0` and `0.0` different and writes a false new version; compare values recursively,
+    with booleans never equal to numbers.
+
+496. **To learn which call sites of an API that can return null really get null, log them at run
+    time.** Rewrite every call in a throwaway copy into a logging wrapper (its own file excluded),
+    run the suite and classify from the counts; a static table misses values set in loops and guards
+    that test the container, not the value.
+
+497. **A deny-word check matches substrings ignoring case, with a separate allow list of exact whole
+    words.** Whole-word regex opens holes: the underscore is a word character, so glued spellings
+    escape, and entries that start or end with punctuation never match `\b`. An allow entry glues a
+    letter or digit to the deny word; each loosening was found only by planting spellings (see 158).
+
+## Shells, hooks and harnesses (harvest 2026-12-04)
+
+498. **In a `while read` loop, every child that might read stdin gets `< /dev/null`.** A test
+    runner, a mutation driver or ssh eats the rest of the list, so the loop silently stops after the
+    first item; check the item count in the log before scoring.
+
+499. **A test helper that takes an optional fake tool (a fake clock) as a positional argument
+    refuses a slot that holds no such tool.** Otherwise a misplaced argument falls back silently to
+    the real tool, and timing cases pass or fail by the wall clock: refusal cases ran on the real
+    clock with the expected message in the clock slot.
+
+500. **A commit-time hook is not a commit-time guarantee.** `git rebase --continue` and clean rebase
+    or cherry-pick picks run no pre-commit hook, so a guard on staged content is checked again at
+    pre-push or named as a limit; try each git flow in a throwaway repo before calling the hook
+    complete.
+
+501. **A browser test that opens a test server across the Windows/Linux boundary picks its port
+    outside Windows' reserved ranges (`netsh ... excludedportrange`).** A reserved port refuses the
+    navigation once and it is never retried, so a longer wait never helps; read the navigation's own
+    error reply. A one-in-twenty "page never came up" flake was this.
+
+502. **A comment stripper runs after paths are read, or skips quoted strings.** A `//` rule eats the
+    `scheme://` inside a quoted include or URL, the path becomes `"res:`, and the file is never
+    followed; the helper then blames the wrong thing ("declaration not found") while its own test
+    used only relative paths.
+
+503. **A check green alone but red in the full suite is reproduced alone with the suite's global
+    settings forced (speed, locale, saved options) before any guess.** Size every time window from
+    the slowest event at the slowest setting, never a fixed step count: a fixed hold missed a
+    heartbeat only at the slowest speed, which the suite reached on some runs.
+
+## Mesh measures and outlier fits (harvest 2026-12-04)
+
+504. **A size or fit measure read from a mesh counts only the vertices its triangles use.** Imported
+    meshes can keep whole hidden bodies of orphan vertices, and every fit check on the inflated
+    number passes for the wrong reason; cross-check one measure against a drawn-vertex reader before
+    trusting it.
+
+505. **Mesh checks judge neighbours by welded position, not by vertex id.** Texture-seam copies
+    share a position but not an id, so a fold across a seam has no face pair and a crossing between
+    seam neighbours reads as a crossing; a plant on a seamless test mesh shows neither.
+
+506. **A volume or flux over an open surface depends on the origin: compare two bodies from one
+    fixed origin, and prove the check against origin shifts on every axis.** A 5 % volume gate moved
+    about 2 % per 10 cm of vertical shift while its printed leak used only a sideways one, and each
+    body used its own centroid.
+
+507. **A "leave the outliers out" fit removes a flagged unit whole, re-chooses its weights over the
+    points still in at every step, and is proven by one outlier planted at two sizes giving the
+    identical final fit on every output.** Removing only the over-limit points, or weights chosen
+    with the outlier in, let the outlier's size decide which other points left; a proof comparing
+    only the planted slice passed while other parts moved (see 435).
+
+508. **Exclusion rules added after seeing the data are reported with the flag table with and without
+    each rule, and what each one hides.** A rule chosen after seeing can quietly move the numbers
+    the human picks from: one hid about a third of the flags and another halved the count a
+    recommendation rested on, invisible in the report (see 446).
+
+## Claims, diffs and generalised tools (harvest 2026-12-04)
+
+509. **A margin against a threshold is written with both numbers and the passing side ("3.72, needs
+    4.01: red"), never only the gap, and its sign is checked before anyone repeats it.** A bare
+    "0.29 from red" reads as green; copied into fix rounds, a record and a review card, the inverted
+    claim lived until the next re-read (see 13).
+
+510. **"Unchanged" is proven differentially: run base and head (or original and port) the same way
+    on identical throwaway backends and seeds, dump the full state, normalise timestamps and random
+    ids, and diff.** Pins and a port's own tests encode their author's expectations; the dump diff
+    shows exactly what moved, writes built far from the code diff included (see 280).
+
+511. **Before picking a performance fix, split the process's CPU by thread and A/B each candidate as
+    a throwaway probe.** Label threads by their start module; the obvious fix (upload only changed
+    pixels, most bytes saved) gained nothing because the cost was the framework's whole-window
+    present each frame, not the app's drawing.
+
+512. **When a one-project tool is generalised to many projects, add the checks one project never
+    needed: one project's settings must not name another's data, picture or key folders.** The
+    original had nothing to collide with, so its tests cannot catch it; one project's settings named
+    another's data folder, and its read key read the other's private record (see 469).
 
 ## Submitted (not yet cleaned)
 - A new check on a produced artifact (a picture, a mesh, a render): measure its noise on a REAL produced output before trusting the bar, not only on the synthetic control; a bar below that noise reads good output as bad, and a distance measured along one axis explodes where the shape runs parallel to that axis (use nearest distance). (2026-12-03, picture-repaint row)
@@ -2855,75 +3080,3 @@ the date.
 - 2026-11-17 A test that claims "no per-frame work" but measures only allocation misses work done into reused buffers; also pin the cached data itself (its contents or a hash, unchanged across the measured frames). Why: a verifier's in-place re-blur mutant, real per-frame work with zero allocation, passed a "builds its masks once" test. Case: 2026-11-17, a rendering-cache READ.
 - 2026-11-17 A gate written as `a && b && c` stops at the first red part, so a known, excused red in part a hides parts b and c entirely: write multi-part gates unchained, echo each part's exit, and judge each against its own exception list.
 - 2026-11-17 Before scoring mutants on a filtered test run, list the tests the clean filtered run actually executed: a substring filter can match unrelated tests (a "Lamp" filter ran "Clamp" tests) and miss the intended ones, so mutants look killed or survive for the wrong reason. And a surviving mutant is a test gap only if the invariant really broke: if another guard still held it, strengthen the mutant to break that guard before reporting a gap. Why: a verifier read run of 15 mutants nearly scored on 1 of 5 target tests, and its own too-weak mutant survived behind an intact cap.
-- 2026-11-17 Before picking a performance fix, split the process CPU by thread (label each thread by the module of its start address; the UI thread by id) and A/B each candidate fix as a throwaway probe: the obvious fix (upload only changed pixels, -85 % bytes) measured zero CPU gain because the cost was the framework's whole-window present per frame, not the app's drawing.
-- 2026-11-17 When a gate wrapper takes its own --log file, read the pass line from that log, not from the wrapper's redirected stdout. Why: the wrapper writes the build/test lines to --log and prints only its slot line, so a clean exit plus an empty stdout file looks like a gate that printed nothing. Case: a builder grepped the stdout file for the pass line, found none, and had to look again in the log.
-- 2026-11-17 Count PASS/FAIL verdicts on the full result line, never on a line already shortened with cut or head, and check the PASS count equals the run count. Why: a test runner often puts its verdict at the end of the line, so a shortened line shows neither PASS nor FAIL and a "0 fails" count proves nothing. Case: a 20-run flake repeat cut each line to 120 characters; FAIL and ALL PASS both counted 0, and only the full-line rerun showed 20 of 20 passing.
-- 2026-11-17 A check that cannot measure an input must FAIL it, never SKIP it, and its known-bad set must include the fault in its strongest form. Why: a whole-in-frame check skipped pictures whose border was not one plain colour, and an item cut off by the frame fills the border, so the very fault it guards was skipped; a mild made-up bad passed until a strong one exposed it.
-- 2026-11-17 Before a runner script starts calling a new file, grep the tests for the runner's name and give every test that copies it a stand-in in the same commit. Why: tests that copy a runner into a temp tree with stand-ins for its callees miscount on any new callee; two such tests broke in one day.
-- 2026-11-17 Read a project CLI's options from its source, or point it at a throwaway home, never `--help` against live data. Why: a refused call still wrote a record into the live data folder, once per call.
-- When a change adds a retry or other error handling to the transport layer, check how the test harness plants its faults before trusting a green suite: a harness that injects failures by throwing inside the transport now has every planted fault retried, and a one-shot fault would be silently absorbed. Why: the suite stays green while the fault-injection tests no longer test what they say. Case: a page retry-once change; the browser-side stub threw inside its fetch wrapper for every planted write fault, so every failure test went through the retry unnoticed until a reviewer read the stub.
-- A seat taking over on a machine shared with another project's seat asked four idle sessions from ListAgents for READY; all four belonged to the other seat's team. Build the first roster from the board's team line and the team block, and ask only those lanes; an idle row in ListAgents is not yours until its cwd or name says so (2026-11-17).
-- 2026-11-17 A browser test that opens a WSL-side test server from Windows on a random free port fails a few percent of runs when Windows has reserved that port (netsh excludedportrange): the navigation is refused once and never retried, so a longer wait never helps. Check the navigation's own error reply and pick ports outside the reserved ranges. Why: a ~1-in-20 "page never came up" flake was this, proven by pinning a reserved vs a free port (3/3 vs 3/3).
-- A check that runs again after a create step (re-check after mkdir, verify after write) is its own guard: falsify it alone (disable just the second call); the suite usually stays green. Pin it with a race-shape test that wraps the creating call to plant the bad state just before it runs. Why: a guard no test reaches is not a guard. Case: a key-folder re-check survived its suite until a planted-folder race test was added.
-- A test that pins evidence text must plant an input longer than any fallback or truncation window in the code under test. Why: with a short input, a broken extractor still passes through the fallback (e.g. "or else the last 200 chars"). Case: a runner's "keep the failing item in the log" test stayed green with its extractor emptied; a 13-item line showed the evidence lost.
-- 2026-11-17 A leak scan for a public page or release must match whole identity strings (full model names), not only tokens split from them, and must be falsified with a planted real identity before its "0 hits" counts. Why: token splitting dropped every piece of a GPU model name (pieces too short or all digits), so a planted model passed the scan silently. Also: headless screenshot helpers that copy only the HTML file miss sibling assets and cut off at the window height; inline assets and measure scrollHeight first.
-- 2026-11-18 When one check is fully covered by a stricter rule that runs first or later (a shape pattern that also rejects control characters), the test must assert the refusal's reason, not only that it refused; otherwise disabling the covered check leaves every test green and its falsify mutant survives. Why: an assertion on the reason makes the covered check falsifiable alone, and that stronger assertion also exposed a real bug (a text-mode read turned a lone carriage return into a line break, splitting the row before any check ran). Case: a data import that splits rows on newline only and refuses control characters in every column.
-- 2026-11-18 A check whose predicate can throw (a conversion of an unset value inside a filter or any() callback) must handle "unset" explicitly, and falsify runs must count error lines as well as FAIL lines. Why: the thrown call read as "no match", so the check stayed green while the defect was back; the full gate would have failed on the error line, but the check alone was blind. Case: a mutant removed a material setting; the getter returned null, the conversion threw inside the callback, the check passed with 31 errors and 0 FAIL lines; treating null as the bad case made the mutant die with the predicted count.
-- Seat take-over after a team relaunch: audit every worktree for an UNRESTORED falsify mutant (a one-line `if False:`-shaped diff) and every READ folder for a verdict file written but never reported; both were found after one relaunch (a mutant one commit away from main; a DEVIATES verdict with 3 findings nobody saw). (2026-11-18)
-- A verifier re-derives the event paths from the handlers before trusting a builder's scripted UI test, and drives the paths the builder did not script with trusted input. Why: a builder's all-synthetic test covers the cases the builder imagined; a handler that calls focus() can re-fire the focusin handler that opened the thing it just closed. Case: Escape hid a tooltip, then focus() on its trigger re-opened it, but only after a mouse hover; the builder's test pressed Escape with focus already on the trigger and passed.
-- A check that is green alone but red in the full suite: reproduce it alone with the suite's global settings forced (speed, locale, saved options) before guessing, and size every time window from the slowest event at the slowest setting, not a fixed step count. Why: a fixed 30-step hold missed a heartbeat only at the slowest speed, and the suite reached that check at a different speed on different runs. Case: one forced setting reproduced the suite's exact failing numbers; a control run at the normal speed stayed green.
-- Repeat of 47 (bytecode cache) through a shared falsify script: a mutant padded to the original line's length, restored within the same second, ran in the next "clean" run and showed a false red. The falsify script itself should run the gate with the bytecode cache off. (builder, 2026-11-18)
-- Repeat of 63: a builder committed a new file in the worktree its own gate was running on; the gate wrapper voided the run and it had to be repeated. Queue commits until the gate reports. (builder, 2026-11-18)
-- A verifier asked to prove a test never touches a real settings file or live data folder cannot do it by reading the test's env pins. Cover the real path inside a private user+mount namespace with a sentinel on a strictatime tmpfs (bind mount; the real file is never opened), run the suite as the normal user in a nested user namespace (namespace root reads chmod-000 files and fakes reds), and compare the sentinel's atime; a direct read as the control. It caught a test that read the real file on main and proved the fix did not.
-- Addition to 404 (code, not only data): a reader or check script written in scratch is lost with it; a later row then holds reports that quote numbers no one can re-run, and must rebuild the checks before it can judge anything. Commit every reader/check to the row's branch the day it is written, even mid-phase. (builder, 2026-11-18)
-- To count which call sites of an API that can return null actually return null today, rewrite every call in a throwaway copy into a logging wrapper (excluding the wrapper's own file) and run the suite, then classify from the counts. Why: a static classification of the sites misses values set in loops and guards that test the container, not the value. Case: 89 reads were settled by 1773 logged reads, which found exactly 2 sites that read null; the first static table could not give a count. (builder, 2026-11-18)
-- Run a comment stripper only after the paths are read, or make it skip quoted strings: a `//` line-comment rule eats the `scheme://` inside a quoted include or URL, so the path silently becomes `"res:` and that file is never followed. Why: the helper then fails on a real file and blames the wrong thing ("declaration not found"), while its own test used only a relative path. Case: a test helper that resolves shader defaults through includes; a verifier found it with one probe on an absolute-path include.
-- A pin that bounds a duration the player feels (a run "lasts 10-30 s") must time it through the screen with the player's speed setting at its default, not the inner model's own clock. Why: a READ found the model's 16 s run took 32.6 s real at the default half-speed setting while the pin, timing the model, stayed green.
-- When a feature replaces an old flow's ending, list every side effect the old settle/teardown performed (pay, tips, penalties, memory, refreshes) and rule on each one; a probe of the same session ending on base and tip shows what was silently dropped. Why: a READ found a rebuilt minigame no longer paid its money tip and made walking away free, though no ruling or changelog said so.
-- A volume (or flux) computed over an open surface depends on the origin; compare two bodies with one fixed origin, and prove the check on origin shifts in every axis, not one. Why: a READ found a ±5 % volume gate moving 2.3 % per 10 cm of vertical origin shift while its printed leak used only a sideways shift (1.6 %), and each body used its own centroid.
-- Before reading a fault-injection sweep's reds as the population, prove the injected harness is inert at zero injection (one page with the cues set to 0 passes, and the injected code parses). Why: an injected comment cut a one-line statement in the test harness, every page went red on a page-error check, and the whole sweep had to be voided and re-run.
-- Launch a verifier with the plain orient skill and send its READ contract by message; a lean start that injects a build brief with a take-over section makes a fresh session start building and read the builder notes that disqualify it (seat 2026-11-18).
-- A test helper that takes an optional fake-clock (or fake-tool) path positionally must refuse a slot that holds no such tool; otherwise a misplaced argument silently falls back to the real clock and timing cases pass or fail by the wall time. Why: 8 refusal cases of a stamp guard ran on the real clock with the expected message in the clock slot; one went green only when the real time matched.
-- A commit-time hook is not a commit-time guarantee: `git rebase --continue` (and clean rebase/cherry-pick picks) run no pre-commit hook, so a guard on staged content must also be checked at pre-push or named as a limit; verify each git flow in a throwaway repo before calling a hook complete.
-- A check that reads only where a drive ENDS can pass on a run that went wrong on the way (it climbed what it must not, then fell off the far side): assert the extreme over the whole path; and a check over several views of a spot built per view must hold per view, not "at some view" (another object can stand in). (2026-11-18, falsify survivors)
-- When a verdict quotes a margin against a threshold, write both numbers and which side passes ("3.72 vs need 4.01 = red"), never only the gap: a bare "0.29 from red" reads as green and gets copied into the record and the card as a near-miss. Why: a reviewer's wording is pasted verbatim into fix rounds. Case: a verifier wrote a pixel step left a shape check "0.29 deg from red" when 3.72 under a 4.01 need was red; two fix-round texts carried the inverted claim until the next re-read.
-- Plant a mutant by replacing the whole condition (`if False:`); prefixing `False and` to a condition that contains `or` leaves the `or` part live (precedence), and the weaker kill reads like a test gap.
-- When a fixed wait before a "no extra write" / "exactly N writes" check is replaced by a wait for the FIRST expected write, judge the count on what the page SENT (counted at the call), or keep the old window. Why: waiting for the first answer plus a short pause shrinks the window in which a late duplicate can show, so the check passes blind on exactly the bug it names. Case: a READ planted a duplicate write 600 ms after the first answer; the old 2.5 s wait caught it, the new "first answer + 300 ms" passed it.
-- Give every injected-input probe a positive control per input device (an event that must change something) before reading "no change" as a pass. Why: in a headless engine run, synthetic mouse events fed through the input queue or the viewport reached neither the buttons nor the node's input handler, while pad and key events did, so every mouse case read "no change" on the broken code too. Case: a READ's mouse cases were non-results until a click on a visible button also changed nothing; calling the handler directly showed the real behaviour.
-- A size or fit measure read from a mesh must count only vertices its triangles use (index mask): imported meshes can keep whole hidden bodies of orphan vertices, and every fit check built on the inflated number passes for the wrong reason; cross-check one measure against a drawn-vertex reader before trusting it. (2026-11-18, READ that found a 1.9x phantom width.)
-- Before repeating a verifier's "X from red/failing" claim, check the sign against the threshold yourself (value below a minimum = already red); a copied direction error went into a README and a review card, w3 11-18.
-- A `while read` loop whose body runs a program that reads stdin (a test runner, a mutation driver, ssh) silently stops after the first item: that child eats the list. Give every child `< /dev/null` and check the item count in the log before scoring.
-- A test that copies a script into a temp tree with stand-ins for each helper it calls breaks silently whenever a row adds a new helper call to that script, and the row's own narrow gate (which runs the script, not the unit suite) stays green; on any edit to such a script run the whole unit suite, and check the copying tests' stand-in lists (seen twice in one week, v2 READ 2026-11-18).
-- A gate that runs a drift checker only against frozen copies of today's records proves the checker works, not that the data agrees: a mutant drifting a record outside the frozen set stays green; either run the checker on a live export in a named procedure step or say so in the row (v2 READ 2026-11-18).
-- A narrow falsify gate that copies only chosen files into a pre-built scratch copy runs a mutant in any other file unapplied, and it scores as a survivor: copy every file each mutant touches, and read the mutated value in the run output before scoring.
-- A new pin that asserts only the outcome (e.g. "money +0") and not the setup it ran at (e.g. the bank under the floor) still passes when its setup silently stops applying: probe each new pin by deleting its setup (prediction first), and put the premise in the assertion (READ 2026-11-18).
-- A "no change, no write" check that compares serialized text (JSON dumps) calls 0 vs 0.0 a change and writes a false new version: compare values at any depth, with bools never equal to numbers (READ 2026-11-18).
-- A plant meant to show that the OLD check was blind must break only what the check judges: if it also trips another half of the same check (a status text, a redraw a live query triggers), it goes red on the old code too and proves nothing; run every such plant on the old code first, and when a count is added beside a longer wait, falsify the count under the delay that makes only it able to catch the fault. Why: a plant that is red on both sides looks like a pass for the fix. Case: a stray-write plant also redrew the card and wiped its status line (red on base through the text); dropping the new sent-count stayed red until a 700 ms answer delay was added (READ fix round 2026-11-18).
-- Falsify a new pin one hop downstream of what it reads, not only at the producer it calls. Why: a pin that re-applies the readers' formula to the producer's output stays green when a reader's own inputs are swapped, so the numbers the pin was meant to protect can move freely. Case: a run-length pin went red on a swap in the function returning the two time terms, but the same swap at the one call site that books them passed every gate while a per-minute rate fell 35 %.
-- When a fix guards a time window (wait for a write in flight), probe both edges of it: the step before the guard starts and the gap after the write answers. Why: the guard covers only the middle; the edges hold the same failure. Case: a form waited for its save in flight, but a picture upload before the save and a late change notice after it still sent the old answer.
-- Never score a mutant run by the mutation driver's exit code alone when the gate wrapper can refuse to run. Why: a wrapper that refuses a dirty tree exits non-zero, which the driver counts as killed. Case: four mutants were run through a gate wrapper in its logging mode, which refuses uncommitted trees; all four showed killed with zero failure lines and none had run.
-- Before the first full run of a spatial candidate-pair search (grid or box join between points, edges and triangles), measure peak memory on ONE slice and chunk it under a cap. Why: pair count grows with density x search radius x chunk size; a check run unmeasured on a dense mesh took 16 GB in under 30 s and the memory reaper killed four other sessions' runs (2026-11-18).
-- Mesh checks judge neighbours by welded position, not by vertex id. Why: UV-seam copies share a position but not an id, so a fold across a seam has no face pair and a crossing between seam neighbours reads as a crossing; a planted case on a seamless test mesh cannot show either (2026-11-18).
-- Python falsify gates: pass -B (and delete __pycache__ first), never PYTHONDONTWRITEBYTECODE alongside python3 -I. Why: -I ignores every PYTHON* variable, so a same-length mutant's .pyc is reused by later runs and fakes or hides reds.
-- `scripts/gate-throttle.sh` has no `--help`: an unknown leading flag is queued and run as the command (`--help` waited in the queue for a slot). Read the header comment for usage; the script could refuse an unknown `--` word before queueing. (verifier lane, 2026-11-18)
-- A check that reads its expected values (join rings, open loops, the judged face set) from the same file it judges cannot fail on them; give it the reference as a separate input made from the untouched body. Why: a generator that writes its own reference passes any broken join or hole. Case: a mesh check kit went GREEN on a 1 mm join crack (the moved vertex simply dropped out of the ring list), a hole and an unjudged fold; red only once the reference came from the kept side. (verifier lane, 2026-11-18)
-- When a builder adds exclusion rules after seeing the data (rows not judged, areas read as "not applicable"), the report shows the flag table with and without each rule and lists what each one hides. Why: a rule chosen after seeing can quietly move the numbers the human picks from. Case: one added rule hid 12 of 34 flags and another halved the body-free count the recommended amount rested on; neither was visible in the report. (verifier lane, 2026-11-18)
-- A planted case that goes red on a different check than predicted is a miss, not a pass: find the confound and re-plant away from it. Why: a test sheet's ring or seam can lie in another check's zone, so that check fires for an incidental reason and hides that the target check is blind. Case: a seam-tear plant went red only because its seam ran into a frame-lock zone; re-planted below the zone, it passed every check. (verifier lane, 2026-11-18)
-- A gate copied from a reference result takes the exact recorded value (or rounds away from failing), and the reference is run through its own gate before any other mesh is judged. Why: a bound written as the rounded-down number fails the very result it was copied from, so "no worse than the reference" reads red on the reference itself. Case: a stretch p99 of 7.7646 ruled as "<= 7.76"; the rebuilt reference went red until the gate took the run file's value.
-- (Lesson 110 again, 2026-11-18) A mutant batch run in a detached worktree was killed by host memory pressure mid-mutant and left the mutant applied; the next session would have gated a mutant as the tip. Run mutants on an archived copy, or `git status` the mutant tree after any killed run before reading anything from it.
-- Before planning a target that sits on the border of a part a brief freezes (kept, locked, out of scope), measure whether the target is reachable with that part held still; if it is not, that is a contradiction for the brief's owner, raised with the numbers before any build. Why: an unreachable target found after the plan costs a card round and a build. Case: a width target sat next to kept geometry whose own outline capped it; a plan, a card and a provisional build ran before the human reframed the problem (2026-11-18).
-- A noise bound measured on one source (a reference's re-measurement spread) is applied only to that source; a check that judges a second, exactly-measured input with it needs that input's own bound, or the card names what the borrowed bound hides, with counts. Why: a "no shrink" check reused a hand-drawn reference's 2.9 cm wobble on an exact mesh and hid every real shrink under it while the card said every shrink was flagged.
-- An iterative "leave the outliers out" fit chooses its stiffness/weights over the points still in at EVERY step, and is proven by planting one outlier at two sizes: the final fit must be identical. Why: the first step's stiffness was chosen with the outlier in, so the outlier's size changed which other points left and moved the fit by centimetres.
-- In a "leave the outliers out" loop, a flagged unit leaves WHOLE, never point by point, and the proof compares EVERY output, not one slice: taking out only the points over the limit made the rest look further out, so the same data settled on two different stable sets depending on the planted outlier's size; and an earlier proof that compared only the planted slice passed while other parts moved. (2026-11-18, a builder, one recorded miss before the fix)
-- A verifier proves "every other variant unchanged" by dumping the full drawn state of every variant in every state (template identity, colours, a pixel hash) on base AND head and diffing the two dumps, not by checking the builder's own pinned expectations. Why: a pin can encode the wrong expectation and still pass; the dump diff shows the exact lines that moved and nothing else. Case: a button-style fix was read by a 7-theme x 8-state dump; only the intended theme's hover/press lines differed (2026-11-18).
-- A test seam that replaces an OS or framework setting read proves the logic, not the wiring: the verifier also triggers the framework's own change path in-process (e.g. its settings-cache invalidation by reflection) and checks the event the code listens for really fires, without touching the real setting. Why: every seam-based test passes even if the framework never raises that event or keeps a stale cached value. (validator, 2026-11-18)
-- To prove a guard by mutation, the mutant must reach the guard alone: a mutant that redirects a path or value usually trips the program's own refusals first, so the red proves those, not the guard; plant a direct touch that swallows its own error, so only the guard can turn the run red. Why: a red from the wrong check reads as proof. Case: a test-only folder guard's first mutant gave 36 reds from the program's own checks and no guard line; a swallowed direct touch then gave OK plus the guard's exit 3.
-- "Data format unchanged" after porting a page or tool is proven differentially: run the original and the port against identical throwaway backends with the same seed, drive both the same way in a real browser, and diff the stored records with timestamps and random ids normalised. Why: reading the diff of the code misses writes built elsewhere, and the port's own tests only drive what its author thought of. Case: a ported board page whose screen check never pressed Send; the differential run covered the answer path and found only the ruled field changed.
-- When a one-project tool is generalised to many projects, add the checks a single project never needed: one project's settings must not be able to name another project's data, picture or key folders. Why: the original had nothing to collide with, so its tests cannot catch this. Case: project A's settings named project B's data folder, A's hub started on it, and A's read key read B's private record.
-- A deny-word check matches substrings ignoring case, with a separate allow list of exact whole words; switching to whole-word regex opens holes (underscore is a word character, so glued spellings escape; entries that start or end with punctuation never match \b), and an allow entry must have a letter or digit glued to the deny word on a side where the deny word itself ends in a letter or digit. Why: each loosening was found only by planting spellings. Case: four fix rounds on one word check; an allowed path-shaped entry still excused whole drive paths.
-- A hand-written mutant driver must exit nonzero on any failed check and the mutant must be confirmed applied (print the changed-line count): a driver that always exits 0 makes the falsify tool report every correct red as a survivor, and a pattern that silently missed looks like a blind guard.
-- A guard that protects real data (a secrets folder, a live database) is falsified with a probe aimed at a throwaway folder added to the guard's list, never at the real protected path. Why: with the guard mutated off, the probe itself performs the very access the guard exists to stop. Case: 2026-11-19, a test-path guard's falsify stat-ed a made-up name inside the real key folder.
-- Every in-process test that loads per-machine settings stands in ALL home-derived paths (own home, settings folder), not only the ones its assertion reaches. Why: a mutant that switches a refusal off lets the code run on past it, onto whatever real paths the test left unpatched. Case: 2026-11-19, a nested-settings refusal mutant reached for the real key folder; only a process-wide path guard stopped it.
-- Each subTest case keeps all its assertions inside its own `with self.subTest()` block. Why: an assertion after the block raises as a plain error once the case fails, so the later cases never run and a mutant is scored on one case instead of all. Case: 2026-11-19, a three-case refusal test scored 1 of 3 under its mutant.
-- A Python re-exec with `-I` (isolated) also needs `-B` when a clean-tree gate runs it: `-I` ignores PYTHONDONTWRITEBYTECODE, so the child writes __pycache__ into the checkout and the gate voids as "tree changed". Case: 2026-11-19, a service command re-ran itself with -I during tests.
-- A guard that refuses one folder overlapping another compares folder identity (device + inode of the folder and of its existing parents), not only resolved path text. Why: realpath keeps two spellings of one folder apart on a case-insensitive filesystem (a Windows drive under WSL), so the guard passes the very folder it must refuse. Case: a per-project settings guard accepted the upper-case spelling of another project's data folder; same folder, `os.path.samefile` True, guard silent.
