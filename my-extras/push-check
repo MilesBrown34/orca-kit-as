@@ -78,10 +78,13 @@ zero=0000000000000000000000000000000000000000
 # The one exception: my-extras release sets MY_EXTRAS_RELEASE_TAG=<its new tag> for its own pushes, and a push whose
 # commits that tag already holds passes. A branch delete passes. Not covered: `git push --no-verify`.
 prs_lock() {   # <remote name> <url>, the hook's ref lines on stdin; 0 = allowed, 1 = refused (reason printed)
-  local name="$1" url="$2" bk burl lref lsha rref rsha excl r marker only new hit tc
+  local name="$1" url="$2" lv lurl bk burl lref lsha rref rsha excl r marker only new hit tc
   bk="${MY_EXTRAS_BACKUP:-backup}"; burl="$(g config --get "remote.$bk.url" 2>/dev/null)"
   norm() { local u="${1%/}"; printf '%s' "${u%.git}"; }
   if [ -n "$burl" ] && [ "$(norm "$url")" = "$(norm "$burl")" ]; then cat >/dev/null; return 0; fi
+  # the live copy's own public repo (git config my-extras.live-remote <remote>; 2026-12-04): prs goes there like to the backup
+  lv="$(g config --get my-extras.live-remote 2>/dev/null)"; lurl=""; [ -n "$lv" ] && lurl="$(g config --get "remote.$lv.url" 2>/dev/null)"
+  if [ -n "$lurl" ] && [ "$(norm "$url")" = "$(norm "$lurl")" ]; then cat >/dev/null; return 0; fi
   g rev-parse -q --verify refs/heads/prs >/dev/null || { cat >/dev/null; return 0; }   # no prs here: nothing to lock
   marker="$(g rev-list --first-parent --reverse refs/heads/prs --not "$UPREF" 2>/dev/null | head -n1)"
   while read -r lref lsha rref rsha; do

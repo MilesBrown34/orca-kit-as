@@ -189,6 +189,10 @@ out="$(git -C "$K" push backup prs 2>&1)"; rc_is "lock: prs to the backup remote
 [ "$(git -C "$B" rev-parse prs)" = "$(git -C "$K" rev-parse prs)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL lock: backup does not hold prs"; }
 q config branch.prs.pushRemote backup; out="$(git -C "$K" push 2>&1)"; rc_is "lock: a bare push on prs goes to backup" 0 $?
 out="$(git -C "$K" push origin --delete prs 2>&1)"; rc_is "lock: deleting the fork's prs is let through" 0 $?
+q config my-extras.live-remote origin; out="$(git -C "$K" push origin prs:refs/heads/live 2>&1)"; rc_is "lock: prs goes to the remote my-extras.live-remote names" 0 $?
+[ "$(git -C "$R" rev-parse live 2>/dev/null)" = "$(git -C "$K" rev-parse prs)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL lock: the live remote does not hold prs"; }
+q config --unset my-extras.live-remote; out="$(git -C "$K" push origin prs:refs/heads/live2 2>&1)"; rc_is "lock: without the setting prs is refused again" 1 $?
+git -C "$K" push -q origin --delete live >/dev/null 2>&1
 q branch -q -D prs-copy extra/grown-from-prs
 
 # --- pr-check uses the same scanner
