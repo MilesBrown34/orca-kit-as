@@ -79,8 +79,8 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY=1 ;;
     --new-tab) FORCE_NEW_TAB=1 ;;
-    --host) need_value $# --host "an ssh target, e.g. you@192.168.1.20"; shift; HOST="$1"
-            case "$HOST" in ''|-*|*[!A-Za-z0-9._@:-]*) echo "--host needs a plain ssh target (letters, digits, . _ @ : -), e.g. you@192.168.1.20; got $(printf '%q' "$HOST")" >&2; exit 64 ;; esac ;;
+    --host) need_value $# --host "an ssh target, e.g. you@192.0.2.20"; shift; HOST="$1"
+            case "$HOST" in ''|-*|*[!A-Za-z0-9._@:-]*) echo "--host needs a plain ssh target (letters, digits, . _ @ : -), e.g. you@192.0.2.20; got $(printf '%q' "$HOST")" >&2; exit 64 ;; esac ;;
     --here) HERE_ONLY=1 ;;
     --force|--force-children) FORCE=1 ;;
     --brief-current) BRIEF_CURRENT=1 ;;

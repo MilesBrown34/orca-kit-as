@@ -179,7 +179,7 @@ def team_block(lines):
 def check_target(host, source):
     if host.startswith("-") or not TARGET_RE.match(host):
         raise Stop(64, "where-to-run: the second host from %s is not a plain ssh target (letters, digits, . _ @ : -), "
-                       "for example you@192.168.1.20" % source)
+                       "for example you@192.0.2.20" % source)
     return host
 
 
