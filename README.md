@@ -1,5 +1,5 @@
 <!-- own-fork:top -->
-**This is PRS's fork of [Artekka's original orchestration kit](https://github.com/Artekka/orcastration-kit).** It is his kit, kept current with his releases, plus 26
+**This is PRS's fork of [Artekka's original orchestration kit](https://github.com/Artekka/orcastration-kit).** It is his kit, kept current with his releases, plus 27
 extras: things built while running it on real projects, kept as separate branches and offered to him one at a time.
 Install this fork to get all of them; **[the full list of extras](EXTRAS.md)** says what each one does.
 The official release is **v1.0.5**, on Artekka's 0.21.0; releases are on the Releases page, and this fork's changelog is at
@@ -29,6 +29,7 @@ New and changed in v1.0.5. ✨ Feature: something new to use or see · 🐛 Fix:
 - 🐛 **Leak scan ignore**: one fingerprint line in `.gitleaksignore` for the placeholder address that commit 016876e's own comment named; reason: a push that rewrites main (or a branch whose base lacks that commit) makes the gitleaks job scan the whole history, and it went red on every such push (9 red runs 2026-11-26)
 - 🐛 **Sha guard repos**: `hooks/sendmessage-sha-guard.py` tries a sha it cannot find in the session's repo in the kit's own folder and in ~/.claude (each only when it is a git repo; seam `SENDMESSAGE_SHA_GUARD_ALSO`); a sha found nowhere is still refused; reason: retro reports memory and lesson commits made outside the project repo, and the guard refused 12 such real shas in one week, holding up the retro handshake
 - ✨ **Lesson checks**: two PreToolUse hooks for repeated lessons: a stamp guard refuses a new "now" time stamp on the board, a brief or a status file that is more than 10 minutes ahead of the clock, and a SendMessage guard refuses a quoted own context fill more than 15% off the real one read from the transcript
+- 🐛 **Example addresses**: the second-machine examples use `you@192.0.2.20` (a range reserved for documentation) instead of a private home-network address; reason: a project's scan for machine details cannot tell an example from a real address and refused the kit's copied scripts
 
 #### Seat, verifier and lessons
 
@@ -554,7 +555,7 @@ Unreleased. Below, one entry per release of this fork, newest first.
 <!-- own-fork:changelog -->
 
 ### v1.0.5 (2026-12-04)
-Artekka's kit 0.18.0 → 0.21.0. New extras: Leak scan ignore, Lesson checks, Recycle brief check, Sha guard repos, Status bar activity, Status bar groups, Status bar pane spacing, Status bar setup page, Status bar spawn fix, Status bar warning line. Changed: Start word, Kit update, Status bar, Force-push guard, Falsify checklist, Lesson homes.
+Artekka's kit 0.18.0 → 0.21.0. New extras: Example addresses, Leak scan ignore, Lesson checks, Recycle brief check, Sha guard repos, Status bar activity, Status bar groups, Status bar pane spacing, Status bar setup page, Status bar spawn fix, Status bar warning line. Changed: Start word, Kit update, Status bar, Force-push guard, Falsify checklist, Lesson homes.
 
 ### v1.0.4 (2026-11-26)
 Artekka's kit 0.9.0 → 0.18.0. New extras: Account hooks, Gate log evidence, Hook time test, Sweep add-on, Train skills stage by path. Changed: Start word, Kit update, Status bar, Secrets guard, Lessons from the checks, Falsify checklist, Lean board, Lesson homes. Now in the owner's live kit only, not published: Bypass, Tabs, Validator lanes (folded into Tabs). Folded into another extra: Background state (into Status bar), HUD setup Done (into Status bar), HUD spawn directory (into Status bar), Koi icon (into Status bar), Lessons clean (into Lessons from the checks), Pane keys (into Status bar), Programs and live version (into Status bar), Programs on a background row (into Status bar). Retired: Lighter seat skill, Retro asks before remembering, Seat checks, Seat keeps working while it waits, Seat never codes, subagents included, Verifier checks stubs, Verifier reads the base.
