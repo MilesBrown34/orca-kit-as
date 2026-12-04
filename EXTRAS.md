@@ -1,6 +1,6 @@
 # Extras
 
-Every extra this fork adds to Artekka's orchestration kit, as of **v1.0.5** (on Artekka's 0.21.0): 26 in all. Each one is
+Every extra this fork adds to Artekka's orchestration kit, as of **v1.0.5** (on Artekka's 0.21.0): 27 in all. Each one is
 kept as its own branch (`extra/<id>`) and offered to him on its own; "since" names the release that first carried it.
 
 ✨ Feature: something new to use or see · 🐛 Fix: something broken, repaired · 🔧 Update: a change to how the workflow runs.
@@ -32,6 +32,7 @@ kept as its own branch (`extra/<id>`) and offered to him on its own; "since" nam
 - 🐛 **Leak scan ignore**: one fingerprint line in `.gitleaksignore` for the placeholder address that commit 016876e's own comment named; reason: a push that rewrites main (or a branch whose base lacks that commit) makes the gitleaks job scan the whole history, and it went red on every such push (9 red runs 2026-11-26) (since v1.0.5)
 - 🐛 **Sha guard repos**: `hooks/sendmessage-sha-guard.py` tries a sha it cannot find in the session's repo in the kit's own folder and in ~/.claude (each only when it is a git repo; seam `SENDMESSAGE_SHA_GUARD_ALSO`); a sha found nowhere is still refused; reason: retro reports memory and lesson commits made outside the project repo, and the guard refused 12 such real shas in one week, holding up the retro handshake (since v1.0.5)
 - ✨ **Lesson checks**: two PreToolUse hooks for repeated lessons: a stamp guard refuses a new "now" time stamp on the board, a brief or a status file that is more than 10 minutes ahead of the clock, and a SendMessage guard refuses a quoted own context fill more than 15% off the real one read from the transcript (since v1.0.5)
+- 🐛 **Example addresses**: the second-machine examples use `you@192.0.2.20` (a range reserved for documentation) instead of a private home-network address; reason: a project's scan for machine details cannot tell an example from a real address and refused the kit's copied scripts (since v1.0.5)
 
 ## Seat, verifier and lessons
 
