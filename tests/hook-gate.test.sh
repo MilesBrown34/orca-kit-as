@@ -27,7 +27,7 @@ import json, os, sys
 root = sys.argv[1]
 d = json.load(open(os.path.join(root, "hooks", "hooks.json")))
 cmds = [h["command"] for ev in d["hooks"].values() for blk in ev for h in blk["hooks"]]
-blocking = ("discard-guard", "pkill-full-guard", "prettier-dir-guard", "conflict-marker-guard", "sendmessage-sha-guard")
+blocking = ("discard-guard", "pkill-full-guard", "prettier-dir-guard", "conflict-marker-guard", "sendmessage-sha-guard", "stamp-guard", "fill-guard")
 missing = [f for f in sorted(os.listdir(os.path.join(root, "hooks"))) if f.endswith((".py", ".sh")) and not any(f in c for c in cmds)]
 if missing:
     print("not registered in hooks.json:", missing); sys.exit(1)
@@ -39,5 +39,7 @@ pre = d["hooks"]["PreToolUse"]
 by = {b["matcher"]: [h["command"] for h in b["hooks"]] for b in pre}
 if not any("sendmessage-sha-guard" in c for c in by.get("SendMessage", [])):
     print("sendmessage-sha-guard is not under the SendMessage matcher"); sys.exit(1)
+if not any("fill-guard" in c for c in by.get("SendMessage", [])) or not any("stamp-guard" in c for c in by.get("Edit|Write|Bash", [])):
+    print("fill-guard is not under SendMessage or stamp-guard not under Edit|Write|Bash"); sys.exit(1)
 PY
 finish hook-gate
