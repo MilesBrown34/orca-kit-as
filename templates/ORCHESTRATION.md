@@ -97,11 +97,13 @@ from the warn mark up, injects one line: approaching (300K), report now (350K), 
 every prompt, so nobody has to remember to measure. Same default as `git_guard`: kit-init sets
 `on` for a team. `context_window` (`1m` or `200k`, default `1m`) picks the marks for
 the guard; a session whose transcript names a Haiku model always gets the 200K marks.
-`safety_guards` is `off` or `on` (default `off`). With `on` (and the `.kit-hooks` marker) five more PreToolUse hooks
-refuse the accidents that shared checkouts keep producing, each with ONE stderr line naming the safe form: `discard-guard`
+`safety_guards` is `off` or `on` (default `off`). With `on` (and the `.kit-hooks` marker) seven more PreToolUse hooks
+refuse the accidents that shared checkouts keep producing, each with ONE line naming the safe form: `discard-guard`
 (`git checkout -- <path>`, `git restore`, `git reset --hard` over uncommitted edits), `pkill-full-guard` (`pkill -f`),
 `prettier-dir-guard` (`prettier --write` on a directory), `conflict-marker-guard` (a commit or `--continue` that would
-commit a conflict marker) and `sendmessage-sha-guard` (a message naming a sha git cannot resolve). They need python3 and
+commit a conflict marker), `sendmessage-sha-guard` (a message naming a sha git cannot resolve), `stamp-guard` (a new time stamp on
+the board, a brief or a STATUS file more than 10 minutes ahead of the clock: a "now" typed from memory) and `fill-guard` (a message
+quoting the session's own context fill more than 15% off the fill in its transcript). They need python3 and
 fail open on anything they cannot read. A human can still run those commands in their own terminal.
 `interface` is `cli` or `station` (default `cli`). `station` means you chose the optional Orcastration Station window (the README section of that name); nothing in the kit's scripts reads it, and `cli` changes nothing. `kit-init` sets it with `scripts/station-interface.sh`.
 `second_host` (a `<placeholder>` or no key = one machine): the ssh target of a second machine that may take

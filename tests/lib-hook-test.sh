@@ -24,3 +24,30 @@ feed() {  # feed <hook> <stdin text> [env assignments...] -> prints "rc=N" then 
   printf 'rc=%s %s' "$rc" "$err"
 }
 finish() { echo "$1: $pass passed, $fail failed"; [ "$fail" -eq 0 ]; }
+wired() {  # wired <hook file name> <stdin JSON> [env assignments...] -> runs the hook as hooks/hooks.json registers it for the JSON's
+  # tool (so an unregistered hook allows): prints "deny <reason>" for a permissionDecision deny, "rc=N <stderr>" for a non-zero exit, else "allow"
+  local name=$1 input=$2; shift 2
+  printf '%s' "$input" | env -i PATH="$PATH" HOME="$HOME" KIT_HOOKS_CHECK_ONLY=1 CLAUDE_PLUGIN_ROOT="$ROOT" "$@" python3 -I -c '
+import json, re, subprocess, sys
+name, root = sys.argv[1], sys.argv[2]
+payload = sys.stdin.read()
+try:
+    tool = json.loads(payload).get("tool_name", "")
+except ValueError:
+    tool = "Bash"
+for blk in json.load(open(root + "/hooks/hooks.json"))["hooks"].get("PreToolUse", []):
+    m = blk.get("matcher", "")
+    if m and not re.fullmatch(m, tool):
+        continue
+    for h in blk["hooks"]:
+        if "/hooks/" + name not in h["command"]:
+            continue
+        r = subprocess.run(["bash", "-c", h["command"]], input=payload, capture_output=True, text=True, timeout=h.get("timeout", 60))
+        if r.returncode:
+            print(f"rc={r.returncode} {r.stderr.strip()}"); sys.exit()
+        if r.stdout.strip():
+            d = json.loads(r.stdout).get("hookSpecificOutput", {})
+            if d.get("permissionDecision") == "deny":
+                print("deny " + d.get("permissionDecisionReason", "")); sys.exit()
+print("allow")' "$name" "$ROOT"
+}
