@@ -75,6 +75,10 @@ kit's whole reason to exist.
     PRS (2026-11-14): A gate prints its own pass line from the test runner's exit status (with
     `pipefail`) and keeps the full output in the log; a `tail -N` can cut the runner's count line
     when tests print after it.
+    *PRS (2026-12-04):* A background job ends with its own exit status, never a trailing `grep` or
+    `tail`, and its log folder exists before the shell redirects into it; otherwise the redirect
+    fails before the script runs and the filter's exit 0 reads as "completed".
+    *Seen: 2 (last 2026-12-03)*
 
 11. **Gate red ≠ code red.** Know the project's infra-flake modes (e.g. one test
     container per file saturating Docker) and encode the trusted gate + the never-run
@@ -258,6 +262,9 @@ kit's whole reason to exist.
     evidence and break a suite one directory over.
     PRS (2026-11-14): A check that needs an interpreter the gate never runs is split so its logic
     runs on saved data in the plain interpreter, and joins the gate as one counted line.
+    *PRS (2026-12-04):* A change that makes a script require a new input or output line greps every
+    stand-in test that runs the script and updates its fixtures in the same change; a stand-in suite
+    no gate runs stayed red for weeks.
 
 ## Enumeration, evidence and honest claims (harvest 2026-08-28)
 
@@ -577,6 +584,10 @@ came from a verifier finding or a falsify run that went red where the builder ex
     PRS (2026-11-07): A numeric pass still gets one look at full size beside the previous
     version, and each measure's known blind spot (an un-inked shape, a hollow inside) is planted
     as a known-bad.
+    *PRS (2026-12-04):* For a mesh, render close-ups from the angles the human will look from and
+    report "by eye" apart from the counts, which measure face angles, not how a crease reads; read
+    sizes off a gridded ruler crop, since a read by eye on an enlargement was a quarter off.
+    *Seen: 2 (last 2026-12-03)*
 
 91. **Prove a new check red on the artifact the human actually rejected, not only on a made-up
     broken case.** An invented case can fail in a way the real one does not; a check that stays
@@ -636,6 +647,9 @@ came from a verifier finding or a falsify run that went red where the builder ex
 104. **Stopping a background shell task leaves its child processes running: stop each heavy run
     by the process id recorded at launch.** A leftover child keeps holding memory and locks, and
     a stop by name match can kill your own shell or another session's run.
+    *PRS (2026-12-04):* `cd X && prog &` backgrounds a subshell, so `kill $!` leaves the program
+    running; start it after a separate `cd` or with `exec`, and confirm the kill by its wait status
+    (137).
 
 105. **A READ of a factor in a shared function lists every caller.** A caller may apply the
     factor again or skip it, so grep every caller, quote the list, and state for each whether it
@@ -646,6 +660,7 @@ came from a verifier finding or a falsify run that went red where the builder ex
     before changing it; a gate placed on a function gates everything inside it.
     PRS (2026-11-14): Falsify a fix applied at several sites with one mutant per site; a mutant
     reverting the shared helper is caught by whichever row reaches the first site.
+    *Seen: 2 (last 2026-12-02)*
 
 106. **After every delivery, assert the delivered file's md5 against its source.** An older or
     partial copy left at the destination can be used as if it were the source, so compare in the
@@ -654,6 +669,9 @@ came from a verifier finding or a falsify run that went red where the builder ex
 107. **Before a long optimization against extrapolated targets, check the targets can be met
     together.** Targets each extrapolated on its own can drift apart until no solution meets
     them all, and the run stalls for hours (see 99).
+    *PRS (2026-12-04):* The same for a human's reference pictures and a rule they stated: check the
+    reference against the rule step by step before building, and when it breaks the rule, ask which
+    wins with the per-step numbers and one picture.
 
 108. **Run a long background chain as one script, memory-gated per step, with a status file per
     step.** Separate commands can be reaped partway with nothing to show which step finished;
@@ -744,6 +762,10 @@ came from a verifier finding or a falsify run that went red where the builder ex
     and a move-out included.
     PRS (2026-11-14): Each self case asserts which rules refused it; a fault two rules both refuse
     leaves either rule free to loosen.
+    *PRS (2026-12-04):* A 0.00 on the control proves only the wiring: predict each wrong kind's
+    number before planting it. Plants caught pixel-centre values (always x.5) rounded half-to-even
+    emptying every other bin (use floor), and a min(row-run, column-run) distance doubling on parts
+    thinner than the shift (use a Hausdorff distance).
     *Seen: 2 (last 2026-11-08)*
 
 125. Retired, see 9.
@@ -781,6 +803,9 @@ came from a verifier finding or a falsify run that went red where the builder ex
     PRS (2026-11-07): A guard over a list needs one plant per entry, never nested; a key used
     twice needs a mutant per use; a character set is sampled one member at a time.
     PRS (2026-11-14): A rule built as `a or b` needs one planted case and one mutant per half.
+    *PRS (2026-12-04):* One mutant per binding or boundary rule, not only per byte: a label that
+    binds several following pieces survived where a single-piece plant passed; the verifier writes
+    mutants beyond the brief's list.
 
 133. **An automated quick reply to a person can invent facts or promise work nobody started;
     correct it in the full answer and never build on it.** Build only on what the person
@@ -883,6 +908,9 @@ came from a verifier finding or a falsify run that went red where the builder ex
 151. **A tool that skips existing outputs turns a rerun into a no-op.** Move old outputs away
     (never copy them) before rerunning, or they are read as new; a run whose start and end state
     match, with no resource peak, did nothing (see 69 and 80).
+    *PRS (2026-12-04):* A copy helper that reuses an existing copy of the same byte size reuses the
+    wrong file for fixed-size outputs (two builds of one mesh); always copy or compare content,
+    never size.
 
 ## Checks that cannot fail (harvest 2026-10-26 → 2026-11-06)
 
@@ -905,6 +933,10 @@ or a human catching what the checks had passed.*
     PRS (2026-11-14): The same for a label: a mutant that edits only a record's label proves the
     label check, so re-derive the data. A fix row's test file gets a baseline mode in which every
     wrong-state check fails and every normal check passes on the pre-fix code, in one summary line.
+    *PRS (2026-12-04):* A new reader that matches an old one through shared reading code proves only
+    the wiring, and a guide built from the checked numbers makes them agree; add planted moves with
+    the expected change written first plus a mutant, and gate the whole shape before quoting point
+    numbers.
     *Seen: 3 (last 2026-11-08)*
 
 154. **A check that dereferences what the mutant removed never runs, and one that clears a cache
@@ -965,6 +997,7 @@ or a human catching what the checks had passed.*
     with the candidate's tool (see 67).
     PRS (2026-11-14): Name the reference of a normalised measure in every report line; two tools
     normalising by different parts give one spot two labels.
+    *Seen: 2 (last 2026-12-02)*
 
 164. **A pass line re-cut to the code's own worst run minus a margin is fitted.** The verifier
     re-derives it from fresh runs and checks it against the line registered before the build
@@ -972,6 +1005,9 @@ or a human catching what the checks had passed.*
 
 165. **A threshold set above what the rule under test can produce never fires.** Count coverage
     over what is reachable, not the full width (see 66).
+    *PRS (2026-12-04):* The mirror case: a stop test tighter than the inputs ever agree never fires
+    and the loop runs to its cap, which looks like a logic bug; measure the inputs' worst difference
+    on the region that should count as equal and set the test above it.
 
 166. **Check a rule over exactly the region its text names.** A wider region passes on the wrong
     part: a one-colour wall front passed on the top face's tones.
@@ -1016,12 +1052,18 @@ or a human catching what the checks had passed.*
     written" test proves the subject reached the wait; a mutant that deletes a block's only
     statement is a parse error, so replace it with a no-op; a red unlike the prediction can be a
     real bug in the green code: find why, fix, rerun every mutant and record both runs.
-    *Seen: 5 (last 2026-11-13)*
+    *PRS (2026-12-04):* A gate wrapper that refuses dirty trees refuses an uncommitted mutant, and
+    its refusal exit looks like a red: run a mutant's check without the committed-tree evidence flag
+    and score it by the printed failure lines, never the exit code.
+    *Seen: 6 (last 2026-12-02)*
     *Home: skills/falsify/SKILL.md, "A refusal case is refused for its own reason" (2026-11-14)*
 
 174. **A mutant's prediction lists every check that reaches the mutated line.** Plants, other
     fixtures and each clause of a branch included, with the term that binds at the measured state
     named first; re-predict old mutants when a fixture gains checks (see 48).
+    *PRS (2026-12-04):* A check against fixed expected text also fails on an earlier check's fault,
+    so the prediction misses by one line; compare the state before and after the step, so one fault
+    gives one FAIL line.
 
 175. **A battery's first run is BASE through the same driver, and any driver edit re-runs BASE.** A
     filter or scorer is run on a known red before its zero counts; reds outside the prediction are
@@ -1129,6 +1171,9 @@ or a human catching what the checks had passed.*
 
 202. **Check a fix against the tool's own evaluated output, never your re-derivation of it.** Which
     panel actually moved on a posed frame, not the sign in the code.
+    *PRS (2026-12-04):* The same for a condition that gates a fix: read it from the check's own
+    output on the build before, never a hand-made proxy, which switched the fix on at a clean corner
+    too.
 
 ## Fakes, real machines and native code
 
@@ -1150,6 +1195,10 @@ or a human catching what the checks had passed.*
 206. **A mutant that removes a safety guard is stacked with a stub of the side effect and a safety
     net that stays.** It fails toward a temp place, never the real target, runs only the tests that
     cannot write, and a probe that plants binaries starts the child with loader errors silenced.
+    *PRS (2026-12-04):* A stub test for a send guard fakes the network module as well as the heavy
+    libraries, and the READ proves zero sockets under the guard-removed mutant with a socket audit
+    hook plus a control run; otherwise the mutant really connects and reds only because nothing
+    listened.
 
 207. **A guard that makes real defaults throw in tests un-pins what those defaults chose.** Re-pin
     each choice through a seam that takes the refused value, and verify a named stopper with a
@@ -1271,6 +1320,9 @@ or a human catching what the checks had passed.*
     moves as siblings fetch, and a base gate on a newer commit reads as a lost-test regression.
     PRS (2026-11-14): Build the baseline copy from that commit (`git archive`), never the working
     tree or HEAD, and stamp which commit it came from.
+    *PRS (2026-12-04):* Diff a branch three-dot (`origin/main...<branch>`) or against the pinned sha
+    it was merged with; a two-dot diff after any session's fetch lists main's newer commits as the
+    branch's changes.
 
 240. **A commit or merge message states its scope from `git diff --stat`.** Never from a
     description; "board only" carried twenty-two files.
@@ -1284,6 +1336,9 @@ or a human catching what the checks had passed.*
     or bracket the pattern.
     PRS (2026-11-14): A hook that refuses `-f` patterns can refuse the bracketed form too; list with
     `ps -eo pid,comm | awk` instead.
+    *PRS (2026-12-04):* The same for a Windows process query by command line (`CommandLine -like`):
+    a "running" server whose pid changes on every call is the query itself; confirm a server by its
+    health endpoint.
 
 243. **Never remove the folder your shell stands in.** Every later spawn fails until the next `cd`.
 
@@ -1374,6 +1429,8 @@ or a human catching what the checks had passed.*
 
 267. **Visible changes the human did not ask for are listed and shown before landing.** A review
     recommendation that departs from a decided layout included.
+    *PRS (2026-12-04):* A drift from a picture or state the human already approved that the builder
+    can restore is fixed before the card, never offered on it as an option.
 
 268. **A human ruling given in chat is written to the decisions list the same turn.** Otherwise it
     is re-asked the next day.
@@ -1400,6 +1457,9 @@ or a human catching what the checks had passed.*
 
 274. **A session recycled mid-row gets the handover, not the original brief alone.** What passed
     and where the state is; otherwise it restarts step 1.
+    *PRS (2026-12-04):* A resume pointer names a location (the last hand-over section of the status
+    file on the branch tip), never a step; a step written into the brief goes stale at the next
+    hand-over.
 
 275. **A validator is relaunched with a READ marker, never the builder brief.** The brief reads as a
     build order (see 34).
@@ -1441,6 +1501,9 @@ or a human catching what the checks had passed.*
 
 284. **Before moving or archiving files, grep every open row's scripts and briefs for their
     names.** Another row reads them.
+    *PRS (2026-12-04):* Before removing files a row calls dead, hash what the live service serves
+    against them and read what the rollback steps still run; a note saying only the tests read them
+    can be stale.
 
 285. **Read the shared tool index before writing a helper.** Hand-written mutant runners and scorers
     miscounted reds three times; the shared tool had already solved it.
@@ -1563,6 +1626,9 @@ or a human catching what the checks had passed.*
     the smallest fault caught at each place; find the worst spot by ranking every eligible spot with
     a cheap model of the check (sparse sampling, a higher local limit), measure the top few, and
     re-plant just under and over each reported edge.
+    *PRS (2026-12-04):* A threshold taken from the reference's own high percentile over the whole
+    region is blind to defects smaller than its sharpest feature; take it from the band the rule
+    targets, leave the reference's own features out, and keep a planted red per defect size.
     *Seen: 3 (last 2026-11-12)*
 
 312. **A threshold mutant on sampled data stays green unless a sample sits between the old and new
@@ -1595,6 +1661,9 @@ or a human catching what the checks had passed.*
 318. **Nothing a running job reads changes until it ends.** No rebase, checkout or mutant in a tree
     a background run or gate still reads, and no edit to a bash script while it runs, since bash
     reads it by offset; stop the run, wait, or work in a copy.
+    *PRS (2026-12-04):* The same for a script other sessions start from its live path, or one a
+    batch is still launching (each run loads the current file): change it in a copy and move it in
+    once its tests pass.
     *Seen: 2 (last 2026-11-11)*
 
 319. **A test that keeps its own copy of a production rule changes in the same row as the rule.**
@@ -1607,10 +1676,16 @@ or a human catching what the checks had passed.*
 321. **A check comparing a candidate with a reference pins the reference by hash and refuses a
     reference that is the candidate.** Otherwise pointing one at the other compares a file with
     itself and passes (see 156).
+    *PRS (2026-12-04):* A scorer that picks its reference by a name pattern or an unquoted path
+    scores against the wrong one and still prints PASS or FAIL: print the reference on every score
+    line and refuse a name that matches no pattern.
 
 322. **A frozen fixture of a file other rows will change records its source hash and fails, naming
     what to redo, when the live file differs.** Otherwise the row that fixes the file leaves the
     gate green and the pins stale, and nobody is told.
+    *PRS (2026-12-04):* The same for a stored copy of outside data: refuse, with the refresh
+    command, when the copy is older than what it checks; never skip quietly or report the copy's
+    gaps as faults.
 
 323. **A self-test that walks the project's real files picks every file and count by name from what
     it reads.** A held file count, a literal line searched in the live file or a position in a list
@@ -1645,7 +1720,7 @@ or a human catching what the checks had passed.*
     put inside a text node changes that text for every reader, and a variant-only field turns an
     equality check red; put additions beside, and measure both of a reviewer's rules before
     designing, since they can conflict.
-    *Seen: 2 (last 2026-11-12)*
+    *Seen: 3 (last 2026-12-02)*
 
 ## Renders, shaders and real hardware (harvest 2026-11-08 → 2026-11-13)
 
@@ -1682,6 +1757,9 @@ or a human catching what the checks had passed.*
 336. **A frame-time verdict on a busy host is taken in a quiet window, with the GPU's own time
     beside each rep.** Count a rep only when the change-off run passes too; under load both fail,
     and swapping the pass line after seeing results makes the verdict noise.
+    *PRS (2026-12-04):* Time an A/B cost claim interleaved (A, B, A, B over several reps, medians),
+    never one block per variant: blocks under other sessions' load showed a fake 40 % gap in both
+    directions.
 
 337. **Identity claims start with two runs of the unchanged code.** Builds carry random ids, set
     order and time stamps, and some output lines change every run; mask what moves, prove identity
@@ -1709,6 +1787,10 @@ or a human catching what the checks had passed.*
     states the limit will judge, include the rest or no-input case, and take a time limit from every
     logged run, not a recent handful; a bound from quiet or extreme cases refuses the first real one
     (see 142).
+    *PRS (2026-12-04):* A bound set on one kind of scene or material fails the others: prove it on a
+    known-good and a known-bad of each kind, make it relative (a ratio against the same input scored
+    on wrong references, when the score swings with the input's signal), or name the kinds it cannot
+    judge.
     *Seen: 3 (last 2026-11-12)*
 
 343. **A probe hunting a rare state samples every step and logs the full state the first time it
@@ -1740,6 +1822,9 @@ or a human catching what the checks had passed.*
 349. **A tolerance or landmark fitted on one input is checked against the feature on every input.**
     A gap bridge sized for one mesh closes a real gap on another, and a landmark taken from a proxy
     boundary sits off the real one; a verifier rebuilds each landmark by a second definition.
+    *PRS (2026-12-04):* Re-run a check's known-bad whenever its input changes structure, even with
+    the check unchanged: a known-bad proven on one layout passed on a denser one whose new parts
+    fell inside the hit radius.
 
 350. **An exact oracle uses the measured code's own reference points.** An oracle anchored slightly
     differently moves its line with the code's and hides a systematic error on every input; check
@@ -1767,6 +1852,9 @@ or a human catching what the checks had passed.*
 
 356. **A "no worse than before" count is compared item by item.** A total can fall while new defects
     appear where old ones were removed; count the new ones beside the total (see 87).
+    *PRS (2026-12-04):* Match each flagged item to its baseline item by identity (by geometry within
+    a measured tolerance): a split item counts twice and a swap leaves the count equal; fail any
+    item the baseline lacks and prove it with a net-zero plant (one added, one removed).
 
 357. **A picture check that caps only the bad direction passes an effect nobody can see.** Pair
     every "softer" or "less" check with a floor measured at the shipped size, and plant the
@@ -1791,6 +1879,9 @@ or a human catching what the checks had passed.*
 362. **A kink test on a sampled curve normalises by the series' median step and flags isolated
     peaks.** Step ratios fire wherever the slope nears zero; measure the worst smooth case and a
     known corner before picking the threshold.
+    *PRS (2026-12-04):* Values rounded to a step q give a bend (second-difference) noise floor of
+    about 2q per sample; write fitted values finer than the source, or the check measures the
+    rounding.
 
 363. **When a rule combines two measurement methods, preview a change on every method.** One method
     may be blind to the change and report it as free.
@@ -1828,7 +1919,7 @@ or a human catching what the checks had passed.*
 370. **A command a hook refuses ran none of its parts.** Files its heredoc would have written and
     folders it would have made do not exist; write needed files in their own call, and use absolute
     paths with a marker check.
-    *Seen: 2 (last 2026-11-12)*
+    *Seen: 3 (last 2026-12-03)*
 
 371. **A tool that installs a git hook writes into the repo's own hooks folder, never through a
     link.** With a global hooks setting, `--git-path hooks` names a folder every repo shares, and
@@ -1994,6 +2085,132 @@ or a human catching what the checks had passed.*
     fallback to the first element returns an arbitrary one that shows up far downstream; pin it with
     an all-banned case.
 
+415. **An independent check too big for one session is split before any code is shared.** Each
+    checker measures its fill once its required inputs are read, then promises a list; parts are
+    named by topic, never by another checker's item numbers, each with its own plan, predictions and
+    verdict, and the check passes only when all pass with nothing left undone. A split after the
+    code arrives cannot stay blind (see 37).
+
+416. **A relay test proves the client read the reply by the client's next request, exit or own
+    line.** Matching bytes and a closed socket do not; close the relay's listener before stopping
+    the server and probe that it refuses, or "refused" becomes "dropped", and record whether a
+    request held when its client died was released, since the relay may still apply it.
+
+417. **When the owner asks again in plain words for a change gated on "no answer = wait", take those
+    words as the go.** A fix waiting for a formal answer stalls for hours while the owner is away;
+    any check list grown beyond what was asked is told to the owner with its cost.
+
+418. **A merge script with no checks configured is not a gate, and neither is a READ PASS.** It
+    pushes after the format check alone; configure the project's gate as one of its checks, or run
+    the full gate on the branch merged with current main before every merge, tools-only and
+    test-only branches included. Two rows gated apart can break main together, and a test fixture
+    can trip a repo-wide scan.
+
+419. **A guard a wrapper provides also lives in the program, at the act it guards.** A bare call
+    skips a wrapper-only guard, and one placed at import time also stops read-only helpers that
+    merely import the library; put it at the send, and read each falsify mutant's applied diff,
+    since two meant to differ can be one edit (see 21).
+
+420. **A browser page is the fast viewer for a "change a setting, see the mesh" loop.** Vertex
+    positions sent to a WebGL page draw a large body in a tenth of a second even in software, where
+    per-triangle rasters in a script take ten seconds or more per view; never flip normals by
+    `gl_FrontFacing`, which turns a mesh's few flipped triangles into specks.
+
+421. **A test that an exported variable never leaks also calls the function in the caller's own
+    shell.** A call inside `$(...)` runs in a subshell that drops every export, so a mutant that
+    exports the variable survives every check.
+
+422. **A local web tool that changes state on POST refuses a POST whose Origin is present and not
+    its own.** A Host allow-list stops DNS rebinding but not a page on another site, whose browser
+    reaches localhost with the right Host header; test it by sending a foreign Origin with a local
+    Host.
+
+423. **Match a known name inside free text by equality at a structural anchor, never by substring or
+    prefix.** A prefix test passes a longer name that starts the same way; one passed review twice,
+    once on real data.
+
+424. **A GPU memory figure from a tool's README is a guess, not a measure.** The node wrapping a
+    model can load it without offload and peak well over the cap, and a card guard's interrupt may
+    not stop it mid-run; predict from a measured run of the same node, hold the GPU lock until the
+    card is back at baseline, and check that the library build supports the card's chip family at
+    all.
+
+425. **A written claim that a check guards a property is falsified exactly as written.** A surviving
+    mutant disproves the claim, not the branch: report it as a gap in the check tool and file it as
+    its own row, or a premise nobody tested becomes a guarantee everyone repeats.
+
+426. **Before rewriting a data file by load-and-dump, assert that dumping the unchanged load gives
+    the file back byte for byte.** Sibling files can use different layouts (indent, final newline),
+    and a recipe recorded for one reflows another, burying a small change in a whole-file diff.
+
+427. **Swapping a package's build variant under the same version string needs a forced reinstall
+    without dependencies, proven by a dry run that lists exactly the intended packages.** The
+    installer calls a same-version package "already satisfied" and silently keeps the old build.
+
+428. **A board-data copy handed to a builder goes in the builder's own session scratch, never the
+    shared kit scratch.** The key guard treats board data there as no one's and refuses the
+    builder's next command on it mid-row; card sources and reports may stay in the shared scratch.
+
+429. **A check whose breaks are only printed cannot stop a merge: pin today's breaks and fail
+    anything new or grown.** When fixing the standing breaks is the owner's call, pin each with its
+    number and a margin, fail any new one or any pinned one past its margin, and drop a pin when its
+    break is fixed; a printed-only check let a planted tenfold fault pass the gate.
+
+## Bars, plants and baselines (harvest 2026-12-04)
+
+430. **A check is run on the approved base before it judges anything.** It must go red on the
+    rejected examples (or on a planted flaw when they share the judged part with the base) and green
+    on the base; a bar the base fails measures the shape or a bug in the measure (plot what it read)
+    and goes to the decider as a ruling, never a tune. A flaw called fixed is counted on the base
+    the same way: the same count there means the model, not the renderer (see 91 and 121).
+
+431. **A pass bar sits between measured groups, proven by plants just either side of it.** Score the
+    planted known-bads and the earlier rejects before round 1, since a bar picked by intuition can
+    pass both; place near-bar plants just outside and a known-good just inside, sample well below
+    the smallest size it must resolve, and re-derive a bar whose source number proves to be an
+    artifact instead of keeping or loosening it (see 342).
+
+432. **A presence check is proven on a plant with the feature removed, not just undrawn.** A line or
+    edge test passes the untouched reference or a removed part when shading or a neighbouring border
+    supplies the same dark pixels; pair it with a "not a copy" test and a "differs from its
+    surrounding ring" test, and prove each on a removed and a recoloured plant per part.
+
+433. **A check on an edited picture counts only faults that are new against the source, inside the
+    edited zone.** An outline-moved measure cannot see what was painted along the outline, and an
+    absolute fault count fails on art that already had the fault; prove it with the source (0), the
+    source plus pixel noise (0) and planted scraps (fail).
+
+434. **A check that reads one side of a mirrored build is blind to the other side.** Builds are
+    rarely exact mirrors; before accepting a green, ask for a table of what each check reads (sides,
+    regions, cameras) and give every one-sided check the other side, with its own red proof first.
+
+## Fitting loops and their targets (harvest 2026-12-04)
+
+435. **A fit loop corrects only the rows that measure the fitted part, and lets the correction fall
+    to zero outside them.** Rows past the part read a neighbour, and an error held flat past the
+    last target keeps growing where nothing checks it, so the loop runs away or pushes into the
+    neighbour.
+
+436. **When a change to a step leaves the output or the error where it was, find the later step that
+    owns the result first.** A smoothing wider than the matched feature spreads a nearby slope into
+    it, a feature narrower than the filter cannot be reached at all, and a relaxation run to its
+    fixed point forgets its start; capping or editing the input then chases a spill from elsewhere
+    and costs the parts that were right.
+
+437. **A refinement loop stops when its error stops falling and caps its output size.** One stuck at
+    a crease kept adding points to several times its input, and the downstream self-crossing check
+    then exhausted the machine's memory; measure that checker's peak memory on a normal input before
+    feeding it anything bigger (see 103).
+
+438. **A search that keeps the least-changed candidate drifts toward the defect it should remove.**
+    Make "defect gone" a hard pass test and minimise change only among the candidates that pass; a
+    least-material curve hugged the dent it was meant to fill.
+
+439. **A number read off a reference picture is a target only where the measured edge is visible.**
+    Check what each sampled row hit (an arm, hair, a shadow) and report a bound or band where the
+    edge is hidden; a hidden edge turns a value into a floor, and a round aimed at it overshoots
+    what the reference allows.
+
 ## Submitted (not yet cleaned)
 - A new check on a produced artifact (a picture, a mesh, a render): measure its noise on a REAL produced output before trusting the bar, not only on the synthetic control; a bar below that noise reads good output as bad, and a distance measured along one axis explodes where the shape runs parallel to that axis (use nearest distance). (2026-12-03, picture-repaint row)
 - A check that only counts topology (no open or non-manifold edges) says nothing about geometry: after any step that stitches two meshes together, run the geometric fold and self-crossing check at once, before building on the result. Why: a stitch strip can be topologically perfect while dozens of its triangles face backwards, and every later stage inherits the hidden fault. Case: a 3D build's stitch stage passed its topology checks; the mesh-fold check, first run two stages later, found ~95 % of its red edges in the stitch strip (2026-12-03).
@@ -2071,7 +2288,7 @@ or a human catching what the checks had passed.*
 - A context-fill number in a report comes from a fresh meter run at the moment of sending, never an estimate (repeat). Why: a verifier wrote about 150K in a verdict message; the meter then read 190,111 and a correction had to follow. Case: 2026-11-27, a window-size READ.
 - Before relaunching a long run, copy its exact command from the last run's record (status file, run log, memory note), never rebuild it from the tool's usage text. Why: a flag that looks optional in the usage can be required for the full run, and the miss shows only after the queue wait and the first steps. Case: a 20-minute picture-pack re-run died at its render step with a bare TypeError because the render-copy folder flag was left off; the note holding the full command was not read first.
 
-Last clean: 2026-11-14
+Last clean: 2026-12-04
 - 2026-11-16 A delta READ also re-scans the WHOLE row's new data files for the standing data invariants (parse with duplicate keys kept, schema), not only the delta: a duplicated key block a row added in round 1 passed two full READs and was found only by a later delta reader. Cheap: one parse per new data file.
 - 2026-11-15 start-team.sh / lib-launch treat every host session whose --name matches the pool as a running lane of THIS project; a second project on the same host with overlapping lane names makes the launcher skip real lanes (the team came up with 3 of 8, no verifier). Match running lanes by cwd (or repo) as well as name. Workaround: --names with a pool the other project does not use.
 - A loop that waits for a gate's test phase (to run something beside it) keys on a line copied from a REAL log of that same gate command, and a "wait until the helper exits" check never uses `pgrep -f <script name>` (it also matches the calling shell's own command line). Why: the wait keyed on a line the gate never printed, so the beside-the-gate runs never happened and the gate finished alone; the pgrep loop then spun to its limit. Case: 2026-11-15, flaky-timing test busy-host proof.
@@ -2361,75 +2578,3 @@ the date.
 - Before predicting what a mutant breaks, work out what the test's own setup does when it runs the mutated code, and start the "before" snapshot from there. Why: if setup already makes the mutant's change, the tested run can end in the same state it started from, so the before/after check sees nothing. Case: a mutant that deleted a lock file on every exit was predicted to fail 9 tests and failed 7, the same 7 when rerun alone; the likely cause, from reading the code, was that setup's own run had already deleted the file.
 - A probe script compares every result with its saved prediction and exits non-zero on a miss, odd cases included; "all cases ran and the control passed" is a separate line. Why: an exit 0 that only means the cases ran reads as if they matched. Case: a script exited 0 while one case printed 3 lines instead of the predicted 2; only reading the rows by hand showed it (2026-12-01).
 - Before you checksum a probe that goes through a real check, run only its control through that same check until it passes; never try the cases under test early. Give those cases their own control too: any other text that depends on the thing you change must still be valid. Why: otherwise the check refuses the page, not the case. Case: one run refused its own control, and the next refused the test cases because the page text still named the old key; only the third run answered the question (2026-12-01).
-- When an independent check is too big for one session, split it before anyone sees the code. Describe each part by topic, never by the first checker's own item numbers; give each checker its own plan, predictions and verdict file, and pass only when both pass and no required item is left undone. Why: a checker who must not read the other's plan can't work from its numbering, and a checker who finds out after the code arrives that the plan doesn't fit leaves the rest undone. Case: one reader's plan took 187K tokens and its first test run ended at 273K, so the second half went to a fresh reader with a list of topics before any code was shared (2026-12-01).
-- An independent checker measures its context after it has read its required inputs, then promises a list of work. If its share doesn't fit, hand it over before the candidate code arrives. Why: a list made earlier gets withdrawn, and a handover before the code costs little because nothing has been seen. Case: one check's readers used 125K to 175K tokens each on reading, test rigs and controls before their first case, so three sessions took over in turn and the work was split seven ways (2026-12-01).
-- In a relay test, matching bytes and a closed connection don't prove the client read the reply; show its next request, its exit or its own line. Close the relay's listener before stopping the server, and probe that it refuses, because a relay still listening turns "connection refused" into a dropped connection. A request held when its client is killed may still be applied, so record whether it was released. Why: each of these can make a client look as if it behaved differently than it did. Case: a relay's checks passed after the client had already timed out, and a killed client's held write was stored later by the relay (2026-12-01).
-- Before building toward both a human's reference pictures (or data) and a rule they stated, check the reference against the rule step by step; if the reference itself breaks the rule, stop and ask which wins, with the per-step numbers and one picture. Why: a builder found, before any build, that the drawings grew mostly downward against the human's own "out at least as much as down" guard; building to either would have thrown away a round.
-- An owner-facing fix gated on "no answer = wait" stalls for hours while the owner is away; when the owner asks again in plain words, take those words as the go and act, and grow a check list only with the owner told the cost (seat 12-01).
-- When a fit loop corrects a shape from measured errors, correct only the rows that measure the thing being fitted, and outside them let the correction fall back to zero; never hold the last error flat past the end. Why: rows past the object read something else (a neighbouring part), and a held-flat correction keeps growing where nothing checks it, so the loop runs away or pushes into a neighbour. Case: a builder fitting a body part to a drawing let rows below the part read the body behind it (the lowest point drifted further each round) and held a width correction flat above the last target row (it grew to 1.8x and pushed skin through a neighbouring part); restricting both fixed it in one run. (builder retro, 2026-12-01)
-- When a shape is smoothed after you set it (a filter wider than the feature you are matching), find where the leftover error actually sits before iterating a cap or target on the shape: a cap can only move what the shape itself puts there, and a feature narrower than the filter cannot be reached at all. Why: rounds of capping chase a spill coming from somewhere else and cost the parts that were right. Case: a model's outline sat 2-5 cm past a drawn shelf that drops 18 cm in 2 cm of height; capping the shape harder only cut the shelf back, because the excess was a nearby slope spread upward by the smoothing. (builder retro, 2026-12-02)
-- When a new reader is "proven" by matching an older reader's table, check whether the two share the code that does the reading; if they do, the match proves only the wiring (frame, rows, units), so add planted checks (move a known edge by a known amount in a copy of the input, write the expected change first) and at least one deliberate mutant. Why: a shared-code match cannot fail on the part that matters. Case: a drawing reader matched its reference table to 0.00 cm on 78 numbers through shared mask code, while one planted 1 cm move exposed a real misread (a soft shadow taken as part of a drawn line, -0.90 vs -1.07). (builder retro, 2026-12-02)
-- A loop that splits a mesh until an error falls under a tolerance must also stop when the error stops falling and must cap its output size; then measure the downstream checker's peak memory on a normal-size input before feeding it anything bigger. Why: a refinement stuck at one crease kept adding points (3.9x the input), and the self-intersection check on it reached 22 GB and starved every other session's gate (2026-12-02).
-- seat-merge.sh with an empty seat_merge check list pushes after the format check alone and says so in one line; a project that relies on it must add its gate as a check: line, or the seat runs the gate on main after every merge (two READ-passed rows each gated alone can merge untested together). (2026-12-02, seat)
-- A guard that a wrapper already provides must also live in the program itself, at the point it does the guarded act (the send), never at import time; and before counting a falsify mutant, read the diff it applied: two mutants meant to differ can be the same edit. Why: a wrapper-only guard is skipped by a bare call, an import-time guard also stops read-only helpers that merely import the library, and a mutant whose anchor repeats an earlier one proves nothing new. Case: a refuse-without-the-GPU-lock guard first sat at import, so two read-only helpers refused too (a READ found it); and a second mutant meant to re-add the import-time guard only repeated the first removal until its printed diff was reread. (builder retro, 2026-12-02)
-- A background job must end with its own exit status: never let a trailing `grep`/`tail` decide it, and create a log folder before the shell redirects into it. Why: the redirect fails before the script runs, and the trailing filter exits 0, so "completed" hides that nothing ran. Case: a picture round launched as `script > logs/r1.log; grep ... logs/r1.log` reported failure only by luck; the fixed relaunch later reported exit 0 while 9 of 13 sets had been refused, visible only in the log. (builder retro, 2026-12-02)
-- A mutation run never asks the gate wrapper for its committed-tree evidence log: the mutant is uncommitted on purpose, so a wrapper that refuses dirty trees refuses it before the check runs, and the refusal exit looks like a red. Run the mutant's check without the evidence flag (the mutation tool keeps its own output), and score it by the printed failure lines, never by the exit code. Why: a refused mutant reads as "killed" by exit code alone. Case: a falsify run returned exit 65 with 0 failure lines; the wrapper had refused the dirty tree and the check never ran (2026-12-02).
-- A mesh check that counts sharp edges and pass-throughs can pass a surface that looks ragged to the eye; before showing a shape, render a close-up from the angles the human will look at and judge it there, and report "by eye" separately from the counts. Why: the counts measure angles between faces, not how a tight crease reads across coarse triangles. Case: a tightened fold passed the edge-angle check at the base level but showed a sawtooth fringe from the side and at 45 degrees; a wider roll fixed the look at a small cost in outline match (builder retro, 2026-12-02).
-- A comment or brief that says a check guards a value 'anywhere between X and Y' is proven only by one mutant per caller path that feeds Y. Why: a guard on one path (the probe) said nothing about a second path (the bots) into the same totals; that mutant survived every gate. Case: a money-check READ, 12-02.
-- A stub test for a send guard must fake the network module too, not only the heavy libraries, and a READ proves zero sockets under its own guard-removed mutant with a socket audit hook plus a control run. Why: with only the libraries faked, removing the guard made the test really connect to the local server port, and it went red only because nothing listened there. Case: 2026-12-02 GPU-sender guard follow-up, fixed in one round.
-- A process search by command-line pattern (PowerShell Win32_Process CommandLine -like, pgrep -f) matches the query's own command line: a "running" server whose pid changes on every call is the search itself; confirm a server by its health endpoint, not by a process list. (2026-12-02)
-- A "lines held" check on a redraw (dark pixel near each reference crease) passes the un-redrawn reference itself, because a shaded render's creases are thin dark valleys; pair it with a "not a copy" check (mean difference from the reference) and prove each on the reference and on a creases-erased plant. (2026-12-02)
-- A copy-into-scratch helper that reuses an existing copy when the byte size matches reuses the WRONG file for generated outputs of fixed size (two builds of one mesh are byte-for-byte the same length): always copy, or compare content, never size
-- A check that compares against fixed expected text repeats an earlier check's fault and makes a falsify prediction miss by one line; compare the thing before and after the step instead, so one fault = one FAIL line
-- A search that keeps the least-changed candidate drifts toward the very defect it is meant to remove; make "defect gone" a hard pass test and minimise change only among candidates that pass. Why: a least-added-material curve search hugged the dent it was meant to fill and failed its own dent check. Case: an outline dent-smoothing tool, 2026-12-02.
-- A bend (second-difference) check on values rounded to a step q has a noise floor of about 2q per sample: write fitted values at finer precision than the source, or the check measures the rounding. Why: rows rounded to 0.1 alone gave 0.2 of second difference against a 0.2 limit. Case: the same tool, 2026-12-02.
-- A kill test of a background run must kill the program itself: `cd X && prog &` backgrounds a SUBSHELL, so `kill -9 $!` leaves the program running and its own cleanup hides the stray-file bug; start `prog &` after a separate `cd` (or `exec`), then confirm the kill (wait status 137). (2026-12-02, a fixture leaving a mutant file in the tree)
-- For an interactive "change a setting, see the mesh" loop, send the vertex positions to a WebGL page in the user's own browser: a 70K-vertex body draws in ~0.1 s even in software GL, while Python per-triangle rasters take 10-25 s per view; and never flip normals by gl_FrontFacing, which turns a mesh's few flipped triangles into specks (2026-12-02, a bust-dial screen lane).
-- Before quoting a number from a memory note as a measure of a NEW comparison (e.g. against a reference), re-measure it with the same rule the reference used: a note's 'deep slit' was not the same quantity, and the claim had to be withdrawn (2026-12-02).
-- A test that an env var (library path etc.) never leaks must also call the function in the caller's own shell: a call inside $(...) runs in a subshell, which drops any export, so the leak mutant survives. Why: a retry that exported its library path passed every check until one direct call was added (2026-12-02).
-- A stub for a 'call fails' case must break only the input the probe broke; a stub that breaks a second read makes the mutant go red at an earlier gate for the wrong reason. Score the failure's detail (exit code, printed line) against the prediction, not only which test went red (2026-12-02).
-- When a change makes a script require a new input or output line (a guard that refuses without it), grep every stand-in test that runs that script and update its fixtures in the same change; a stand-in test that no gate runs stays red unseen. Why: a guard added to two scripts broke two cases of a CPU stand-in suite that no gate ran; it sat red for three weeks until an unrelated row ran it. (builder retro, 2026-12-02)
-- A shared script that other sessions run straight from its live path (a toolbox helper, a lock or GPU wrapper) is changed in a copy and moved in only once its tests pass; never edit it in place while other lanes run. Why: a running shell script is read as it executes, and every new run picks up a half-done edit. Case: a GPU job wrapper edited in place before its tests were green ran in-progress code in another lane's picture jobs for 10 minutes (no harm seen, by luck).
-- A picture check whose bound was set on one kind of scene (bright, hard-edged) can fail other kinds (dark neon, foliage) that are right by eye; prove the bound on a known-bad and a known-good of EACH kind it will judge, or state the kinds it cannot judge (2026-12-02, style-test check).
-- A local web tool that changes state on POST must refuse a POST whose Origin is present and is not its own origin: a Host allow-list stops DNS rebinding but not a page on another site, whose browser reaches localhost with the right Host header (READ found it by sending Origin evil.example with Host localhost; 2026-12-02).
-- Before calling a picture flaw fixed, picture the unchanged base the same way and count the flaw on both: the same count on the base means the model, not the renderer; rule out depth by moving the near plane (same count = not depth) and normals by face/vertex-normal agreement (2026-12-02).
-- A READ PASS is not a gate: the seat merged a tools-only branch with no full gate run (merge script had no checks configured) and its test fixture tripped a repo-wide scan inside the gate, turning main red for every branch. Run the full gate on the branch merged with current main before every merge, tools and tests included; "no user effect" never means "no gate". (2026-12-02)
-- A check written to catch a flaw must go red on the rejected examples AND green on the accepted base: run it on the base before agreeing it; a bar the accepted base also fails measures the shape, not the flaw (set it relative to the base), and when the rejected examples share the accepted part exactly, prove the check with a planted flaw instead (2026-12-02, mesh seam check).
-- A match score whose absolute value swings with how much signal the input carries (dark or sparse inputs score low everywhere) is judged as a ratio against the same input scored on known-wrong references, not against one absolute bar; and a scoring loop prints which reference each line used, since an unquoted path with a space silently picked the wrong one and faked a fail. (builder retro, 2026-12-02)
-- Time an A/B cost claim with the two variants interleaved (A, B, A, B … several reps, medians), never one block per variant, when the machine is shared. Why: on a CPU rasterizer under other sessions' load one block per variant swung 50-180 ms and showed a fake 40 % gap both ways; interleaved medians showed the two equal. Case: 2026-12-02, a see-through shader's lines vs flat fill, cost asked before building.
-- Before removing files a row calls dead, check what the LIVE service actually serves (hash the served copies against the repo files) and what the rollback steps still run; a memory or board line saying "only the tests read it" can be stale. Why: a cleanup row premised on a stale note would have deleted helper files that every older live page still loaded; hashing the served folder showed them byte-identical and in use.
-- A check written for a mirrored or symmetric build that reads only one side (one camera, one corner, "x > 0") is blind to the other side, and the build is rarely an exact mirror: before accepting a GREEN on such a row, ask the builder for a table of what each check reads (sides, regions, cameras) and give every one-sided check the other side with its own red proof first. Why: a both-sides pass found ~20 folds at the unread corner and a scope gap that let 37 new crossings pass (2026-12-02).
-- A "no more flaws than the baseline" check must match each flagged item to its baseline item by identity (here: by geometry, within a measured tolerance), never compare two counts: an edit that splits one baseline item in two counts it twice (false RED), and one new flaw plus one baseline flaw that happens to disappear leaves the count equal (false GREEN). Fail on any flagged item the baseline lacks, and prove that rule red with a net-zero plant (one flaw added, one removed). Why: a count bar read 53 vs 51 when all 53 were the baseline's own 51 edges, two split by a cut; a planted net-zero case passed the count. Case: a mesh proof check, 2026-12-02.
-- In a repo several sessions share, origin/<main> can move under you between your merge and your diff (one ref store: any session's fetch updates it), so pin the main sha you merged and diff the branch three-dot (`origin/main...<branch>`) or against that pinned sha; a two-dot diff against a re-fetched origin/main lists the newer main commits as if the branch changed them. Why: a verifier saw an extra board file in a docs-only branch fence and nearly called a deviation; the three-dot diff showed the branch touched exactly its 7 files.
-- Before tuning a build toward a numeric shape bar, run the same bar on the untouched baseline with a plot of what the check actually measured: if the baseline fails it, either the measurement is wrong (here an outline ordered by angle round its centre zigzagged on a non-star-shaped cut and invented concave steps) or the bar asks for a change to the approved baseline; both go to the decider as a ruling (typically "no worse than the baseline at the same spot"), never tuned around. Why: a "stays round" bar of 1 mm sag was failed by the approved base itself (0.07 mm) and half its fails were the ordering bug. Case: a mesh proof check, 2026-12-03.
-- When a fix to a smoothing or clean-up pass changes nothing (output identical), look for an iterative step after it that forgets its start (a relaxation run to its fixed point): that step, not the input you changed, owns the result; and never edit a script while a batch of its runs is still starting new processes (each item imports the current file, so the batch mixes builds). (seat builder, 2026-12-03)
-- A resume pointer for a recycled builder must name a LOCATION ("the last hand-over section of the status file on the branch tip"), never a STEP: a step written into the brief goes stale at the next hand-over, and two fresh sessions in a row started on an already-fixed step from it.
-- A check that reads a stored copy of outside data must refuse, with the command to refresh it, when the copy is older than what it checks; never skip quietly or report the copy's gaps as faults.
-- Matching a known name inside free text (a title in an answer line) needs equality at a structural anchor, never a substring or prefix test: a prefix match passed twice in review, once on real data.
-- A bar set from one measurement inherits that measurement's luck: when the number behind a bar turns out to be an artifact (a grid point, a fold point), re-derive the bar from the clean case before judging against it, instead of keeping or loosening it.
-- A memory prediction for a GPU job taken from a tool's README ("13-14 GB") is not a measurement: the node that wrapped the model loaded it without offload and peaked 1.7x higher, over the cap, and the card guard's interrupt did not stop it mid-run, so the session had to hold the GPU lock by hand while the server was killed. Before a first run of an unmeasured node: predict from a measured run of the same node if one exists, keep the lock held until the card is back at baseline, and check that the tool's library build supports the card at all (a library built before the card's chip family loads fine, then dies at the first kernel).
-- A fix gated by a condition must read that condition from the check's own output (its own routine on the build before, totals cross-checked against its report), never from a hand-made proxy measure. Why: a proxy gap computed near a corner where two cut lines meet was meaningless there and switched the fix on at both corners, so it broke the clean one. Case: a two-corner mesh fix failed three times (proxy condition true at both corners); the same fix gated by the checker's own crossing list touched only the bad corner and fixed it.
-- A row that edits a shared data file is gated by every check that reads the file, not only by its own lane's gate: grep the file's readers and run their gates too. Why: a test in another lane may pin the file's exact contents. Case: a decisions row changed one status in a rule ledger, passed the main test suite and its review, and turned the web-page test suite red on the main branch, because a page fixture pinned that status and the main suite never runs page fixtures.
-- When a READ contract says a check guards a property ("change one byte and the checks go red"), falsify that exact claim; a surviving mutant disproves the contract's premise, not the branch, so report it as a gap in the check tool and file it as its own row. Why: a premise nobody tests becomes a guarantee everyone repeats. Case: a recorded-quote field was assumed byte-checked by the gate; one changed word passed every check, so byte-exactness rested on review alone.
-- Before rewriting a data file in place by load-and-dump, assert that dumping the unchanged load reproduces the file byte for byte, in that file's own layout (indent, final newline). Why: sibling files in one folder can use different layouts, and a recipe recorded for one silently reflows another, burying a 3-line change in a whole-file diff. Case: a recorded "indent 2 + final newline" recipe failed the assert on a file using indent 1 with no final newline; the assert stopped the rewrite before any write (builder, 2026-12-02).
-- Swapping a package's build variant (e.g. a GPU toolkit build) when its version string carries no variant tag needs a forced reinstall with no dependencies, proven first by a dry-run that lists exactly the intended packages. Why: the installer calls a same-version package "already satisfied" and keeps the old build, so the swap silently skips it. Case: one of three GPU libraries was reported satisfied on the first dry-run; the forced dry-run listed all three, and the install then matched (builder, 2026-12-02).
-- A picture check whose threshold is the reference's own p99.9 over the whole region is blind to planted defects smaller than the reference's sharpest feature (a real crease set it; a 1 mm planted step passed). Take the threshold from the band the rule targets, leave the reference's own features out, and keep a planted red per size of defect. (2026-12-03)
-- A planted known-bad must remove the FEATURE, not just its drawing: a plain 3D render still shows a crease line by its own shadow, so it passes a "line visible" check; and a contrast bound set on one material (white) cannot judge another (dark): make it relative and re-prove on both (2026-12-03, art row, picture checks).
-- A seat that hands a builder a board-data copy (a hub export) must name a folder inside the builder's own session scratchpad, never the shared kit scratch: the key guard treats board data there as no one's and refuses the builder's next command on it mid-row; card sources and reports may stay in kit scratch. (12-03, census card drafting)
-- A numeric bar (a smallest radius, a width) needs planted known-bad cases just outside it and a known-good just inside it, not only far-off ones, and a resampling step well below the smallest size it must resolve. Why: a knife-sharp planted crease read 2.82 mm against a 3 mm bar with a 1 mm resampling step (it passed by luck of 0.18 mm); at 0.25 mm it read 2.09 and two near-bar plants (2 mm red, 4 mm green) then proved the bar has a margin. Case: 2026-12-03, a soft-crease check on a body mesh.
-- Re-run a check's known-bad whenever the input it reads changes structure, even when the check's code and bound do not change: a box-only known-bad that failed on the old layout passed on a denser one, because new parts (signs near corners, props filed under the measured group) fell inside the check's hit radius of plain box edges. Why: a pass from a check whose known-bad was proven on a different input proves nothing about the new one.
-- A "part is present" check that looks for edges along the part's mask border passes a REMOVED part whenever that border lies on other edges (a lid rim, a box corner), and a colour test skipped for dark parts hides it further; add a test that the part differs from a thin ring around it (mean colour distance), prove it on a removed AND a recoloured plant per part, and skip it only for the part it measurably cannot see. (art lane, 12-03)
-- A geometry check that reads 0.00 on its control proves only the wiring: plant each wrong kind and predict its number first. Here the plants caught two faults a perfect control hid: rounding pixel-centre values (always x.5) with round-half-to-even left every other bin empty, so a 1D overlap compare read 1 px on 2.5 cm errors (use floor); and a min(row-run, column-run) distance read double the shift on parts thinner than the shift (use a growth/Hausdorff distance). (ODN-768, 2026-12-03)
-- A scoring script that picks its reference by a name pattern (e.g. "_zoom_" in the file name) silently scores a renamed output against the wrong reference and still prints PASS/FAIL: refuse a name that matches no pattern, or name outputs from the pattern list. Also: a size read by eye on a 3x enlargement was 25 % off the same read on a gridded ruler crop; read edges only on a ruler crop. (art style test, 2026-12-03)
-- A number read off a reference picture is a target only where the edge it measures is visible: before aiming at it, check what each sampled row actually hit (an arm, hair, a shadow) and report a bound or band instead when the edge is hidden. Why: a hidden edge silently turns a value into a floor, and a round aimed at it makes the result thinner than the reference allows. Case: a drawn depth of 44.5 came from 39 of 47 rows stopping at an arm in front of the back and 8 rows on hair; the drawing allowed 44-58, and the stand-in at 47.5 was already inside.
-- Measure each plant before fixing a new check's bound, and treat "the wrong case scores X" as a prediction to test. Why: a premise from intuition can let a plant pass, and an unmeasured bound can fail every good case. Case: a shape check assumed the rejected shape scored 0 (it scored inside the pass range), and an area-fill bound failed every good picture; both showed only on the first proof run.
-- A guide or target built FROM the checked numbers makes those numbers agree by construction: gate the whole shape (outline vs the reference, per zone) before reporting point numbers as agreement; five point checks read ~1 cm while the outline missed by 12 cm. (2026-12-03, picture-job builder)
-- A stop test that asks two inputs to agree more tightly than the data ever does never fires, and the loop runs to its cap: measure the inputs' real worst difference on the region that should count as equal, then set the test above it. Why: a run that "ends" only on the cap looks like a logic bug (wrong tangent, bad step) and gets debugged in the wrong place. Case: a surface tracer ended a path when two meshes agreed within 0.1 mm; on the unchanged region they differed by up to 0.196 mm, so 5 of 16 paths circled the body or stalled at an open mesh edge (220 s); with the bound at 0.3 mm all 256 paths ended in 50 s.
-- A check whose breaks are only printed (a report, exit 0) cannot stop a merge: when breaks already exist and fixing them is the owner's call, pin today's breaks with their numbers and fail any new one or any pinned one that grows past a margin (a ratchet), with a "drop it" note when one is fixed. Why: a planted 10x fault in one income source printed ten warnings and the gate passed. Case: a balance check with seven standing breaks; the ratchet turned the same fault into ten failures, and one pin lowered 15% into exactly one.
-- A guard that refuses a compound shell command runs none of its parts, setup edits included: after a refusal, re-run each setup step on its own and confirm it applied before trusting outputs that depend on it (a refused `sed` silently left every run writing to the same file).
-- A verifier's own mutants beyond the brief's list find what the builder's plants cannot: a planted single-piece case passed while swapping a label that binds several following pieces survived; write one mutant per binding or boundary rule, not only per byte.
-- A check that measures how far an edited picture's outline moved cannot see what was painted along that outline (stray coloured scraps, edges left without ink), and an absolute fault check fails on the source art when the source already has the same faults: count only faults that are new against the source picture inside the edited zone, prove it with the source (0), the source plus pixel noise (0) and planted scraps (fail). Why: an 'outline moved 0.00' pass went to review with visible scraps a human found at once. Case: a repaint over hand-drawn art where the art's own background holes, framed by hair, became visible once the hair was painted away.
-- A pass bound the coordinator picks before measuring (e.g. a share >= 0.60) must be run on the planted known-bad AND on earlier rejected outputs before round 1: here it passed both the plant (0.622) and two old rejects, while the good builds sat at 0.83; the bound was set between the measured groups instead (2026-12-03, art row, picture checks).
-- A picture fault count that passes is not a clean picture: before reporting a picture pass done, look at the deliverable at the size the reviewer sees it (1:1), because many small hand-patched remnants each stay under the count yet read as residue (2026-12-03).
-- A gate run in the background as `gate; echo "rc $?"` reports the echo's exit 0: read the gate's own pass line in its log before pushing or reporting green (2026-12-03, a builder pushed a red smoke)
-- A drift from a picture or state the human already approved that the builder can restore itself is a fix to make before the card, never an option on it (2026-12-03, seat caught "keep the wall colours" offered as a pick)
