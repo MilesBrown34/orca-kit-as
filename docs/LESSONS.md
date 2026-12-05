@@ -3380,6 +3380,7 @@ or a human catching what the checks had passed.*
 
 ## Submitted (not yet cleaned)
 - A check that compares an output against a reference must pass the reference through every later stage the output went through (filters, overlays, resampling); otherwise the check measures those stages, not the change (2026-12-05, a picture fit check read a shared haze overlay as "lighting" and "wear" until the reference got the same haze).
+- A script on WSL that opens a Windows window with `cmd.exe /c start ...` can hang forever (the call never returns to WSL, so everything after it waits); open it with PowerShell `Start-Process` instead, and ask how a shared server was launched before restarting it (2026-12-05, a GPU lock hold sat idle until the stuck wrapper was killed by hand).
 
 Last clean: 2026-12-04
 
