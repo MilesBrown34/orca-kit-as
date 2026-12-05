@@ -3381,6 +3381,9 @@ or a human catching what the checks had passed.*
 ## Submitted (not yet cleaned)
 - A check that compares an output against a reference must pass the reference through every later stage the output went through (filters, overlays, resampling); otherwise the check measures those stages, not the change (2026-12-05, a picture fit check read a shared haze overlay as "lighting" and "wear" until the reference got the same haze).
 - A script on WSL that opens a Windows window with `cmd.exe /c start ...` can hang forever (the call never returns to WSL, so everything after it waits); open it with PowerShell `Start-Process` instead, and ask how a shared server was launched before restarting it (2026-12-05, a GPU lock hold sat idle until the stuck wrapper was killed by hand).
+- A check result that sits exactly on its bound is not a pass until a rebuild of the same commit gives the same verdict: a re-render moved a 3-column result (bound <= 3) to 4 and flipped it to FAIL; re-run borderline passes before reporting them
+- Prove a known-bad plant on every kind of input the check sees, not on one example: a plant that took its 'same colour' from the layer under an overlay band planted a colour the band still contrasted with, so it passed on every banded input while failing on the one unbanded example it was proven on
+
 
 Last clean: 2026-12-04
 
