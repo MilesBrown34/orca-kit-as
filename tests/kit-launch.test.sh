@@ -63,6 +63,20 @@ out="$(pick 's\n' plain)"; has "labels: a named start by folder still works" "RU
 out="$(pick 'b\n' 'Architect Desk')"; has "labels: the project's own screen says the label" "Architect Desk does not have the kit set up yet" "$out"
 out="$(pick '' --list)"; has "labels: --list keeps folder names" "-    plain" "$out"
 sed -i '/^labels=/d' "$S/launcher.conf"
+# chores_cmd: [w] shows only when the command prints a line; [w] runs it with --run; exit 2 keeps the menu
+mkdir -p "$H/bin"; printf '#!/bin/sh\n[ "$1" = --short ] && exit 0\necho ran\n' > "$H/bin/chores.sh"; chmod +x "$H/bin/chores.sh"
+printf 'chores_cmd=~/bin/chores.sh\n' >> "$S/launcher.conf"
+out="$(pick 'q\n')"; hasnt "chores: no [w] when nothing is due" "[w]" "$out"
+out="$(pick 'w\nq\n')"; has "chores: w is not a choice when nothing is due" "Pick a number, n, or q." "$out"
+printf '#!/bin/sh\nif [ "$1" = --short ]; then echo "clean up: 3 items"; exit 0; fi\necho "Nothing left."; exit 2\n' > "$H/bin/chores.sh"
+out="$(pick 'q\n')"; has "chores: [w] with its line" "[w] clean up: 3 items" "$out"
+out="$(pick 'w\n')"; has "chores: w runs chores_cmd --run, ~ expanded" "CHORES $H/bin/chores.sh --run" "$out"
+out="$(printf 'w\nq\n' | env HOME="$H" KIT_LAUNCH_DRY=1 KIT_LAUNCH_RUN_CHORES=1 bash "$L" 2>&1)"; rc=$?
+has "chores: its message shows" "Nothing left." "$out"; rc_is "chores: exit 2 keeps the menu, then quit" 0 $rc
+[ "$(printf '%s' "$out" | grep -c 'pick a project')" -ge 2 ]; rc_is "chores: the menu shows again" 0 $?
+printf '#!/bin/sh\nsleep 5; echo late\n' > "$H/bin/chores.sh"
+out="$(pick 'q\n')"; hasnt "chores: a slow command adds no [w]" "[w]" "$out"
+sed -i '/^chores_cmd=/d' "$S/launcher.conf"
 # header_cmd replaces the kit line; a silent or failing one falls back to the version.
 mkdir -p "$H/bin"; printf '#!/bin/sh\necho "My kit 1.0 + 2 notes"\necho second line\n' > "$H/bin/head.sh"; chmod +x "$H/bin/head.sh"
 printf 'header_cmd=~/bin/head.sh\n' >> "$S/launcher.conf"
@@ -116,6 +130,10 @@ printf 'update_cmd=~/bin/upd\n' >> "$S/launcher.conf"
 out="$(pick 'u\n2\n')"; has "accounts: [u] asks too" "UPDATE env CLAUDE_CONFIG_DIR=$H/acct2 KIT_ACCOUNT_PICKED=1 $H/bin/upd" "$out"
 out="$(pick 'u\nb\nq\n')"; hasnt "accounts: [b] on [u] runs nothing" "UPDATE" "$out"
 sed -i '/^update_cmd=~\/bin\/upd$/d' "$S/launcher.conf"
+printf '#!/bin/sh\nif [ "$1" = --short ]; then echo "clean up: 1 item"; exit 0; fi\nexit 0\n' > "$H/bin/chores2.sh"; chmod +x "$H/bin/chores2.sh"; printf 'chores_cmd=~/bin/chores2.sh\n' >> "$S/launcher.conf"
+out="$(pick 'w\n2\n')"; has "accounts: [w] asks too" "CHORES env CLAUDE_CONFIG_DIR=$H/acct2 KIT_ACCOUNT_PICKED=1 $H/bin/chores2.sh --run" "$out"
+out="$(pick 'w\nb\nq\n')"; hasnt "accounts: [b] on [w] runs nothing" "CHORES" "$out"
+sed -i '/^chores_cmd=~\/bin\/chores2.sh$/d' "$S/launcher.conf"
 printf '#!/bin/sh\nexit 0\n' > "$H/bin/accts"
 out="$(pick 'c\n' plain)"; has "accounts: an empty list asks nothing" "RUN in $P/plain: claude" "$out"; hasnt "accounts: no question" "Which account" "$out"
 sed -i '/^accounts_cmd=/d' "$S/launcher.conf"
