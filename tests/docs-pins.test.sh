@@ -166,5 +166,17 @@ pin "falsify: a refusal case is refused for its own reason" skills/falsify/SKILL
 pin "falsify: print the plant at the moment of the read" skills/falsify/SKILL.md "Print the planted or measured value at the moment the check reads it"
 pin "falsify: one rule, the mutant runs in the tree it mutated" skills/falsify/SKILL.md "Run in the tree you mutated (steps 3-6 edit the working tree and restore it byte-clean)"
 pin "falsify: name the second paths before predicting red" skills/falsify/SKILL.md "Before predicting red, name every second path doing the same work"
+# Lesson homes (2026-11-14): repeated lessons live in the text sessions read at that step.
+pin "pushed branch: never rebased (orient-brief step 4)" skills/orient-brief/SKILL.md "a row whose branch is already on origin, a fix round or a resumed row, is never rebased:"
+pin "reconcile: recount expected-count lines" skills/reconcile/SKILL.md "**⚠ After every merge or pick, recount each expected-count line**"
+pin "orchestrate: shared data file runs every reader's checks" $O "runs the checks of every program that reads it** (grep the readers)"
+pin "orchestrate: a fix waits for a running job (second checkout)" $O "goes into a second checkout at the run's commit, fast-forwarded after the run ends"
+pin "orchestrate: a ruling is saved word for word" $O "**An approved plan or ruling is saved word for word** in the row's evidence dir"
+pin "verify-feature: draw what the measure read" skills/verify-feature/SKILL.md "draw what the measuring code read (edges, landmarks) on the source picture with the reader's own code"
+# no skill or template sends a session to its env block for the window
+for f in skills/orient/SKILL.md skills/orient-brief/SKILL.md skills/orchestrate/SKILL.md templates/CLAUDE-section.md templates/AGENT_BOARD.md templates/briefs/_TEMPLATE.md; do
+  grep -nE 'window[^.]{0,40}(from|in) (YOUR|your|your own|own) env block|--window <1m[^>]*env block|env block[^.]{0,30}--window|what your env block says|window \(own env block\)' "$ROOT/$f" >/dev/null \
+    && { fail=$((fail+1)); echo "FAIL $f still takes the window from the env block"; } || pass=$((pass+1))
+done
 echo "docs-pins: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

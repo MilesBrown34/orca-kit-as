@@ -7,7 +7,7 @@ allowed-tools: Bash(bash *orient-brief/brief.sh*)
 
 # Orient (lean): row $0
 
-Everything below the line was produced by `brief.sh` before you saw this text (fetch, the brief from origin else this checkout, the board banner). Nothing to fetch or `cat`.
+Everything below the line was produced by `brief.sh` before you saw this text (fetch, the brief from origin else this checkout, the board banner, and the row's STATUS.md when a recycled builder left one: resume from the step it names, don't restart). Nothing to fetch or `cat`.
 
 !`bash "${CLAUDE_SKILL_DIR}/brief.sh" '$0'`
 
@@ -15,8 +15,8 @@ Everything below the line was produced by `brief.sh` before you saw this text (f
 
 1. A `NO BRIEF` line = tell the seat and run the full `/orcastration-kit:orient`. A `NO BANNER` line = no seat: ask the human.
 2. Load the cross-session tools first (they are deferred): `ToolSearch` with `select:ListAgents,SendMessage`.
-3. In ONE turn, in parallel: `ListAgents` (its first line = your name + ref) and `python3 scripts/ctx-fill.py ${CLAUDE_SESSION_ID} --window <1m|200k from YOUR env block>` as its own command. Paste the `current` line verbatim.
-4. The multi-session rules still bind (CLAUDE.md loads with the session): your own worktree, `git fetch origin || { sleep 2; git fetch origin; } && git rebase origin/main` before claiming, row ids under your own prefix. Restate them in one line in READY.
+3. In ONE turn, in parallel: `ListAgents` (its first line = your name + ref) and `python3 scripts/ctx-fill.py ${CLAUDE_SESSION_ID}` as its own command (it reads your window from your launch line; add `--window` only if it prints UNKNOWN). Paste the `current` line verbatim.
+4. The multi-session rules still bind (CLAUDE.md loads with the session): your own worktree, `git fetch origin || { sleep 2; git fetch origin; } && git rebase origin/main` before claiming (**a row whose branch is already on origin, a fix round or a resumed row, is never rebased:** add commits on top, or `git merge origin/main`; a rebase there can only land by force-push), row ids under your own prefix. Restate them in one line in READY.
 5. Send READY (`SendMessage` to the seat the banner names) as your LAST act, then follow the brief. Skip the status doc, the log, `git log`, the test check and the five-bullet summary.
 
 ```
