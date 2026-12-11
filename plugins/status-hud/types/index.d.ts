@@ -1,4 +1,5 @@
-export type Busy = 'busy' | 'idle' | 'shell'
+/** `bg` (backgroundState): the turn ended but background work it started (a shell, a subagent, a workflow) is still running and will wake it. */
+export type Busy = 'busy' | 'idle' | 'shell' | 'bg'
 
 /** One session's self-report, written to <statusDir>/sessions/<id>.json. */
 export type Heartbeat = {
@@ -10,6 +11,8 @@ export type Heartbeat = {
   tokens: number
   window: number
   state: Busy
+  /** Tracked programs (trackApps) running under this session, one label per instance. */
+  apps?: string[]
   activity: string
   at: number
 }
@@ -22,6 +25,12 @@ export type Host = {
   ramUsedGb: number
   ramTotalGb: number
   disks: { mount: string; usedGb: number; totalGb: number }[]
+  /** Tracked programs running anywhere on the machine (Linux and, on WSL, Windows), by label. */
+  apps?: Record<string, number>
+  /** Windows' tracked-program counts and when they were read (the Windows call is slow, so it is spaced out). */
+  winApps?: { n: Record<string, number>; at: number } | null
+  /** ComfyUI's queue (comfyUrl); null when it does not answer. */
+  queue?: { running: number; pending: number } | null
   gpu: { util: number; vramUsedGb: number; vramTotalGb: number; tempC: number } | null
   commit: { usedPct: number; limitGb: number; usedGb: number; at: number } | null
   hist: { load: number[]; ram: number[]; gpu: number[] }
@@ -32,6 +41,8 @@ export type Snapshot = {
   selfId: string
   sessions: Heartbeat[]
   host: Host | null
+  /** The live version of this session's project, from its board ('' = none recorded). */
+  live?: string
   /** null = no quiet mode configured. */
   quietMode: boolean | null
   /** False = the toggle's script is missing where this session runs, so the chip is hidden (undefined counts as available). */

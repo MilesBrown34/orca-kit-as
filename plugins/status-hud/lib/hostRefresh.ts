@@ -1,4 +1,5 @@
 import type { Host } from '../types'
+import { countApps, countWindows, parsePs, parseQueue } from './apps'
 import type { Config } from './config'
 import { type Io, sh } from './io'
 import { parseCommit, parseDf, parseGpu, parseHost, parseLoadavg, parseMeminfo, pushHist, sampleScript, sections } from './host'
@@ -8,7 +9,7 @@ export const HOST_MAX_AGE_MS = 5000
 /** Longest a live writer can hold the lock: the sampler's timeout plus the commit command's. */
 export const SAMPLER_TIMEOUT_MS = 10_000
 export const COMMIT_TIMEOUT_MS = 15_000
-export const HOLD_MAX_MS = SAMPLER_TIMEOUT_MS + COMMIT_TIMEOUT_MS
+export const HOLD_MAX_MS = SAMPLER_TIMEOUT_MS + 2 * COMMIT_TIMEOUT_MS // the second: the Windows-programs list (lib/activity.ts)
 /** A lock older than this belongs to a dead writer: well past the longest live hold, so a slow writer is never robbed. */
 export const LOCK_STALE_MS = HOLD_MAX_MS * 2 + 10_000
 
@@ -39,13 +40,25 @@ export async function refreshHost(io: Io, c: Config): Promise<{ ran: boolean; ho
   const token = `${now}-${Math.random().toString(36).slice(2, 10)}`
   await io.writeAtomic(`${lock}/owner`, `${token} ${now}`)
   try {
-    const out = await io.run(sh(sampleScript(c.mounts)), SAMPLER_TIMEOUT_MS)
+    const a = c.activity
+    const out = await io.run(sh(sampleScript(c.mounts, a.comfyUrl, a.apps.length > 0)), SAMPLER_TIMEOUT_MS)
     const s = sections(out.stdout)
     const load = parseLoadavg(s.load ?? [])
     const mem = parseMeminfo(s.mem ?? [])
     if (load === null || mem === null) return { ran: false, host: cur }
     const threads = Number((s.nproc ?? [])[0]) || cur?.threads || 1
     const gpu = parseGpu(s.gpu ?? [])
+    // Windows' list is a slow call like the commit reading, so it is spaced out the same way.
+    let winApps = cur?.winApps ?? null
+    if (a.apps.length > 0 && a.winAppsCmd !== '' && (winApps === null || now - winApps.at >= c.commitMs)) {
+      const r = await io.run(sh(a.winAppsCmd), COMMIT_TIMEOUT_MS)
+      winApps = { n: r.exitCode === 0 ? countWindows(r.stdout, a.apps) : {}, at: now }
+    }
+    // A program started from Linux on Windows shows on both sides: the larger count is the number running.
+    const apps: Record<string, number> = {}
+    for (const l of countApps(parsePs((s.ps ?? []).join('\n')), a.apps)) apps[l] = (apps[l] ?? 0) + 1
+    for (const [l, n] of Object.entries(winApps?.n ?? {})) apps[l] = Math.max(n, apps[l] ?? 0)
+    const queue = a.comfyUrl !== '' ? parseQueue((s.queue ?? []).join('\n')) : null
     let commit = cur?.commit ?? null
     if (c.commitCmd !== '' && (commit === null || now - commit.at >= c.commitMs)) {
       const r = await io.run(sh(c.commitCmd), COMMIT_TIMEOUT_MS)
@@ -60,6 +73,9 @@ export async function refreshHost(io: Io, c: Config): Promise<{ ran: boolean; ho
       ramTotalGb: mem.totalGb,
       disks: parseDf(s.df ?? []),
       gpu,
+      apps,
+      winApps,
+      queue,
       commit,
       hist: {
         load: pushHist(cur?.hist.load ?? [], load[0]),
