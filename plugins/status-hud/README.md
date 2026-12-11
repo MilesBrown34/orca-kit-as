@@ -96,6 +96,8 @@ The quiet-mode values above are the defaults: the flag file the kit's `scripts/q
 | Option | Default | Meaning |
 |---|---|---|
 | `variant` | `band` | `band`, `pane` or `off`. `/hud` changes it at run time. |
+| `hideItems` | (none) | Comma-separated item ids to switch off; see Items below. |
+| `paneIcon` | `helmet` | The pane's sprite: `helmet` or `koi`. |
 | `contextAmberMark` | 300000 | Tokens at which a session turns amber. |
 | `contextReportMark` | 350000 | Tokens at which it turns red and flashes. Raise or lower it to taste. |
 | `flashSeconds` | 6 | Flash length after crossing the report mark. 0 turns the flash off. |
@@ -117,6 +119,18 @@ The quiet-mode values above are the defaults: the flag file the kit's `scripts/q
 The Quiet Mode chip is hidden unless a flag file or status command is configured and the script above exists here. It is a button: click it while the band has focus (click the band, or ctrl+x then tab), or use `/hud quiet`. `/hud help` explains it. If you use your own on/off commands, set `quietModeRequiresFile` to an empty value to keep the chip.
 
 **What the WORK/QUIET chip does and when you'll see it:** The chip is a switch for the kit's quiet mode. QUIET holds every NEW test/gate run started through `scripts/gate-throttle.sh` while you use the machine yourself; runs already going finish, and WORK lets new ones start normally. It only helps if your team runs its gate through that throttle, so the chip appears only when `scripts/quiet-mode.sh` exists in the session's directory (or quiet mode is already on). No throttle, no chip. If a press fails, the chip turns red and says `failed` for a minute, and the toast says why. `/hud help` repeats this, and `quietModeRequiresFile` changes the file it looks for (empty always shows the chip).
+
+## Items
+
+Every drawn item has an id for `hideItems`; unknown ids are ignored. `dot` is the account dot at the start of each session row (the row starts two columns earlier without it).
+
+| Area | Ids |
+|---|---|
+| Host | `host-title`, `cpu`, `history`, `ram`, `win`, `gpu`, `vram`, `disk`, `disk2` |
+| Sessions | `sessions-title`, `dot`, `context-key`, `state-key`, `projects-key`, `model`, `bar`, `tokens`, `state`, `activity` |
+| Chips | `work-mode`, `count`, `live`, `apps`, `warnings` |
+
+`disk2` is any disk after the first; `warnings` is every alert chip. `live`, `apps` and `projects-key` switch off the live-version chip, the program chips (with the ComfyUI queue) and the groups layout's PROJECTS column where those are drawn.
 
 ## Develop
 
