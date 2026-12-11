@@ -25,6 +25,13 @@
 #   account_dir=/home/x/.claude-acctN   CLAUDE_CONFIG_DIR for this launch; empty = the default account (unset)
 #   prompt_b64=<base64>   the prompt, base64 on ONE line, so spaces, quotes, `;`, `$`, backticks and
 #                         newlines survive with no shell parsing of the file at all
+#   resume=<session id>   optional: reopen THAT conversation (`claude --resume <id>`) instead of a fresh one,
+#                         with the prompt as its next message; for one launch only. Letters, digits and -.
+#                         (e.g. an account switch: same conversation, other account; docs/MULTI-ACCOUNT.md)
+#
+# PRE-LAUNCH HOOK  ${KIT_HOOKS_DIR:-$HOME/.orcastration-kit/hooks}/pre-launch, when executable, runs before
+# EVERY claude start in this loop with the launch's CLAUDE_CONFIG_DIR already set (e.g. to sync an account's
+# settings). Its output goes to the tab; a failing hook is reported and the launch goes on.
 # The file is read with a plain line loop and never sourced or eval'd. Unknown keys, a malformed
 # model/effort/mode or a missing model are REFUSED (the wrapper exits non-zero) rather than launched.
 # The writer moves a finished temp file into place (tmp + mv), so this loop never sees a half file.
@@ -80,15 +87,17 @@ main() {
   if [ -n "${TMUX_PANE:-}" ]; then
     "${SIBLING_TMUX:-tmux}" rename-window -t "$TMUX_PANE" "$name" >/dev/null 2>&1 || true
   fi
-  local fast=0 rc start end elapsed claimed
+  local fast=0 rc start end elapsed claimed resume="" hook="${KIT_HOOKS_DIR:-$HOME/.orcastration-kit/hooks}/pre-launch"
   while :; do
+    if [ -x "$hook" ]; then "$hook" || echo "sibling-shell: pre-launch hook failed (exit $?); launching anyway" >&2; fi
     # EPOCHREALTIME (bash 5) when present, else whole seconds from `date`: $SECONDS only ticks in whole
     # seconds, so an instant exit that straddles a tick would read as a 1 s run. Milliseconds either way.
     start=$(now_ms)
     # The child's argv is exactly `claude --name <Name> [mode flags] --model M [--effort E] <prompt>`:
     # --name stays FIRST, because pgrep -f "^claude --name <Name>( |$)" finds the child by it.
-    run_claude "$name" "$mode" "$model" "$effort" "$prompt"
+    run_claude "$name" "$mode" "$model" "$effort" "$prompt" "$resume"
     rc=$?
+    resume=""
     end=$(now_ms)
     elapsed=$((end - start))
 
@@ -107,7 +116,7 @@ main() {
       return 1
     fi
 
-    local m="" e="" md="" a="" p64="" have_a=0 line key val bad=""
+    local m="" e="" md="" a="" p64="" r="" have_a=0 line key val bad=""
     while IFS= read -r line || [ -n "$line" ]; do
       [ -n "$line" ] || continue
       key="${line%%=*}"; val="${line#*=}"
@@ -117,6 +126,7 @@ main() {
         mode) md="$val" ;;
         account_dir) a="$val"; have_a=1 ;;
         prompt_b64) p64="$val" ;;
+        resume) r="$val" ;;
         *) bad="unknown key '$key'" ;;
       esac
     done < "$claimed"
@@ -124,6 +134,7 @@ main() {
     # Shape and family names first (offline), then the CLI check for a full id against the account this launch will use.
     if [ -z "$m" ]; then bad="${bad:-model must be explicit; the hand-off has none}"
     elif ! model_tag_check "$m" "$([ "$have_a" = 1 ] && printf '%s' "$a" || printf '%s' "${CLAUDE_CONFIG_DIR:-}")"; then bad="${bad:-model refused: $MODEL_TAG_ERR}"; fi
+    [ -z "$r" ] || [[ "$r" =~ ^[A-Za-z0-9-]{1,64}$ ]] || bad="${bad:-bad resume id '$r'}"
     case "$e" in ''|low|medium|high|xhigh|max) ;; *) bad="${bad:-bad effort '$e'}" ;; esac
     case "$md" in ''|normal|accept-edits|auto) ;; *) bad="${bad:-bad mode '$md'}" ;; esac
     if [ -n "$bad" ]; then
@@ -131,7 +142,7 @@ main() {
       return 1
     fi
 
-    model="$m"; effort="$e"
+    model="$m"; effort="$e"; resume="$r"
     [ -z "$md" ] || mode="$md"
     # `|| true`: a prompt that is not valid base64 becomes an empty one, which falls back to the default
     # orient prompt. `--decode` (not -d) is the spelling both GNU and macOS base64 accept.
@@ -154,16 +165,17 @@ now_ms() {
 
 # The one place claude's argv is built. The mode flags mirror lib-launch.sh's launch_mode_flags (a test
 # compares the two, so they cannot drift).
-run_claude() {  # <name> <mode> <model> <effort> <prompt>
-  local mflag=()
+run_claude() {  # <name> <mode> <model> <effort> <prompt> [resume id]
+  local mflag=() rflag=()
+  [ -z "${6:-}" ] || rflag=(--resume "$6")
   case "$2" in
     accept-edits) mflag=(--permission-mode acceptEdits) ;;
     auto) mflag=(--permission-mode auto) ;;
   esac
   if [ -n "$4" ]; then
-    claude --name "$1" ${mflag[@]+"${mflag[@]}"} --model "$3" --effort "$4" "$5"
+    claude --name "$1" ${mflag[@]+"${mflag[@]}"} --model "$3" --effort "$4" ${rflag[@]+"${rflag[@]}"} "$5"
   else
-    claude --name "$1" ${mflag[@]+"${mflag[@]}"} --model "$3" "$5"
+    claude --name "$1" ${mflag[@]+"${mflag[@]}"} --model "$3" ${rflag[@]+"${rflag[@]}"} "$5"
   fi
 }
 
