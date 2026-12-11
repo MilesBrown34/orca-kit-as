@@ -346,6 +346,7 @@ export function drawPane(v: View, cols: number): Line[] {
   else ss.forEach((h, i) => lines.push([seg(sessionRow(v, h, W - 2, i === v.sel), 0, `sel:${i}`)]))
   const cur = grouped(v.cfg) ? groupsCur(v) : ss[clamp(v.sel, 0, Math.max(0, ss.length - 1))]
   if (cur) {
+    lines.push([one(' ', C.tx)])
     const lv = fillLevel(cur.tokens, v.cfg)
     const t = new Scr(W, 3)
     t.put(1, 0, `▸ ${cur.name}`, C.gold, null, true)
@@ -370,8 +371,19 @@ export function drawPane(v: View, cols: number): Line[] {
   }
   lines.push(row)
   if (quietChipShown(v.snap)) for (const t of wrap(QUIET_EXPLAIN, W - 2)) lines.push([one(` ${t}`, C.dim)])
-  return lines
+  return spaced(lines)
 }
 
 export const lineText = (l: Line): string => l.map(sg => sg.runs.map(r => r.text).join('')).join('')
+
+/** The pane's sections never touch: one empty line above every divider (a line starting with ─) unless one is there already. */
+function spaced(lines: readonly Line[]): Line[] {
+  const out: Line[] = []
+  for (const l of lines) {
+    const prev = out[out.length - 1]
+    if (prev && lineText(l).startsWith('─') && lineText(prev).trim() !== '') out.push([one(' ', C.tx)])
+    out.push(l)
+  }
+  return out
+}
 export type { Host }

@@ -164,3 +164,15 @@ test('the Windows commit warning line sits at the warn level on every bar width 
   const band = drawBand(view({ snap: calm }), 180, 10).map(lineText).find(t => t.includes('% commit')) ?? ''
   expect(winBar(band, 14).indexOf('┊')).toBe(12)
 })
+
+test('the pane\'s sections do not touch: an empty line above every divider and above the selected session\'s lines', async () => {
+  for (const w of [30, 60, 80]) {
+    const text = drawPane(view(), w).map(lineText)
+    const dividers = text.map((t, i) => (t.startsWith('─') ? i : -1)).filter(i => i > 0)
+    expect(dividers.length).toBeGreaterThanOrEqual(3)
+    for (const i of dividers) expect((text[i - 1] as string).trim()).toBe('')
+    const detail = text.findIndex(t => t.includes('▸ '))
+    expect(detail).toBeGreaterThan(0)
+    expect((text[detail - 1] as string).trim()).toBe('')
+  }
+})
