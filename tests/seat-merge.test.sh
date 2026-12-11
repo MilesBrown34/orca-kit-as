@@ -387,5 +387,47 @@ bw_new f; G -C "$W" update-index --skip-worktree src/a.txt; has "T28 a non-spars
 sandbox; branch feat src/b.txt new; G -C "$SB/merge" fetch -q; G -C "$SB/merge" worktree add -q "$SB/bw" -b feat origin/feat; mkdir "$SB/shared-nm"; ln -s "$SB/shared-nm" "$SB/bw/node_modules"
 sm SEAT_MERGE_IDLE_MINUTES=0 -- feat "$BSHA" "m"; has "T29 removed the worktree that held a node_modules link" "removed builder worktree" "$OUT"; eq "T29 it is gone" no "$([ -d "$SB/bw" ] && echo yes || echo no)"; eq "T29 the install behind the link stays" yes "$([ -d "$SB/shared-nm" ] && echo yes || echo no)"
 
+# 30. require_read (the READ record). Off by default: a merge with no record goes through and says nothing about a READ
+sandbox; branch feat src/b.txt new
+sm -- feat "$BSHA" "m"; eq "T30 not asked: merges" 0 "$RC"; hasnt "T30 not asked: no READ line" "READ PASS" "$OUT$ERR"
+# 31. asked, and no record: refused before the merge, with the command the reviewer runs; main untouched
+sandbox; branch feat src/b.txt new; before=$(omain)
+sm SEAT_MERGE_REQUIRE_READ=yes SEAT_MERGE_SESSION=Orca -- feat "$BSHA" "m"
+eq "T31 no record: refused" 1 "$RC"; has "T31 says why" "no READ pass is recorded for origin/feat ${BSHA:0:9}" "$ERR"; has "T31 names the command" "seat-merge.sh --read-pass feat ${BSHA:0:9}" "$ERR"
+eq "T31 main untouched" "$before" "$(omain)"
+# 32. the merging session's own record does not count (its subagents run inside it, so they record under its name)
+sm SEAT_MERGE_SESSION=Orca -- --read-pass feat "$BSHA"; eq "T32 record exit" 0 "$RC"; has "T32 record line" "recorded on ${BSHA:0:9}: READ PASS by Orca on feat at " "$OUT"
+sm SEAT_MERGE_REQUIRE_READ=yes SEAT_MERGE_SESSION=Orca -- feat "$BSHA" "m"
+eq "T32 own record: refused" 1 "$RC"; has "T32 says why" "was written by this session (Orca)" "$ERR"; eq "T32 main untouched" "$before" "$(omain)"
+# 33. another session's record lets it through, and the merge prints who vouched
+sm SEAT_MERGE_SESSION=V1 -- --read-pass origin/feat "${BSHA:0:9}"; eq "T33 a short sha and origin/<branch> are accepted" 0 "$RC"
+sm SEAT_MERGE_REQUIRE_READ=yes SEAT_MERGE_SESSION=Orca -- feat "$BSHA" "m"
+eq "T33 merged" 0 "$RC"; has "T33 prints the record" "${BSHA:0:9} READ PASS by V1 on feat at " "$OUT"; eq "T33 second parent is the reviewed sha" "$BSHA" "$(git -C "$SB/origin.git" rev-parse "main^2")"
+# 34. a commit pushed after the review is a new sha: the old record does not cover it
+sandbox; branch feat src/b.txt new; G -C "$SB/merge" fetch -q origin; sm SEAT_MERGE_SESSION=V1 -- --read-pass feat "$BSHA"; old=$BSHA
+echo more >> "$SB/builder/src/b.txt"; G -C "$SB/builder" commit -q -am "fix: after the review"; G -C "$SB/builder" push -q origin feat; BSHA=$(git -C "$SB/builder" rev-parse HEAD); before=$(omain)
+sm SEAT_MERGE_REQUIRE_READ=yes SEAT_MERGE_SESSION=Orca -- feat "$BSHA" "m"
+eq "T34 new tip: refused" 1 "$RC"; has "T34 says why" "no READ pass is recorded for origin/feat ${BSHA:0:9}" "$ERR"; eq "T34 main untouched" "$before" "$(omain)"
+# 35. set in the project's seat_merge: block, the environment cannot turn it off
+extra_seed() { printf 'seat_merge:\n  require_read: yes\n' > "$SB/builder/docs/orchestration/ORCHESTRATION.md"; }
+sandbox; extra_seed() { :; }; branch feat src/b.txt new; before=$(omain)
+sm SEAT_MERGE_REQUIRE_READ=no SEAT_MERGE_SESSION=Orca -- feat "$BSHA" "m"
+eq "T35 configured yes, env no: still refused" 1 "$RC"; has "T35 says why" "no READ pass is recorded" "$ERR"; eq "T35 main untouched" "$before" "$(omain)"
+# 36. --read-pass: usage, and a sha that is not a commit records nothing
+sm -- --read-pass feat; eq "T36 usage exit" 2 "$RC"; has "T36 usage text" "usage: scripts/seat-merge.sh --read-pass <branch> <sha>" "$ERR"
+sm SEAT_MERGE_SESSION=V1 -- --read-pass feat 0123456789abcdef0123456789abcdef01234567; eq "T36 unknown sha: refused" 1 "$RC"; has "T36 says why" "is not a commit here; nothing was recorded" "$ERR"
+# 37. the session is read from the process tree: the nearest `claude --name <Name>` above the script (no SEAT_MERGE_SESSION here)
+sandbox; branch feat src/b.txt new; G -C "$SB/merge" fetch -q origin; before=$(omain)
+printf '#!/usr/bin/env bash\nshift 2\n"$@"\n' > "$SB/bin/claude"   # stands in for a session: argv `.../claude --name <Name> ...`, runs the rest as a child
+as() { local n="$1"; shift; RC=0; env -u SEAT_MERGE_SESSION HOME="$SB/home" SEAT_MERGE_REPO="$SB/merge" SEAT_MERGE_RUNTIME_DIR="$SB/rt" SEAT_MERGE_ALLOW_SHARED_CHECKOUT=1 SEAT_MERGE_FORMAT_CMD=true SEAT_MERGE_REQUIRE_READ=yes \
+    bash "$SB/bin/claude" --name "$n" bash "$SM" "$@" >"$SB/out" 2>"$SB/err" </dev/null || RC=$?; OUT="$(cat "$SB/out")"; ERR="$(cat "$SB/err")"; }
+as Zed --read-pass feat "$BSHA"; has "T37 the record carries the session's name" "READ PASS by Zed on feat" "$OUT"
+as Zed feat "$BSHA" "m"; eq "T37 the same session cannot merge it" 1 "$RC"; has "T37 says why" "was written by this session (Zed)" "$ERR"; eq "T37 main untouched" "$before" "$(omain)"
+as Orca feat "$BSHA" "m"; eq "T37 another session can" 0 "$RC"; has "T37 prints the record" "READ PASS by Zed" "$OUT"
+# 38. a person at a terminal (no claude process above) may merge on any record, their own included; still not on none
+sandbox; branch feat src/b.txt new; G -C "$SB/merge" fetch -q origin
+sm SEAT_MERGE_REQUIRE_READ=yes SEAT_MERGE_SESSION=human -- feat "$BSHA" "m"; eq "T38 a person with no record: refused" 1 "$RC"
+sm SEAT_MERGE_SESSION=human -- --read-pass feat "$BSHA"; sm SEAT_MERGE_REQUIRE_READ=yes SEAT_MERGE_SESSION=human -- feat "$BSHA" "m"; eq "T38 a person on their own record: merged" 0 "$RC"
+
 echo "seat-merge: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
