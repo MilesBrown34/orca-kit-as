@@ -3418,6 +3418,7 @@ or a human catching what the checks had passed.*
     trusting it: a replay with an edit missed or out of order looks just as complete (see 488).
 
 ## Submitted (not yet cleaned)
+- 2026-12-12: A replay of recorded calls through a check with a wall-clock limit flips decisions when the machine is loaded (parallel parts, mutants running): run base and head side by side on the same load, start nothing else meanwhile, and re-judge each flip that names the limit alone before counting it.
 - A verifier reading pictures at full size spends ~2-3K context per picture (crops extra): size each sweep to the budget left before the prompt mark, and when it runs short stop mid-sweep with a written NOT READ list so a fresh reader resumes cold; also, when a brief trims a guard list, audit what each lane's painter actually sends (rebuild it from the branch tip), since lanes that follow the brief literally lose the guard (2026-12-10).
 - Generated prompts get a banned-word scan over every combination BEFORE the first paint: a builder's own data had a banned colour word written negated ('X-free' still puts X in the prompt) and two more in descriptive fields; the scan caught all three, an eye read of the files did not (2026-12-10).
 - 2026-12-05 picture-job lane: a residue check written to a spec (feather-band px far from both inputs) scored the accepted pictures 10-60x WORSE than the rejected ones; run every new image check on a known-bad AND a known-good set before committing a bound, and report a check that cannot separate them instead of tuning it.
