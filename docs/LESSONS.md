@@ -3418,6 +3418,7 @@ or a human catching what the checks had passed.*
     trusting it: a replay with an edit missed or out of order looks just as complete (see 488).
 
 ## Submitted (not yet cleaned)
+- A test that expects a refusal should also check the refusal's own reason whenever two checks can refuse the same input. Why: a mutant that removes the first check is masked by the second, and the test stays green. Case: 2026-12-12, a duplicate-key check's mutant survived because the hook-presence check refused the same inputs; pinning the reason word killed it on the rerun.
 - A test asserting that a log shared with other live processes did not grow is racy (another process writes it mid-run); assert that no line carries the test's own marker instead (2026-12-12).
 - A mutant that survives as "equivalent" is a prompt to look for the input class the fixtures never contain, before deleting the code. Why: test fixtures share blind spots (temp folders from mkdtemp never hold a blank), so a check can look redundant only because no fixture exercises it. Case: 2026-12-12, a guard's line-reading check survived its mutant; a stand-in folder with a blank in its path showed a quoted path being split, a real hole the whole suite missed, and the check got its failing case.
 - 2026-12-12: A replay of recorded calls through a check with a wall-clock limit flips decisions when the machine is loaded (parallel parts, mutants running): run base and head side by side on the same load, start nothing else meanwhile, and re-judge each flip that names the limit alone before counting it.
