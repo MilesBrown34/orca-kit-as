@@ -956,12 +956,7 @@ came from a verifier finding or a falsify run that went red where the builder ex
 
 125. Retired, see 9.
 
-126. **Rebase only before the first push; after it, cherry-pick onto the pushed tip and
-    re-gate.** A rebase after a push forces a force-push or leaves two histories (see 88).
-    PRS (2026-11-14): The seat says "no rebase: commits on top, or merge main in" in the READY or
-    assign message of a row whose branch is pushed; a lean builder start teaches rebase-before-work.
-    *Seen: 6 (last 2026-11-20)*
-    *Home: skills/orient-brief/SKILL.md, step 4 (2026-11-14)*
+126. Retired, removed.
 
 127. **Compensating a non-deterministic generator's drift needs two rounds that agree first.**
     The drift differs each run, so a one-shot compensation can over-correct; compensate only
