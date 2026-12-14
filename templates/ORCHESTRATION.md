@@ -182,6 +182,12 @@ project folder there when it differs). An old `max_sessions` key is still read a
 session holds several GB of RAM; on WSL, Windows kills the whole VM when it runs out of commit, with
 nothing logged inside Linux. After such a crash, relaunch ONE session at a time and check it is up
 before the next.
+The second machine takes work ONLY while it is enlisted (`bash scripts/enlist.sh on [HOURS]`, `off`, `status`; off by
+default, one flag for every project on this machine): not enlisted, `where-to-run.sh` keeps every launch here and asks
+the second machine nothing, and `recycle-sibling.sh --host` is refused (exit 5) unless that session already runs there.
+`draw_url` / `second_draw_url` (optional): the image servers (e.g. ComfyUI, `http://127.0.0.1:8188`) of this machine and
+the second one; `scripts/where-to-run.sh draw` names the one to use: the second only while it is enlisted and its GPU is
+less busy (the memory floor does not apply to image jobs).
 `gate_slots` (default 2) is how many throttled runs (`scripts/gate-throttle.sh`) may run at once on
 this machine, plus one priority slot for the paths the seat lists in
 `~/.orcastration-kit/runtime/gate-priority.txt` (release/train gates). Lower it if gates flake under load.
@@ -215,6 +221,8 @@ team:
   # job_hold_files:   <path>:<path> # optional: files whose presence holds every new job (colon separated; a project's game-mode flag)
   # job_admit_cmd:   <command>      # optional: a command that exits non-zero to queue a job (a memory floor the kit cannot read)
   second_host:      <ssh-target>
+  draw_url:         <image-server-url>
+  second_draw_url:  <image-server-url>
   terminal:         auto
   interface:        cli             # cli | station
 ```

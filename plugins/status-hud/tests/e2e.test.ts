@@ -262,3 +262,87 @@ test('a busy session\'s mark turns between full refreshes (redrawn every half se
   await $.tool.call({ tool: 'Read', description: 'Read a file' } as never)
   expect(new Set(turns).size).toBeGreaterThan(1)
 })
+
+// ---- the ENLIST/HOME chip --------------------------------------------------------------------------------------------
+
+const ENLIST_OPTS = { enlistOnCmd: 'bash e.sh on', enlistOffCmd: 'bash e.sh off' }
+const enlistReady = (w: ReturnType<typeof world>): void => {
+  w.files.set('/x/scripts/enlist.sh', '')
+  w.files.set('/x/docs/orchestration/ORCHESTRATION.md', 'team:\n  seat:             Atlas\n  second_host:      you@192.0.2.20\n')
+}
+
+test('Enlist chip: HOME from the flag file; a press runs the on command, and the flag turns it ENLIST with the time left', { options: ENLIST_OPTS }, async ($, on) => {
+  const w = world(on)
+  enlistReady(w)
+  await $.session.start(START)
+  await w.clock.advance(500)
+  const mount = () => $.ui.mount({ plugin: 'status-hud', surface: 'terminal', component: 'AbovePrompt', props: BAND })
+  const band = await mount()
+  expect(JSON.stringify(await band.drawn())).toContain(' HOME ⏻ ')
+  await band.press({ key: 'p-enlist' })
+  expect(w.ran.some(a => a[0] === 'sh' && a[2] === 'bash e.sh on')).toBe(true)
+  expect(w.toasts.join(' ')).toContain('Enlisted')
+  // the script writes the flag (the default path under HOME); the next refresh reads it
+  w.files.set('/home/u/.orcastration-kit/runtime/enlist', `since=1\nuntil=${Math.floor(5_000_000 / 1000) + 2 * 3600 + 120}\nuser=atlas\n`)
+  await w.clock.advance(3500)
+  expect(JSON.stringify(await (await mount()).drawn())).toContain('ENLIST 2h0')
+})
+
+test('Enlist chip on a second machine (KIT_ENLIST_VIA): shown with no script and no team block; state and press go through the via command', async ($, on) => {
+  const w = world(on, { env: { KIT_ENLIST_VIA: 'reach-main' } })
+  // the main machine said "enlisted" a moment ago (the shared copy of its last answer)
+  w.files.set('/home/u/.claude-status-hud/enlist-main.json', JSON.stringify({ at: 5_000_000, ok: true, flag: 'since=1\nuntil=none\nuser=atlas\n' }))
+  await $.session.start(START)
+  await w.clock.advance(500)
+  const mount = () => $.ui.mount({ plugin: 'status-hud', surface: 'terminal', component: 'AbovePrompt', props: BAND })
+  const band = await mount()
+  expect(JSON.stringify(await band.drawn())).toContain(' ENLIST ⏻ ')
+  expect(w.ran.some(a => a[2] === 'reach-main flag')).toBe(false)
+  await band.press({ key: 'p-enlist' })
+  expect(w.ran.some(a => a[0] === 'sh' && a[2] === 'reach-main off')).toBe(true)
+  expect(w.toasts.join(' ')).toContain('the main machine starts nothing new on this machine')
+  // the press dropped the copy, so the refresh after it asked the main machine; this stand-in answers nothing useful
+  expect(w.ran.some(a => a[0] === 'sh' && a[2] === 'reach-main flag')).toBe(true)
+  expect(JSON.stringify(await (await mount()).drawn())).toContain(' HOME ? ⏻ ')
+  const help = await $.command.run({ command: 'hud', args: 'help' } as never)
+  expect(help.text).toContain("ENLIST lets the main machine's team")
+  expect(help.text).toContain('KIT_ENLIST_VIA')
+})
+
+test('Enlist chip: KIT_ENLIST_VIA is ignored on a machine that names a second machine of its own', { options: ENLIST_OPTS }, async ($, on) => {
+  const w = world(on, { env: { KIT_ENLIST_VIA: 'reach-main', KIT_SECOND_HOST: 'you@192.0.2.20' } })
+  w.files.set('/x/scripts/enlist.sh', '')
+  await $.session.start(START)
+  await w.clock.advance(500)
+  const band = await $.ui.mount({ plugin: 'status-hud', surface: 'terminal', component: 'AbovePrompt', props: BAND })
+  expect(JSON.stringify(await band.drawn())).toContain(' HOME ⏻ ')
+  await band.press({ key: 'p-enlist' })
+  expect(w.ran.some(a => a[2] === 'bash e.sh on')).toBe(true)
+  expect(w.ran.some(a => String(a[2]).startsWith('reach-main'))).toBe(false)
+})
+
+test('Enlist chip: hidden with no script, or with no second machine in the team block', { options: ENLIST_OPTS }, async ($, on) => {
+  const w = world(on)
+  w.files.set('/x/scripts/enlist.sh', '')
+  await $.session.start(START)
+  await w.clock.advance(500)
+  const band = await $.ui.mount({ plugin: 'status-hud', surface: 'terminal', component: 'AbovePrompt', props: BAND })
+  expect(JSON.stringify(await band.drawn())).not.toContain('HOME')
+  expect(await band.find({ key: 'p-enlist' })).toBeUndefined()
+})
+
+test('Enlist chip: a failing command turns the chip red with "failed" and toasts why; /hud enlist presses it; /hud help explains it', { options: { ...ENLIST_OPTS, enlistOnCmd: 'false' } }, async ($, on) => {
+  const w = world(on)
+  enlistReady(w)
+  await $.session.start(START)
+  await w.clock.advance(500)
+  const r = await $.command.run({ command: 'hud', args: 'enlist' } as never)
+  expect(r.text).toContain('Enlist on failed')
+  await w.clock.advance(500)
+  const tree = JSON.stringify(await (await $.ui.mount({ plugin: 'status-hud', surface: 'terminal', component: 'AbovePrompt', props: BAND })).drawn())
+  expect(tree).toContain('ENLIST ✖ failed')
+  expect(w.toasts.join(' ')).toContain('exit 1')
+  const help = await $.command.run({ command: 'hud', args: 'help' } as never)
+  expect(help.text).toContain('ENLIST lets the team')
+  expect(help.text).toContain('second_host')
+})

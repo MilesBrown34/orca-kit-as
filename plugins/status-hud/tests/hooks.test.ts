@@ -44,3 +44,16 @@ test('/hud quiet without both commands configured says what is missing and runs 
   expect(r.text).toContain('starting')
   expect(ran.length).toBe(0)
 })
+
+test('/hud enlist without both commands configured says what is missing and runs nothing', async ($, on) => {
+  mock.store(on)
+  mock.env(on, { HOME: '/home/u' })
+  const ran: string[][] = []
+  on('process.run', async (_$, e) => {
+    ran.push([...e.argv])
+    return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  const r = await $.command.run({ command: 'hud', args: 'enlist' } as never)
+  expect(r.text).toContain('starting')
+  expect(ran.length).toBe(0)
+})

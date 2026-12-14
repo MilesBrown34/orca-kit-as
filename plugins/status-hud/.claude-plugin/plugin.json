@@ -131,6 +131,36 @@
       "title": "Quiet mode script (chip visibility)",
       "description": "The chip is shown only when this file exists in the session's directory (or quiet mode is already on), because the on/off commands need it. A relative path resolves against the session directory. Empty always shows the chip.",
       "default": "scripts/quiet-mode.sh"
+    },
+    "enlistFlagFile": {
+      "type": "string",
+      "title": "Enlist flag file",
+      "description": "The orchestration kit's enlist flag (scripts/enlist.sh writes it; a leading ~ means your home). The chip reads it every refresh: enlisted, with the time left when it was enlisted for some hours. Empty uses enlistStatusCmd.",
+      "default": "~/.orcastration-kit/runtime/enlist"
+    },
+    "enlistStatusCmd": {
+      "type": "string",
+      "title": "Enlist status command",
+      "description": "Shell command whose exit code 0 means the second machine is enlisted, e.g. bash scripts/enlist.sh status --short (runs in the session's directory). Empty with no flag file hides the ENLIST/HOME chip.",
+      "default": ""
+    },
+    "enlistOnCmd": {
+      "type": "string",
+      "title": "Enlist on command",
+      "description": "Shell command run when the ENLIST/HOME chip enlists the second machine. Runs in the session's directory, so the default finds the kit's scripts/enlist.sh in your repo. Add hours to limit it, e.g. bash scripts/enlist.sh on 4.",
+      "default": "bash scripts/enlist.sh on"
+    },
+    "enlistOffCmd": {
+      "type": "string",
+      "title": "Enlist off command",
+      "description": "Shell command run when the ENLIST/HOME chip stops enlisting the second machine.",
+      "default": "bash scripts/enlist.sh off"
+    },
+    "enlistRequiresFile": {
+      "type": "string",
+      "title": "Enlist script (chip visibility)",
+      "description": "The chip is shown only when this file exists in the session's directory and the project's team block names a second_host (or the machine is already enlisted). A relative path resolves against the session directory. Empty always shows the chip.",
+      "default": "scripts/enlist.sh"
     }
   }
 }

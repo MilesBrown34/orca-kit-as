@@ -8,6 +8,7 @@ import type { Io } from '../lib/io'
 import { ensureStatusDirs } from '../lib/ensureDir'
 import { newTickState, tick } from '../lib/tick'
 import { QUIET_EXPLAIN, quietFailure, quietNote, toggleQuietMode } from '../lib/quietmode'
+import { ENLIST_EXPLAIN, enlistCmd, enlistExplain, enlistFailure, enlistNote, enlistVia, toggleEnlist } from '../lib/enlist'
 import { drawBand, drawPane, type Line, type View } from '../lib/layout'
 
 const PANE = 'status-hud'
@@ -128,6 +129,19 @@ async function flipQuiet($: Dollar): Promise<string> {
   return msg
 }
 
+async function flipEnlist($: Dollar): Promise<string> {
+  const { cfg: c, io } = S
+  if (!c || !io) return 'Status HUD is starting.'
+  const r = await toggleEnlist(io, c, S.last?.enlist?.on ?? null, S.cwd)
+  // As the quiet chip: a failure stays on the chip (red) until it expires or a press works.
+  S.ts.enlistErr = r.ok ? null : enlistFailure(r, await $.clock.now())
+  S.lastFull = 0
+  await doTick($)
+  const msg = r.ok ? enlistNote(r.wanted, enlistVia(c) !== '') : `Enlist ${r.wanted ? 'on' : 'off'} failed (${S.ts.enlistErr?.msg}). Run it by hand to see why: ${enlistCmd(c, r.wanted)}`
+  $.ui.toast(msg)
+  return msg
+}
+
 async function setVariant($: Dollar, v: 'band' | 'pane' | 'off'): Promise<string> {
   S.forceShow = v !== 'off'
   await update($, variantA, () => v)
@@ -150,6 +164,7 @@ async function viewOf($: Dollar): Promise<View | null> {
 
 function press($: Dollar, id: string): void {
   if (id === 'quiet') void flipQuiet($)
+  else if (id === 'enlist') void flipEnlist($)
   else if (id.startsWith('sel:')) void update($, selA, () => Number(id.slice(4)))
 }
 
@@ -184,7 +199,7 @@ function paint($: Dollar, t: Table, lines: readonly Line[]) {
 export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     const home = (await $.env.get('HOME')) ?? ''
-    const c = parseConfig(options, home)
+    const c = { ...parseConfig(options, home), secondHostEnv: (await $.env.get('KIT_SECOND_HOST')) ?? '', enlistViaEnv: (await $.env.get('KIT_ENLIST_VIA')) ?? '' }
     S.cfg = c
     S.io = makeIo($, home || '/')
     S.exists = p => $.fs.exists(p)
@@ -201,7 +216,7 @@ export const register: Register = (on, options) => {
     const [args = '', env = ''] = ps.stdout.split('::')
     me.name = c.sessionName || (await $.env.get('CLAUDE_HUD_NAME')) || nameFromArgs(args) || `s-${me.id.slice(0, 6)}`
     me.account = accountFromConfigDir(env.trim().replace(/^CLAUDE_CONFIG_DIR=/, '') || (await $.env.get('CLAUDE_CONFIG_DIR')))
-    await $.command.register({ name: 'hud', description: 'Status HUD: /hud band | pane | off | quiet | help' })
+    await $.command.register({ name: 'hud', description: 'Status HUD: /hud band | pane | off | quiet | enlist | help' })
     $.clock.every(500, () => void doTick($))
     void doTick($)
     if ((saved ?? c.variant) === 'pane' && shown()) void $.ui.open({ id: PANE, title: 'Status HUD' })
@@ -244,11 +259,12 @@ export const register: Register = (on, options) => {
     const arg = e.args.trim().toLowerCase()
     if (arg === 'band' || arg === 'pane' || arg === 'off') return { text: await setVariant($, arg) }
     if (arg === 'quiet') return { text: await flipQuiet($) }
-    if (arg === 'help') return { text: `${QUIET_EXPLAIN} The chip shows only where the toggle script (quietModeRequiresFile, default scripts/quiet-mode.sh) exists in the session directory, or while quiet mode is already on; set that option to an empty value to always show it.` }
+    if (arg === 'enlist') return { text: await flipEnlist($) }
+    if (arg === 'help') return { text: `${QUIET_EXPLAIN} The chip shows only where the toggle script (quietModeRequiresFile, default scripts/quiet-mode.sh) exists in the session directory, or while quiet mode is already on; set that option to an empty value to always show it. ${S.cfg && enlistVia(S.cfg) !== '' ? `${enlistExplain(S.cfg)} The chip shows in every session on this machine because KIT_ENLIST_VIA is set` : `${ENLIST_EXPLAIN} The ENLIST/HOME chip shows only where scripts/enlist.sh (enlistRequiresFile) exists and the team block names a second_host, or while it is already on`}; /hud enlist presses it.` }
     const snap = await read($, snapA)
     if (!snap) return { text: 'Status HUD: no reading yet.' }
     const over = snap.sessions.filter(x => S.cfg && x.tokens >= S.cfg.reportMark).map(x => x.name)
-    return { text: `Status HUD: ${snap.sessions.length} sessions${over.length ? `, over the report mark: ${over.join(', ')}` : ''}. Commands: /hud band | pane | off | quiet | help.` }
+    return { text: `Status HUD: ${snap.sessions.length} sessions${over.length ? `, over the report mark: ${over.join(', ')}` : ''}. Commands: /hud band | pane | off | quiet | enlist | help.` }
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {

@@ -39,7 +39,9 @@
 #     Two machines (v0.21.0): --host TARGET runs this whole recycle ON that ssh target (its own tmux, its
 #     own claude; the project is cloned there, see scripts/where-to-run.sh --check-second). --here keeps
 #     it on this machine. With neither, scripts/where-to-run.sh places a name that does NOT run here: the
-#     machine with the lower CPU busy share takes it. There is no session cap. The memory floor refuses
+#     machine with the lower CPU busy share takes it, and only while the second machine is enlisted
+#     (scripts/enlist.sh on): not enlisted, --host is refused (exit 5) unless the name already runs there, and
+#     where-to-run.sh keeps every new session here. There is no session cap. The memory floor refuses
 #     a NEW session (exit 73, nothing overrides it); a recycle of a session that runs here replaces it,
 #     adds none, and is never moved or refused. A name that runs on the second machine is recycled THERE
 #     (one ssh call asks; --here for such a name is refused, exit 73). A where-to-run.sh that gives no
@@ -132,6 +134,19 @@ launch_init "$REPO" "${TERM_OPT:-${TEAM_TERMINAL:-}}"
 WHERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/where-to-run.sh"
 case "${RECYCLE_WHERE_SCRIPT:-}" in */where-to-run.sh) WHERE="$RECYCLE_WHERE_SCRIPT" ;; esac   # tests
 where_note() { [ "$DRY" -eq 1 ] || [ ! -f "$WHERE" ] || bash "$WHERE" note session "$1" >/dev/null 2>&1 || true; }
+# --host while the second machine is NOT enlisted (scripts/enlist.sh): refused (exit 5), unless the name already runs on
+# that machine: then it is recycled there, never stranded. Only an explicit "not enlisted" (where-to-run exit 5) refuses.
+if [ -n "$HOST" ] && [ -f "$WHERE" ]; then
+  erc=0; ewhy="$(WTR_DRY="$DRY" bash "$WHERE" --enlisted 2>/dev/null)" || erc=$?
+  if [ "$erc" = 5 ]; then
+    far="$(WTR_DRY="$DRY" bash "$WHERE" --second-host 2>/dev/null)" || far=""
+    if [ -n "$far" ] && [ "$far" = "$HOST" ] && [ "$(WTR_DRY="$DRY" bash "$WHERE" --runs-on-second "$name" 2>/dev/null)" = yes ]; then
+      echo "recycle: the second machine is not enlisted, but ${name} already runs on ${HOST}: recycling it there" >&2
+    else
+      ewhy="${ewhy#no (}"; echo "refusing to launch ${name} on ${HOST}: ${ewhy%)} (or --here for this machine). Nothing was launched." >&2; exit 5
+    fi
+  fi
+fi
 if [ -z "$HOST" ] && [ -z "$(launch_pids "$name")" ] && [ -f "$WHERE" ]; then
   # The name does not run HERE. It may run on the second machine: then the recycle goes there (a launch here would
   # run two sessions of one name). One ssh call, only when a second machine is set.

@@ -23,6 +23,16 @@ export type Config = {
   quietOffCmd: string
   /** The file (relative to the session directory, or absolute) the on/off commands need; the chip is hidden without it. Empty skips the check. */
   quietRequiresFile: string
+  enlistFlagFile: string
+  enlistStatusCmd: string
+  enlistOnCmd: string
+  enlistOffCmd: string
+  /** As quietRequiresFile, for the enlist chip; empty also skips its check for a second machine (KIT_SECOND_HOST or the team block's second_host). */
+  enlistRequiresFile: string
+  /** KIT_SECOND_HOST from the session's environment (set at session start, never an option): a second machine for every project. */
+  secondHostEnv: string
+  /** KIT_ENLIST_VIA as the session started with it: this machine IS a second machine, and the command reaches the switch on the main one. */
+  enlistViaEnv: string
 }
 
 const num = (v: unknown, d: number, min = 0): number =>
@@ -54,5 +64,12 @@ export function parseConfig(o: PluginOptions, home: string): Config {
     quietOnCmd: str(o.quietModeOnCmd).trim(),
     quietOffCmd: str(o.quietModeOffCmd).trim(),
     quietRequiresFile: str(o.quietModeRequiresFile, 'scripts/quiet-mode.sh').trim(),
+    enlistFlagFile: str(o.enlistFlagFile).trim().replace(/^~(?=\/|$)/, home),
+    enlistStatusCmd: str(o.enlistStatusCmd).trim(),
+    enlistOnCmd: str(o.enlistOnCmd).trim(),
+    enlistOffCmd: str(o.enlistOffCmd).trim(),
+    enlistRequiresFile: str(o.enlistRequiresFile, 'scripts/enlist.sh').trim(),
+    secondHostEnv: '',
+    enlistViaEnv: '',
   }
 }

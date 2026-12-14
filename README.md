@@ -203,18 +203,43 @@ Every rule traces to a paid-for incident — see `docs/LESSONS.md`.
 
 ## A second machine
 
-The kit can run sessions on two machines. There is no session cap: the CPU load decides where a launch goes, and
-available memory decides whether it may start.
+The kit can run sessions on two machines, but the second machine takes work **only while you have enlisted it**, the
+way quiet mode switches new gate runs off. Off is the default: every session and job starts on this machine, and the
+second machine is not even asked for its load. There is no session cap: while it is enlisted, the CPU load decides
+where a launch goes, and available memory decides whether it may start.
 
-- **The rule.** `bash scripts/where-to-run.sh session` prints `here` or `second`: the machine with the lower CPU
-  busy share (the percent of its total compute that is busy, read from /proc/stat; a machine that gives no such reading
-  is judged by its 1-minute load average a core). A machine with less available memory than the larger of 15% of
-  its memory and 3072 MB takes nothing new, and nothing overrides that. `bash scripts/where-to-run.sh --status` shows
-  both machines.
+- **The switch.** `bash scripts/enlist.sh on` enlists the second machine until `bash scripts/enlist.sh off`;
+  `bash scripts/enlist.sh on 3` enlists it for 3 hours, after which it is off again by itself.
+  `bash scripts/enlist.sh status` says ENLISTED (since when, by whom, until when) or OFF, then shows both machines'
+  readings (exit 0 = enlisted, 1 = off). The flag is one file in the kit's runtime folder, so it holds for every project
+  on this machine. With the status HUD, the **ENLIST/HOME chip** is the same switch: HOME while off, `ENLIST` (or
+  `ENLIST 2h10`, the time left) while on; a click or `/hud enlist` flips it.
+- **The chip on the second machine (optional, off unless you set it).** The switch lives on this machine, so a chat
+  that runs on the second machine has no ENLIST/HOME chip. To get one there, set `KIT_ENLIST_VIA` on the SECOND machine
+  (in its shell profile) to a command of your own that runs this machine's `scripts/enlist.sh` with the words it is
+  given and passes back the output and exit code, for example a three-line script that does
+  `ssh you@main-machine bash <kit folder>/scripts/enlist.sh "$@"`. Every chat there then shows the chip: it asks
+  `<command> flag` once a minute (`enlist.sh flag` prints the flag while enlisted, exit 0, and nothing while off,
+  exit 1), a press runs `<command> on` or `<command> off`, and a `?` after the name means this machine did not answer
+  and the chip shows its last answer. Nothing else changes: the second machine still places no work of its own. Never
+  name a second machine on the second machine for this (`KIT_SECOND_HOST`, `second_host`): it would start placing ITS
+  sessions here, and a machine that names one ignores `KIT_ENLIST_VIA`.
+- **The rule.** `bash scripts/where-to-run.sh session` prints `here` or `second`. Not enlisted: always `here`, with the
+  reason `second machine not enlisted: scripts/enlist.sh on`, and `--on second` is refused (exit 5). Enlisted: the
+  machine with the lower CPU busy share (the percent of its total compute that is busy, read from /proc/stat; a machine
+  that gives no such reading is judged by its 1-minute load average a core). A machine with less available
+  memory than the larger of 15% of its memory and 3072 MB takes nothing new, and nothing overrides that.
+  `bash scripts/where-to-run.sh --status` shows both machines and whether the second one is enlisted.
 - **The launch.** `bash scripts/recycle-sibling.sh <Name>` asks that rule for a name that does not run yet.
-  `--host <ssh target>` names the second machine yourself; `--here` keeps the session on this one. A session that
-  already runs is recycled where it is: on this machine in place, and a name that runs on the second machine is
-  recycled there (the script asks that machine first, so one name never runs twice).
+  `--host <ssh target>` names the second machine yourself (refused, exit 5, while it is not enlisted); `--here` keeps
+  the session on this one. A session that already runs is recycled where it is: on this machine in place, and a name
+  that runs on the second machine is recycled there, enlisted or not (the script asks that machine first, so one name
+  never runs twice and none is stranded).
+- **Image jobs (`draw`).** For an image server such as ComfyUI, put `draw_url: http://127.0.0.1:8188` (this machine's
+  server) and `second_draw_url: http://<second machine>:8188` in the team block. `bash scripts/where-to-run.sh draw`
+  prints `where-to-run: <here|second> (<reason>) <url>`: the second machine's server only while it is enlisted and its
+  busiest GPU is less busy than this machine's (`nvidia-smi`; a machine without it gives no GPU reading and never takes
+  a draw). The memory floor does not apply to draw: it measures CPU memory. No `draw_url`: one line, exit 64.
 - **Setup.** Run `/orcastration-kit:kit-init` again and answer "an additional server", or do it by hand:
   1. On the second machine: `sudo apt install -y openssh-server && sudo systemctl enable --now ssh` (a fresh desktop
      install has no ssh server), then install `tmux`, `python3` and Claude Code, run `claude` once and sign in, and
@@ -223,6 +248,7 @@ available memory decides whether it may start.
   3. On this machine: `bash scripts/where-to-run.sh --set-second you@address`, then
      `bash scripts/where-to-run.sh --check-second`. It names every step that is still missing, and tells "cannot
      reach the machine" apart from "no key".
+  4. Whenever you want it to take work: `bash scripts/enlist.sh on [HOURS]` (or the ENLIST/HOME chip).
 - **What works today.** Both machines must be Linux or WSL: the load reading comes from `/proc`. On another system
   the script says so in one line and every session starts on this machine, as before. A Windows machine joins through
   WSL, and needs WSL's mirrored networking (Windows 11) or a port forward plus a firewall rule first: `kit-init` prints both. A Mac as the second machine is not supported yet. Checks (gates) still run on the machine that starts them.

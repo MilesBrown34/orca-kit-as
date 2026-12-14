@@ -38,7 +38,16 @@ export type Snapshot = {
   quietAvail?: boolean
   /** The last failed press, shown as a red chip until `until` (epoch ms). */
   quietErr?: QuietErr | null
+  /** The second machine's switch (scripts/enlist.sh); null or absent = not configured (no chip). */
+  enlist?: EnlistState | null
+  /** False = its script is missing here or the project names no second machine, so the chip is hidden. */
+  enlistAvail?: boolean
+  /** The last failed enlist press, shown as a red chip until `until` (epoch ms). */
+  enlistErr?: QuietErr | null
 }
+
+/** Enlisted or not; `untilMs` = the end of a limited enlistment (epoch ms), null = no limit (or off). */
+export type EnlistState = { on: boolean; untilMs: number | null; /** The main machine did not answer: this is what it last said (KIT_ENLIST_VIA). */ unsure?: boolean }
 
 export type QuietErr = { wanted: boolean; msg: string; until: number }
 

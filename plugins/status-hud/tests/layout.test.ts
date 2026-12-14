@@ -146,3 +146,55 @@ test('the band\'s key says what the state marks mean', async () => {
   expect(key).toContain('○ idle')
   for (const cols of [120, 100]) for (const l of drawBand(view(), cols, 10)) expect(widthOf(l)).toBeLessThanOrEqual(cols)
 })
+
+// ---- the ENLIST/HOME chip (the second machine's switch, scripts/enlist.sh) -----------------------------------
+
+const ecfg = parseConfig({ quietModeOnCmd: 'a', quietModeOffCmd: 'b', enlistOnCmd: 'c', enlistOffCmd: 'd' }, '/h')
+const enlistChip = (v: View) => chips(v).find(c => /^ (ENLIST|HOME)\b/.test(c.label))
+
+test('enlist chip: HOME while off, ENLIST while on, the time left on a limited enlistment, pressable with both commands', () => {
+  expect(enlistChip(view({ cfg: ecfg }))).toBe(undefined)
+  const home = enlistChip(view({ cfg: ecfg, snap: { ...snap, enlist: { on: false, untilMs: null } } }))!
+  expect(home.label).toBe(' HOME ⏻ ')
+  expect(home.press).toBe('enlist')
+  const on = enlistChip(view({ cfg: ecfg, snap: { ...snap, enlist: { on: true, untilMs: null } } }))!
+  expect(on.label).toBe(' ENLIST ⏻ ')
+  expect(on.bg).not.toBe(home.bg)
+  const limited = enlistChip(view({ cfg: ecfg, now: 1_000, snap: { ...snap, enlist: { on: true, untilMs: 1_000 + 130 * 60_000 } } }))!
+  expect(limited.label).toBe(' ENLIST 2h10 ⏻ ')
+  const ranOut = enlistChip(view({ cfg: ecfg, now: 9_000_000, snap: { ...snap, enlist: { on: true, untilMs: 5_000 } } }))!
+  expect(ranOut.label).toBe(' HOME ⏻ ')
+  expect(enlistChip(view({ cfg, snap: { ...snap, enlist: { on: false, untilMs: null } } }))?.press).toBe(undefined)
+})
+
+test('enlist chip: hidden where it cannot work (no script, no second machine) unless already ON; a failed press is red', () => {
+  expect(enlistChip(view({ cfg: ecfg, snap: { ...snap, enlist: { on: false, untilMs: null }, enlistAvail: false } }))).toBe(undefined)
+  expect(enlistChip(view({ cfg: ecfg, snap: { ...snap, enlist: { on: true, untilMs: null }, enlistAvail: false } }))?.label).toContain('ENLIST')
+  const err = { wanted: true, msg: 'exit 70', until: 61_000 }
+  const c = enlistChip(view({ cfg: ecfg, now: 2_000, snap: { ...snap, enlist: { on: false, untilMs: null }, enlistErr: err } }))!
+  expect(c.label).toContain('ENLIST ✖ failed')
+  expect(c.bg).toBe('#6a1c22')
+  expect(c.press).toBe('enlist')
+  const gone = enlistChip(view({ cfg: ecfg, now: 61_000, snap: { ...snap, enlist: { on: false, untilMs: null }, enlistErr: err } }))!
+  expect(gone.label).toBe(' HOME ⏻ ')
+  expect(enlistChip(view({ cfg: ecfg, snap: { ...snap, enlist: { on: false, untilMs: null }, enlistAvail: false, enlistErr: err } }))).toBe(undefined)
+})
+
+test('enlist chip on a second machine (KIT_ENLIST_VIA): pressable with no commands set, a ? while the main machine did not answer, its own explanation', () => {
+  const vcfg = { ...parseConfig({}, '/h'), enlistViaEnv: 'reach-main' }
+  const home = enlistChip(view({ cfg: vcfg, snap: { ...snap, enlist: { on: false, untilMs: null } } }))!
+  expect(home.label).toBe(' HOME ⏻ ')
+  expect(home.press).toBe('enlist')
+  expect(enlistChip(view({ cfg: vcfg, snap: { ...snap, enlist: { on: false, untilMs: null, unsure: true } } }))!.label).toBe(' HOME ? ⏻ ')
+  expect(enlistChip(view({ cfg: vcfg, now: 1_000, snap: { ...snap, enlist: { on: true, untilMs: 1_000 + 130 * 60_000, unsure: true } } }))!.label).toBe(' ENLIST 2h10 ? ⏻ ')
+  const text = drawPane(view({ cfg: vcfg, snap: { ...snap, enlist: { on: false, untilMs: null } } }), 60).map(l => lineText(l).trim()).join(' ')
+  expect(text).toContain("ENLIST lets the main machine's team start new sessions and jobs on this machine")
+  expect(text).not.toContain('ENLIST lets the team')
+})
+
+test('the pane explains the enlist chip only while it shows; the quiet chip stays first', () => {
+  const v = view({ cfg: ecfg, snap: { ...snap, enlist: { on: false, untilMs: null } } })
+  expect(chips(v)[0]?.press).toBe('quiet')
+  expect(drawPane(v, 60).map(l => lineText(l).trim()).join(' ')).toContain('ENLIST lets the team start new sessions and jobs on the second machine')
+  expect(drawPane(view({ cfg: ecfg }), 60).map(lineText).join('\n')).not.toContain('ENLIST lets')
+})

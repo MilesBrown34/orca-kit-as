@@ -13,7 +13,7 @@ Two looks, one setting (`variant`):
 
 Only the sessions named in `showForNames` (default `Orca`, the kit's default seat; kit-init sets it to yours) draw it; every other session still runs the mod and writes its heartbeat, so the shown HUD lists all of them. `/hud band` or `/hud pane` in a hidden session shows it there until that session ends.
 
-Switch while running with `/hud band`, `/hud pane` or `/hud off`. The choice is remembered across sessions. `/hud quiet` toggles the kit's quiet mode. `/hud` alone prints a one-line summary.
+Switch while running with `/hud band`, `/hud pane` or `/hud off`. The choice is remembered across sessions. `/hud quiet` toggles the kit's quiet mode, `/hud enlist` the second machine's switch. `/hud` alone prints a one-line summary.
 
 ## What it shows
 
@@ -22,7 +22,7 @@ Switch while running with `/hud band`, `/hud pane` or `/hud off`. The choice is 
   A session that crosses the report mark **flashes red** for `flashSeconds`.
 - **Host**: CPU load against the thread count (with sparkline), RAM, disks, GPU utilization and temperature, VRAM.
 - **Windows commit limit** (WSL): amber at `commitWarnPct`, red at `commitCritPct`. This is a real failure mode: Windows hits its commit limit and stops the WSL VM while the Linux side looks fine, with nothing logged inside Linux.
-- **Chips**: WORK/QUIET (shown only where the kit's quiet-mode script exists; clickable when both commands are configured; red `failed` for a minute after a failed press), commit warning, sessions over the report mark, load high, session count.
+- **Chips**: WORK/QUIET (shown only where the kit's quiet-mode script exists; clickable when both commands are configured; red `failed` for a minute after a failed press), ENLIST/HOME (the second machine's switch, shown only where the kit's enlist script exists and a second machine is named, by `KIT_SECOND_HOST` or the team block's `second_host`; `ENLIST 2h10` shows the time left on a limited enlistment), commit warning, sessions over the report mark, load high, session count.
 
 ## How it works
 
@@ -113,6 +113,14 @@ The quiet-mode values above are the defaults: the flag file the kit's `scripts/q
 | `quietModeStatusCmd` | (none) | Alternative, used when the flag file is empty: exit code 0 means on. |
 | `quietModeOnCmd` / `quietModeOffCmd` | `bash scripts/quiet-mode.sh on` / `off` | Run by the Quiet Mode chip and `/hud quiet`. Both are needed for the chip to be clickable. |
 | `quietModeRequiresFile` | `scripts/quiet-mode.sh` | The chip shows only when this file exists in the session's directory (or quiet mode is already on). Empty always shows it. |
+| `enlistFlagFile` | `~/.orcastration-kit/runtime/enlist` | The flag the kit's `scripts/enlist.sh` writes, read every refresh (cheap check, preferred): enlisted or not, and until when. A leading `~` means your home. |
+| `enlistStatusCmd` | (none) | Alternative, used when the flag file is empty: exit code 0 means enlisted, e.g. `bash scripts/enlist.sh status --short`. |
+| `enlistOnCmd` / `enlistOffCmd` | `bash scripts/enlist.sh on` / `off` | Run by the ENLIST/HOME chip and `/hud enlist`. Both are needed for the chip to be clickable. `bash scripts/enlist.sh on 4` enlists for 4 hours at a time. |
+| `enlistRequiresFile` | `scripts/enlist.sh` | The chip shows only when this file exists in the session's directory and a second machine is named: `KIT_SECOND_HOST` (every project) or the team block's `second_host` (or the machine is already enlisted). Empty always shows it. |
+
+**What the ENLIST/HOME chip does and when you'll see it:** The chip is the switch for the kit's second machine. HOME (the default) keeps every new session and job on this machine, and the second machine is not even asked for its load; ENLIST lets `scripts/where-to-run.sh` place new ones there by load, as `scripts/enlist.sh on` does (`ENLIST 2h10` counts down an enlistment with an end time; at the end it is HOME again). Sessions already running on the second machine keep running either way. The chip appears only where `scripts/enlist.sh` exists in the session's directory and a second machine is named, by `KIT_SECOND_HOST` for every project or by the team block's `second_host` (or the machine is already enlisted). One machine, no chip. A failed press turns it red with `failed` for a minute, like the quiet chip; `/hud enlist` presses it.
+
+**The same chip on the second machine (`KIT_ENLIST_VIA`, off unless set):** the switch is the main machine's, so chats on the second machine show no chip. Set the environment variable `KIT_ENLIST_VIA` on the second machine to a command that runs the main machine's `scripts/enlist.sh` with the words it is given (`on`, `off`, `flag`) and passes back its output and exit code, and every chat there shows ENLIST/HOME for the main machine's switch, with no script, team block or option needed in the chat's directory. The HUD asks `<command> flag` at most once a minute for all chats together (the answer is kept in `enlist-main.json` in the status directory), a press runs `<command> on` or `<command> off` and asks again, and `HOME ?` or `ENLIST ?` means the main machine did not answer (the last answer is shown, and it is asked again after five minutes or at the next press). The commands run in the chat's directory. A machine that names a second machine of its own (`KIT_SECOND_HOST`) keeps its own switch and ignores the variable.
 
 The Quiet Mode chip is hidden unless a flag file or status command is configured and the script above exists here. It is a button: click it while the band has focus (click the band, or ctrl+x then tab), or use `/hud quiet`. `/hud help` explains it. If you use your own on/off commands, set `quietModeRequiresFile` to an empty value to keep the chip.
 

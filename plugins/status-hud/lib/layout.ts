@@ -3,9 +3,10 @@ import type { Config } from './config'
 import { C, type Col, type Run, Scr, bar, clamp, graph2, lpad, pad, spark, sprite, trunc } from './cells'
 import { commitLevel, fillLevel, flashPhase, isFlashing, loadLevel, type Level } from './thresholds'
 import { canToggle, QUIET_EXPLAIN } from './quietmode'
+import { canToggleEnlist, enlistExplain, leftText } from './enlist'
 
 export type View = { snap: Snapshot; cfg: Config; flash: Record<string, number>; sel: number; now: number }
-/** One drawn piece of a line; `press` makes it a Button (`quiet`, or `sel:<index>`). */
+/** One drawn piece of a line; `press` makes it a Button (`quiet`, `enlist`, or `sel:<index>`). */
 export type Seg = { runs: Run[]; press?: string }
 export type Line = Seg[]
 
@@ -35,6 +36,8 @@ export type Chip = { label: string; fg: Col; bg: Col; press?: string }
 
 /** Hidden when quiet mode is not configured, or when its script is missing here and it is not already ON (so an ON flag can still be turned off). */
 const quietChipShown = (snap: Snapshot): boolean => snap.quietMode !== null && (snap.quietAvail !== false || snap.quietMode === true)
+/** Hidden when enlist is not configured, or when it cannot work here (no script, no second machine) and it is not ON. */
+const enlistChipShown = (snap: Snapshot): boolean => snap.enlist != null && (snap.enlistAvail !== false || snap.enlist.on)
 
 export function chips(v: View): Chip[] {
   const out: Chip[] = []
@@ -46,6 +49,16 @@ export function chips(v: View): Chip[] {
     const err = snap.quietErr && v.now < snap.quietErr.until ? snap.quietErr : null
     const name = err ? (err.wanted ? 'QUIET' : 'WORK') : on ? 'QUIET mode' : 'WORK mode'
     out.push({ label: ` ${name}${err ? ' ✖ failed' : ''}${tog ? ' ⏻' : ''} `, fg: err || on ? C.white : C.bg, bg: err ? C.rD : on ? C.orange : C.green, ...(tog ? { press: 'quiet' } : {}) })
+  }
+  if (enlistChipShown(snap) && snap.enlist) {
+    // ENLIST (with the time left on a limited enlistment) while the second machine may take work, HOME while it may not.
+    const on = snap.enlist.on && (snap.enlist.untilMs === null || snap.enlist.untilMs > v.now)
+    const tog = canToggleEnlist(cfg)
+    const err = snap.enlistErr && v.now < snap.enlistErr.until ? snap.enlistErr : null
+    const left = on && snap.enlist.untilMs !== null ? ` ${leftText(snap.enlist.untilMs - v.now)}` : ''
+    // A trailing ? on a second machine's chip: the main machine did not answer, this is what it last said.
+    const name = err ? (err.wanted ? 'ENLIST' : 'HOME') : `${on ? `ENLIST${left}` : 'HOME'}${snap.enlist.unsure ? ' ?' : ''}`
+    out.push({ label: ` ${name}${err ? ' ✖ failed' : ''}${tog ? ' ⏻' : ''} `, fg: err ? C.white : on ? C.bg : C.tx, bg: err ? C.rD : on ? C.blue : C.gray, ...(tog ? { press: 'enlist' } : {}) })
   }
   const host = snap.host
   if (host?.commit) {
@@ -343,6 +356,7 @@ export function drawPane(v: View, cols: number): Line[] {
   }
   lines.push(row)
   if (quietChipShown(v.snap)) for (const t of wrap(QUIET_EXPLAIN, W - 2)) lines.push([one(` ${t}`, C.dim)])
+  if (enlistChipShown(v.snap)) for (const t of wrap(enlistExplain(v.cfg), W - 2)) lines.push([one(` ${t}`, C.dim)])
   return lines
 }
 
