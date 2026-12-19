@@ -8,7 +8,7 @@ import type { Io } from '../lib/io'
 import { ensureStatusDirs } from '../lib/ensureDir'
 import { newTickState, tick } from '../lib/tick'
 import { QUIET_EXPLAIN, quietFailure, quietNote, toggleQuietMode } from '../lib/quietmode'
-import { drawBand, drawPane, type Line, type View } from '../lib/layout'
+import { drawBand, drawPane, helpGroups, splitPaneHelp, type Line, type View } from '../lib/layout'
 
 const PANE = 'status-hud'
 const snapA = atom({ plugin: 'status-hud', key: 'snap' } as const, null)
@@ -153,28 +153,41 @@ function press($: Dollar, id: string): void {
   else if (id.startsWith('sel:')) void update($, selA, () => Number(id.slice(4)))
 }
 
-function paint($: Dollar, t: Table, lines: readonly Line[]) {
+/** The pane's help: the pointer on a chip that can be pressed reveals that chip's text at the pane's bottom (a hover group each). */
+type PaneHelp = { groups: readonly { scope: string; rows: readonly Line[] }[]; scopeOf: (press: string) => string; chipRows: readonly number[]; minRows: number | undefined }
+
+function paint($: Dollar, t: Table, lines: readonly Line[], help?: PaneHelp) {
   const { Box, Text, Button } = t
+  const row = (l: Line, i: number, key: string, scopeOf?: (press: string) => string) => (
+    <Box key={key}>
+      {l.map((sg, j) => {
+        const texts = sg.runs.map((r, k) => (
+          <Text key={`r${k}`} color={r.fg} {...(r.bg ? { backgroundColor: r.bg } : {})} bold={r.bold}>
+            {r.text}
+          </Text>
+        ))
+        return sg.press ? (
+          <Button key={`p-${sg.press}`} plain {...(scopeOf ? { hover: { scope: scopeOf(sg.press) } } : {})} onPress={() => press($, sg.press as string)}>
+            {texts}
+          </Button>
+        ) : (
+          <Text key={`s${i}-${j}`} wrap="truncate">
+            {texts}
+          </Text>
+        )
+      })}
+    </Box>
+  )
+  const rows = lines.map((l, i) => row(l, i, `l${i}`, help?.chipRows.includes(i) ? help.scopeOf : undefined))
+  if (!help) return <Box flexDirection="column">{rows}</Box>
+  // The text is out of the flow of the sections: a gap takes the room between, so showing it moves nothing above it.
   return (
-    <Box flexDirection="column">
-      {lines.map((l, i) => (
-        <Box key={`l${i}`}>
-          {l.map((sg, j) => {
-            const texts = sg.runs.map((r, k) => (
-              <Text key={`r${k}`} color={r.fg} {...(r.bg ? { backgroundColor: r.bg } : {})} bold={r.bold}>
-                {r.text}
-              </Text>
-            ))
-            return sg.press ? (
-              <Button key={`p-${sg.press}`} plain onPress={() => press($, sg.press as string)}>
-                {texts}
-              </Button>
-            ) : (
-              <Text key={`s${i}-${j}`} wrap="truncate">
-                {texts}
-              </Text>
-            )
-          })}
+    <Box flexDirection="column" {...(help.minRows ? { minHeight: help.minRows } : {})}>
+      {rows}
+      <Box flexGrow={1} />
+      {help.groups.map((g, n) => (
+        <Box key={`help${n}`} flexDirection="column" display="none" hover={{ scope: g.scope, display: 'flex' }}>
+          {g.rows.map((l, i) => row(l, lines.length + n * 100 + i, `h${n}-${i}`))}
         </Box>
       ))}
     </Box>
@@ -261,6 +274,13 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e, next) => {
     const v = await viewOf($)
     if (!v || !shown()) return next(e)
-    return paint($, $.ui.resolve(e) as unknown as Table, drawPane(v, e.props.bodyColumns))
+    const t = $.ui.resolve(e) as unknown as Table
+    const lines = drawPane(v, e.props.bodyColumns)
+    const sp = v.cfg.helpOnHover ? splitPaneHelp(lines) : null
+    if (!sp || sp.help.length === 0) return paint($, t, lines)
+    // Docked, the pane has the room's whole height, so the text rests on its last rows; inline the frame fits the tree and it follows the chips.
+    const p = e.props as { placement?: string; scroll?: { bodyRows?: number } }
+    const docked = p.placement === 'dock' || p.placement === 'full'
+    return paint($, t, sp.body, { ...helpGroups(sp, QUIET_EXPLAIN, 'quiet'), chipRows: sp.chipRows, minRows: docked ? p.scroll?.bodyRows : undefined })
   })
 }

@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 import { parseConfig } from '../lib/config'
-import { chips, drawBand, drawPane, lineText, modelBadge, sessionRow, spin, type Line, type View } from '../lib/layout'
+import { chips, drawBand, drawPane, lineText, modelBadge, sessionRow, spin, splitPaneHelp, helpGroups, ownHelp, HELP_ALL, HELP_OWN, HELP_REST, type Line, type View } from '../lib/layout'
 import type { Heartbeat, Snapshot } from '../types'
 
 const S = (name: string, k: number, state: Heartbeat['state'] = 'busy', account = 1): Heartbeat => ({ id: name, name, model: 'opus', account, tokens: k * 1000, window: 1_000_000, state, activity: 'doing a long thing that should truncate rather than wrap', at: 0 })
@@ -145,4 +145,74 @@ test('the band\'s key says what the state marks mean', async () => {
   expect(key).toContain('$ shell')
   expect(key).toContain('○ idle')
   for (const cols of [120, 100]) for (const l of drawBand(view(), cols, 10)) expect(widthOf(l)).toBeLessThanOrEqual(cols)
+})
+
+test('help on hover: the pane splits into its sections, the explanation text that ended it, and the chip rows above that text', () => {
+  const lines = drawPane(view(), 60)
+  const sp = splitPaneHelp(lines)
+  expect(sp.help.map(l => lineText(l).trim()).join(' ')).toContain('QUIET holds NEW test/gate runs while you use the machine; running ones finish')
+  expect(sp.body.map(lineText).join('\n')).not.toContain('QUIET holds')
+  expect(sp.body.length + sp.help.length).toBe(lines.length)
+  // the chip rows are the last lines left, and the pressable mode chip is on one of them
+  expect(sp.chipRows[sp.chipRows.length - 1]).toBe(sp.body.length - 1)
+  expect(sp.chipRows.some(i => sp.body[i]!.some(sg => sg.press === 'quiet'))).toBe(true)
+  for (const i of sp.chipRows) expect(lineText(sp.body[i]!)).not.toContain('MODE')
+})
+
+test('help on hover: buttons set apart from the chips below them (an empty line, a divider, or both) are still the chip rows of the text', () => {
+  const sp = splitPaneHelp(drawPane(view(), 60))
+  const buttons = sp.body[sp.chipRows[0]!]!
+  const run = buttons.find(sg => sg.press === 'quiet')!.runs[0]!
+  const blank: Line = [{ runs: [{ ...run, text: ' ', bg: null }] }]
+  const rule: Line = [{ runs: [{ ...run, text: '─ ACTIVITY ─────', bg: null }] }]
+  const info: Line = [{ runs: [{ ...run, text: ' 3 sessions ' }] }] // a chip nobody can press
+  for (const gap of [[blank], [rule], [blank, rule]]) {
+    const apart = splitPaneHelp([...sp.body, ...gap, info, info, ...sp.help])
+    expect(apart.help.length).toBe(sp.help.length)
+    expect(apart.body.length).toBe(sp.body.length + gap.length + 2)
+    expect(apart.chipRows[apart.chipRows.length - 1]).toBe(apart.body.length - 1)
+    expect(apart.chipRows.some(i => apart.body[i]!.some(sg => sg.press === 'quiet'))).toBe(true)
+    // the block starts at the buttons' row: the MODE divider above it and the rows over that are not chip rows
+    expect(apart.chipRows[0]).toBe(sp.chipRows[0]!)
+  }
+  // a wider gap, or a second one, ends the block: the text then belongs to chips nobody can press, and nothing is split
+  expect(splitPaneHelp([...sp.body, blank, rule, blank, info, ...sp.help]).help.length).toBe(0)
+  expect(splitPaneHelp([...sp.body, rule, info, rule, info, ...sp.help]).help.length).toBe(0)
+})
+
+test('help on hover splits nothing when no chip can be pressed, or when the pane ends on no text', () => {
+  const readOnly = view({ cfg: parseConfig({ quietModeStatusCmd: 'true' }, '/h') })
+  const ro = drawPane(readOnly, 60)
+  expect(ro.map(lineText).join('\n')).toContain('QUIET holds')
+  expect(splitPaneHelp(ro)).toEqual({ body: ro, help: [], chipRows: [] })
+  const none = drawPane(view({ snap: { ...snap, quietMode: null } }), 60)
+  expect(splitPaneHelp(none)).toEqual({ body: none, help: [], chipRows: [] })
+  expect(splitPaneHelp([])).toEqual({ body: [], help: [], chipRows: [] })
+})
+
+test('help on hover, a text for each button: the mode chip shows its own explanation, every other button the rest', () => {
+  const text = (t: string): Line => [{ runs: [{ text: ` ${t}`, fg: '#666', bg: null, bold: false }] }]
+  const chipRow = (...press: (string | undefined)[]): Line => press.map(p => ({ runs: [{ text: ' chip ', fg: '#000', bg: '#0f0', bold: true }], ...(p ? { press: p } : {}) }))
+  const own = 'ALPHA holds new runs. BETA lets them start. Click the chip to switch.'
+  const help = [text('ALPHA holds new runs. BETA'), text('lets them start. Click the chip'), text('to switch.'), text('GAMMA does another thing, in'), text('two lines.')]
+  expect(ownHelp(help, own)).toEqual({ own: help.slice(0, 3), rest: help.slice(3) })
+  expect(ownHelp(help.slice(3), own)).toEqual({ own: [], rest: help.slice(3) })
+  // two buttons: each has its group
+  const two = helpGroups({ body: [chipRow('mode', 'other', undefined)], help, chipRows: [0] }, own, 'mode')
+  expect(two.groups).toEqual([{ scope: HELP_OWN, rows: help.slice(0, 3) }, { scope: HELP_REST, rows: help.slice(3) }])
+  expect([two.scopeOf('mode'), two.scopeOf('other')]).toEqual([HELP_OWN, HELP_REST])
+  // one side without a button, or nothing to tell apart: one group, so no text is left unreadable
+  for (const sp of [
+    { body: [chipRow('mode')], help, chipRows: [0] },
+    { body: [chipRow('other')], help, chipRows: [0] },
+    { body: [chipRow('mode', 'other')], help: help.slice(0, 3), chipRows: [0] },
+    { body: [chipRow('mode', 'other')], help: help.slice(3), chipRows: [0] },
+  ]) {
+    const one = helpGroups(sp, own, 'mode')
+    expect(one.groups).toEqual([{ scope: HELP_ALL, rows: sp.help }])
+    expect(one.scopeOf('mode')).toBe(HELP_ALL)
+  }
+  // the real pane: the quiet text is found whole in what the pane wrapped
+  const sp = splitPaneHelp(drawPane(view(), 44))
+  expect(ownHelp(sp.help, 'QUIET holds NEW test/gate runs while you use the machine; running ones finish. WORK lets them start normally. Click the chip to switch.').rest).toEqual([])
 })

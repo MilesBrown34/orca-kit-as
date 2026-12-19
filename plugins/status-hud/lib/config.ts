@@ -23,6 +23,8 @@ export type Config = {
   quietOffCmd: string
   /** The file (relative to the session directory, or absolute) the on/off commands need; the chip is hidden without it. Empty skips the check. */
   quietRequiresFile: string
+  /** The pane's explanation lines (the text under the MODE chips) leave the flow: drawn at the pane's bottom, only while the pointer is on a chip that can be pressed. */
+  helpOnHover: boolean
 }
 
 const num = (v: unknown, d: number, min = 0): number =>
@@ -54,5 +56,6 @@ export function parseConfig(o: PluginOptions, home: string): Config {
     quietOnCmd: str(o.quietModeOnCmd).trim(),
     quietOffCmd: str(o.quietModeOffCmd).trim(),
     quietRequiresFile: str(o.quietModeRequiresFile, 'scripts/quiet-mode.sh').trim(),
+    helpOnHover: o.helpOnHover === true,
   }
 }

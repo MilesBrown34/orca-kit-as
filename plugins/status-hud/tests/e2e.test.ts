@@ -65,6 +65,47 @@ test('Quiet Mode chip: press runs the configured command (mocked)', { options: {
   expect(seen()).toBe(true)
 })
 
+const QUIET_ON = { quietModeOnCmd: 'bash g.sh on', quietModeOffCmd: 'bash g.sh off', quietModeStatusCmd: 'false' }
+const mountPane = ($: any, props: object = {}) =>
+  $.ui.mount({ plugin: 'status-hud', surface: 'terminal', component: 'Pane', requestId: 'status-hud', props: { bodyColumns: 60, ...props } as never })
+
+test('pane help, the default: the explanation text is printed under the chips, nothing is hidden', { options: QUIET_ON }, async ($, on) => {
+  const w = world(on)
+  w.files.set('/x/scripts/quiet-mode.sh', '')
+  await $.session.start(START)
+  await w.clock.advance(500)
+  const tree = JSON.stringify(await (await mountPane($)).drawn())
+  expect(tree).toContain('QUIET holds NEW')
+  expect(tree).not.toContain('"display":"none"')
+  expect(tree).not.toContain('status-hud-help')
+})
+
+test('pane help on hover: the text is drawn hidden after the sections, and the pointer on the mode chip reveals it', { options: { ...QUIET_ON, helpOnHover: true } }, async ($, on) => {
+  const w = world(on)
+  w.files.set('/x/scripts/quiet-mode.sh', '')
+  await $.session.start(START)
+  await w.clock.advance(500)
+  const pane = await mountPane($, { placement: 'dock', scroll: { bodyRows: 50 } })
+  const tree = JSON.stringify(await pane.drawn())
+  // the text is still in the tree, once, inside the one hidden Box that the hover group reveals
+  expect(tree.split('QUIET holds NEW').length - 1).toBe(1)
+  expect(tree.split('"display":"none"').length - 1).toBe(1)
+  const hidden = tree.indexOf('"display":"none"')
+  expect(tree.indexOf('QUIET holds NEW')).toBeGreaterThan(hidden)
+  expect(tree.indexOf('MODE')).toBeLessThan(hidden)
+  expect(tree).toContain('"hover":{"scope":"status-hud-help","display":"flex"}')
+  // the chip that can be pressed is in that group; a session row's button is not
+  expect(tree.split('"hover":{"scope":"status-hud-help"}').length - 1).toBe(1)
+  expect(tree).toContain('"minHeight":50')
+  // it still works as a button
+  await pane.press({ key: 'p-quiet' })
+  expect(w.ran.some(a => a[0] === 'sh' && a[2] === 'bash g.sh on')).toBe(true)
+  // inline the frame fits the tree: no height is asked for
+  await pane.unmount()
+  const inline = await mountPane($, { placement: 'inline', scroll: { bodyRows: 50 } })
+  expect(JSON.stringify(await inline.drawn())).not.toContain('minHeight')
+})
+
 test('the heartbeat never carries the prompt text, a raw command, a path or a URL; the file is chmod 600 and the dir 700', { options: { refreshSeconds: 1 } }, async ($, on) => {
   let during = ''
   let w!: ReturnType<typeof world>
