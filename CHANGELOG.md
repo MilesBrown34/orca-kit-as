@@ -3,6 +3,7 @@
 
 Newest first. Everything below the closing marker is Artekka's changelog, unchanged.
 
+- **Changed, the GitHub check on a fork.** The `test` job may run 60 minutes (the kit's own suite takes about 28 of its 30, and a fork with more test files was cancelled with no test red), and the `station` job runs only where the repo is not a fork (its dependency audit can only be cleared in the kit's own repo). Also: the status HUD's activity test no longer feeds a made-up curl login header, which the gitleaks job flagged. (PRS 2026-12-21)
 - **Added, tabs: this machine's own terminal.** `terminal: <backend>` in `~/.orcastration-kit/team-defaults` picks how session windows open on this machine only; for example `wsl-wt` keeps Windows Terminal tabs on a WSL that has tmux, where the kit opens a detached tmux session since 0.23.0. It is a preference: skipped when that backend cannot run in the session (over ssh), and never copied into a project's `team:` block; `--terminal`, the block's own `terminal:` and a session inside tmux still win. (PRS 2026-12-21)
 - **Added, status HUD: the pane's help text on hover.** New setting `helpOnHover` (off by default): the explanation text under the MODE chips leaves the section and rests at the bottom of the pane, shown only while the pointer is on a chip that can be pressed. (PRS 2026-12-18)
 - **Changed, status HUD groups: the buttons stay together.** In the `groups` layout every chip that can be pressed sorts before the session count, so a second switch sits beside the mode chip. (PRS 2026-12-18)
