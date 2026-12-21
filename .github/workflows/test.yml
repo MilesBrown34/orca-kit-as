@@ -23,7 +23,8 @@ jobs:
   # Known cost, a candidate for its own change: the double run inside no-real-tmux.test.sh.
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 60, not 30: a copy of the kit that carries more test files than the kit itself no longer fits in 30 minutes.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
