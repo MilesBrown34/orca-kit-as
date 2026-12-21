@@ -3,6 +3,7 @@
 
 Newest first. Everything below the closing marker is Artekka's changelog, unchanged.
 
+- **Added, tabs: this machine's own terminal.** `terminal: <backend>` in `~/.orcastration-kit/team-defaults` picks how session windows open on this machine only; for example `wsl-wt` keeps Windows Terminal tabs on a WSL that has tmux, where the kit opens a detached tmux session since 0.23.0. It is a preference: skipped when that backend cannot run in the session (over ssh), and never copied into a project's `team:` block; `--terminal`, the block's own `terminal:` and a session inside tmux still win. (PRS 2026-12-21)
 - **Added, status HUD: the pane's help text on hover.** New setting `helpOnHover` (off by default): the explanation text under the MODE chips leaves the section and rests at the bottom of the pane, shown only while the pointer is on a chip that can be pressed. (PRS 2026-12-18)
 - **Changed, status HUD groups: the buttons stay together.** In the `groups` layout every chip that can be pressed sorts before the session count, so a second switch sits beside the mode chip. (PRS 2026-12-18)
 - **Fixed: the context window comes from the launch line, not the env block.** The skills and templates told sessions to pass `--window` from the env block, which can show the bare model id on a 1M launch and overrides `ctx-fill.py`'s own launch-line reading; now `ctx-fill.py <uuid>` alone, `--window` only when it prints UNKNOWN (extra `window-launch`). (PRS 2026-12-13)
