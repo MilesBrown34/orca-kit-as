@@ -24,9 +24,10 @@ export class Scr {
     }
     return x
   }
-  runs(y: number): Run[] {
+  /** The row's cells as runs of one look; `from`/`to` take a slice of the row (a Button's share of a line). */
+  runs(y: number, from = 0, to = this.w): Run[] {
     const out: Run[] = []
-    for (const c of this.cells[y] ?? []) {
+    for (const c of (this.cells[y] ?? []).slice(from, to)) {
       const last = out[out.length - 1]
       if (last && last.fg === c.fg && last.bg === c.bg && last.bold === c.bold) last.text += c.ch
       else out.push({ text: c.ch, fg: c.fg, bg: c.bg, bold: c.bold })
