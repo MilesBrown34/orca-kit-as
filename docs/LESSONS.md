@@ -312,6 +312,7 @@ kit's whole reason to exist.
     reported a believable but wrong fill for their whole run.
     *Seen: 18 (last 2026-12-13)*
     *Home: scripts/ctx-fill.py, reads the launch line; tests/ctx-fill.test.sh (2026-11-14)*
+    *Home: scripts/ctx-fill.py, says when the transcript is another session's; tests/launched-window.test.sh (2026-12-22)*
 
 38. **Measure the right object.** Identify a session from an authoritative id, never "most
     recently modified". Checking a property of the wrong object raises confidence, not accuracy.
@@ -1371,6 +1372,7 @@ or a human catching what the checks had passed.*
     wrongly accepted input fails every later absence check, and the extra reds look like breadth.
     *Seen: 12 (last 2026-12-12)*
     *Home: skills/falsify/SKILL.md, "A refusal case is refused for its own reason" (2026-11-14)*
+    *Home: skills/falsify/run-mutant.sh; tests/run-mutant.test.sh (2026-12-22)*
 
 174. **A mutant's prediction lists every check that reaches the mutated line.** Plants, other
     fixtures and each clause of a branch included, with the term that binds at the measured state
@@ -1485,6 +1487,7 @@ or a human catching what the checks had passed.*
 193. **Print each case as it runs and count a crash as its own fail.** A summary printed at the
     end vanishes when the run dies.
     *Seen: 2 (last 2026-12-12)*
+    *Home: skills/falsify/run-mutant.sh; tests/run-mutant.test.sh (2026-12-22)*
 
 194. **Bisect a slow end-to-end red by diffing the green and red logs to the failing step.** Then
     replay that step from saved state with a harness proven equal to the full check at both ends.
@@ -1774,6 +1777,7 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-22):* An anchor read through `$(…)` loses its trailing newline, so it can match
     twice or leave an empty block: anchor on text that ends mid-line, or include the next line.
     *Seen: 2 (last 2026-12-12)*
+    *Home: skills/falsify/run-mutant.sh; tests/run-mutant.test.sh (2026-12-22)*
 
 248. **A liveness check by pid also checks the process name.** Pids are reused within minutes.
     PRS (2026-11-14): A pid file is trusted only after the command line proves it is this program
@@ -1933,6 +1937,7 @@ or a human catching what the checks had passed.*
     orient; a seat that adds a resume note to a brief removes it before the READ, and an exposed
     reader says so in its verdict.
     *Seen: 6 (last 2026-12-19)*
+    *Home: skills/orient-brief/brief.sh, --reader leaves out STATUS.md; tests/orient-read.test.sh (2026-12-22)*
 
 276. **A lane you wait on is watched.** Subscribe to its idle notice and check its verdict file; a
     sibling can die mid-row with no message, and a turn that ends on "next I will" with no tool
@@ -2523,6 +2528,7 @@ or a human catching what the checks had passed.*
     which refuses the whole command, setup included; write such a probe with the file tool, and make
     fresh file names instead of deleting old ones.
     *Seen: 5 (last 2026-12-21)*
+    *Home: hooks/lib/blocklog.py, git-guard.sh, secrets-guard.sh, "nothing in this command ran"; tests/hook-block-log.test.sh (2026-12-22)*
 
 371. **A tool that installs a git hook writes into the repo's own hooks folder, never through a
     link.** With a global hooks setting, `--git-path hooks` names a folder every repo shares, and
@@ -3230,6 +3236,7 @@ or a human catching what the checks had passed.*
     only "trim the disk" deleted the shared scratch folder that held a paused row's only notes. A
     cleanup lists which open rows own a folder before deleting it.
     *Seen: 2 (last 2026-12-13)*
+    *Home: skills/orchestrate/SKILL.md §4 (2026-12-22)*
 
 489. **A report that merges several review files places each finding by its own row (its trace cell,
     its tags), never by a file's summary header, and states the per-file counts both ways when they
@@ -3786,6 +3793,7 @@ or a human catching what the checks had passed.*
     command refused 16 real calls, one first cut refused 308, most by reading "my parser gave up" as
     "dangerous", 2026-12-12.
     *Seen: 2 (last 2026-12-12)*
+    *Home: .claude/rules/command-guards.md, loaded with the hook files (2026-12-22)*
 
 578. **Before two prototype designs are compared by their replay cost, each real refusal is labelled
     inherent, by rule, or prototype bug.** Raw counts rank the options by bug density, not by
@@ -3800,6 +3808,7 @@ or a human catching what the checks had passed.*
     *Provenance:* in a kit project two random generators found 0 on the commit that had the fault;
     editing the known shapes found 18 in 400, then 0 in 3,000 on the fix, 2026-12-12.
     *Seen: 2 (last 2026-12-12)*
+    *Home: .claude/rules/command-guards.md, loaded with the hook files (2026-12-22)*
 
 580. **"No regression against the installed version" is shown by a generated-input run of old and new
     side by side, with each flip checked in the real program and the reversed pair as its sanity
@@ -3816,6 +3825,7 @@ or a human catching what the checks had passed.*
     *Provenance:* three READs of command guards in a kit project, each with a false "runs nothing"
     or "never reaches", 2026-12-13.
     *Seen: 3 (last 2026-12-13)*
+    *Home: .claude/rules/command-guards.md, loaded with the hook files (2026-12-22)*
 
 582. **A flip from refused to passed is harmless only when it is proven for the whole class: put the
     worst payload in the slot that changed and run it in the real program on a canary.** A fuzz
@@ -3828,6 +3838,7 @@ or a human catching what the checks had passed.*
     code's own easiest way in: the same attempt can be refused there for an unrelated reason, and an
     old gap then reads as new.
     *Seen: 2 (last 2026-12-13)*
+    *Home: .claude/rules/command-guards.md, loaded with the hook files (2026-12-22)*
 
 583. **A guard with a time limit is timed as part of its verdict: every recorded call through old and
     new side by side in one run, on the same load, with the slowest calls and each flip that names
@@ -3837,6 +3848,7 @@ or a human catching what the checks had passed.*
     *Provenance:* a guard train in a kit project was held before install: its decisions were clean
     while slow calls took twice as long and one crossed the limit, 2026-12-13.
     *Seen: 3 (last 2026-12-13)*
+    *Home: .claude/rules/command-guards.md, loaded with the hook files (2026-12-22)*
 
 584. **"The shared log did not change" is proven by the run's own marker (no line carries it) or by
     counting the redirected opens inside the process, never by the log's size or hash.** Other live
@@ -3845,6 +3857,7 @@ or a human catching what the checks had passed.*
     *Provenance:* three proofs in a kit project; one log grew 840 bytes during a clean 33,000-call
     replay, 2026-12-12.
     *Seen: 3 (last 2026-12-12)*
+    *Home: .claude/rules/command-guards.md, loaded with the hook files (2026-12-22)*
 
 585. **To find which test writes a file when no system-call tracer is installed, run the suite under
     a launcher that adds a Python audit hook and starts every Python child through itself.** The
@@ -3864,6 +3877,7 @@ or a human catching what the checks had passed.*
     shapes, three in one night, and judging both views closed the class for 13 false refusals,
     2026-12-13.
     *Seen: 3 (last 2026-12-13)*
+    *Home: .claude/rules/command-guards.md, loaded with the hook files (2026-12-22)*
 
 587. **Text a new reader adds for the checks is judged as a view of its own, and each checker applies
     the old reading at the place where it reads.** Added text can switch off a check that looks at
@@ -3873,6 +3887,7 @@ or a human catching what the checks had passed.*
     *Provenance:* a command guard in a kit project let two refused lines pass through here-document
     text it had added itself, 2026-12-12.
     *Seen: 2 (last 2026-12-12)*
+    *Home: .claude/rules/command-guards.md, loaded with the hook files (2026-12-22)*
 
 588. **A checker that drops text it judges harmless (a comment, a here-document body, a quoted
     string) is attacked on where that text ends, in the real interpreter, not only on what it
@@ -3882,6 +3897,7 @@ or a human catching what the checks had passed.*
     *Provenance:* two guards in a kit project; the delimiter shape outlived one fix round and closed
     only with the cut, 2026-12-13.
     *Seen: 2 (last 2026-12-13)*
+    *Home: .claude/rules/command-guards.md, loaded with the hook files (2026-12-22)*
 
 589. **"Harmless" is proven for each program together with its options, never for a program name or a
     flag alone.** A program on a harmless list reads a file named in its input or runs its output
@@ -3890,6 +3906,7 @@ or a human catching what the checks had passed.*
     *Provenance:* in a kit project a plain read of a key file passed behind a listed program, and a
     config tool given a help flag still wrote its value, 2026-12-13.
     *Seen: 2 (last 2026-12-13)*
+    *Home: .claude/rules/command-guards.md, loaded with the hook files (2026-12-22)*
 
 590. **A test that decides whether a stricter check runs reads its input as the guarded checks do:
     after quote removal, path normalising and the working folder, never as raw text.** Every
@@ -3904,6 +3921,7 @@ or a human catching what the checks had passed.*
     *Provenance:* a write guard in a kit project refused 14 real calls, and its first fix then
     opened that second hole, 2026-12-13.
     *Seen: 2 (last 2026-12-13)*
+    *Home: .claude/rules/command-guards.md, loaded with the hook files (2026-12-22)*
 
 592. **The option table for a typed command that is really a shell function or wrapper is the union
     of every program it can run, with unknown or conflicting options treated as unsure.** The same
@@ -3930,6 +3948,7 @@ or a human catching what the checks had passed.*
     one. A guard against deliberate evasion has no last round (see 302).
     *Provenance:* three guards in a kit project, one with five rounds in a day, 2026-12-13.
     *Seen: 3 (last 2026-12-13)*
+    *Home: skills/orchestrate/SKILL.md §5 (2026-12-22)*
 
 ## Predictions, survivors and REDs (harvest 2026-12-22)
 
@@ -3940,6 +3959,7 @@ or a human catching what the checks had passed.*
     *Provenance:* three falsify runs in a kit project missed their predictions this way; three of 24
     mutants in one survived because an earlier step did their work, 2026-12-13.
     *Seen: 3 (last 2026-12-13)*
+    *Home: skills/falsify/SKILL.md, Rules (2026-12-22)*
 
 597. **When two pieces each seem removable because the other covers for it, test with both removed;
     then keep one, instead of writing a contrived case to save both.** "Adds nothing" holds only one
@@ -3947,6 +3967,7 @@ or a human catching what the checks had passed.*
     *Provenance:* two extra readings of a command in a kit project each lost 0 refusals in 3,000
     lines when removed alone, and 10 when removed together, 2026-12-12.
     *Seen: 2 (last 2026-12-12)*
+    *Home: skills/falsify/SKILL.md, Rules (2026-12-22)*
 
 598. **A mutant that switches off a whole check and reddens only tests that count calls is reported
     as "no decision changes".** Those tests show that the check runs, not that anything depends on
@@ -3991,6 +4012,7 @@ or a human catching what the checks had passed.*
     *Provenance:* three merges in a kit project: 22 lines passed that one parent refused, a row
     crashed on a third of its fuzz lines, and main went red on a pair of green rows, 2026-12-13.
     *Seen: 3 (last 2026-12-13)*
+    *Home: skills/orchestrate/SKILL.md §6 (2026-12-22)*
 
 605. **A row that adds a project or code folder first greps the tests for scans that walk the whole
     tree, and names each one it will turn red, so the seat approves those test edits before the
@@ -4061,6 +4083,7 @@ or a human catching what the checks had passed.*
     *Provenance:* a stale-lock test and two install tests in a kit project; 20 of 20 install runs
     were green with the program dead, 2026-12-21.
     *Seen: 2 (last 2026-12-21)*
+    *Home: skills/falsify/SKILL.md, Rules (2026-12-22)*
 
 614. **A test of "after X happens" reaches that state through the production code that makes it,
     never from hand arithmetic or a fixture built in the end state.** The hand-made state matches
@@ -4069,6 +4092,7 @@ or a human catching what the checks had passed.*
     *Provenance:* twice in a kit project: a window position computed by hand, and an item built
     already closed while a real close left the page's old status standing, 2026-12-20.
     *Seen: 2 (last 2026-12-20)*
+    *Home: skills/falsify/SKILL.md, Rules (2026-12-22)*
 
 615. **A check that something never happens (no reload, no write, no message) watches longer than
     every delay the code can wait before doing it.** A shorter watch sees nothing either way, so a
@@ -4112,6 +4136,7 @@ or a human catching what the checks had passed.*
     *Provenance:* three drivers in a kit project mis-scored 1, 2 and 3 mutants, each found by
     reading the saved output, 2026-12-13.
     *Seen: 3 (last 2026-12-13)*
+    *Home: skills/falsify/run-mutant.sh; tests/run-mutant.test.sh (2026-12-22)*
 
 621. **A mutant that survives "by design" is a claim: prove it in the real program before writing it
     down, or add the kill case.** The argument rests on what you believe the program does, and a
@@ -4156,6 +4181,7 @@ or a human catching what the checks had passed.*
     *Provenance:* an audit in a kit project found one named spec nowhere, and a study brief gave two
     of a former seat's plans as the human's, 2026-12-20.
     *Seen: 2 (last 2026-12-20)*
+    *Home: skills/orchestrate/SKILL.md §11 (2026-12-22)*
 
 627. **Every row gets a brief file before its assign message, even a two-line one.** A row handed
     over by message alone leaves the fresh reader without a contract to check against.
@@ -4276,6 +4302,7 @@ or a human catching what the checks had passed.*
     *Provenance:* a copied program in a kit project: green at home, about 300 tests red on the first
     run from the receiving project, 2026-12-22.
     *Seen: 2 (last 2026-12-22)*
+    *Home: skills/orient-read/SKILL.md, step 8 (2026-12-22)*
 
 646. **A check or installer that meets live state is tried on that state before hand-off: read the
     live value once, read-only, and run the copy's own gate on a scratch clone of the real tree.** A
@@ -4284,6 +4311,7 @@ or a human catching what the checks had passed.*
     *Provenance:* two rows in a kit project whose toy fixtures passed while the real tree or the
     live check would have gone red at the merge, 2026-12-20.
     *Seen: 2 (last 2026-12-20)*
+    *Home: skills/orient-read/SKILL.md, step 8 (2026-12-22)*
 
 647. **A test runner you write proves that each test ended and that the run reached its own end; a
     printed `Ran N … OK` and exit 0 prove neither.** A process that leaves from inside a test or a
