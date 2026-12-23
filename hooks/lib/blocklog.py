@@ -12,7 +12,8 @@ a hook bare {tool_name, tool_input} writes nothing, so a test run never fills th
 
 Use it from a hook's entry point, so no refusal site needs its own call:
     sys.exit(load_lib("blocklog").run(main, "my-guard"))
-run() calls main(), lets the hook's own stdout and stderr through unchanged (a tee), and logs when the hook
+run() calls main(), lets the hook's own stdout and stderr through unchanged (a tee), adds one stderr line (NOTHING_RAN) after an
+exit-2 refusal of a live Bash call, and logs when the hook
   * returned or exited 2 (a PreToolUse refusal), or
   * printed {"decision": "block", ...} (a Stop hook block), or
   * printed "permissionDecision": "deny" (a PreToolUse JSON denial).
@@ -27,6 +28,8 @@ import os
 import sys
 
 MAX_REASON = 300
+# A refusal reads as if one step failed, while the whole command was skipped: a chained copy, edit or log write is silently missing.
+NOTHING_RAN = "Nothing in this command ran, its other parts included (files, folders, logs): run those in a call of their own."
 
 
 def log_path():
@@ -105,13 +108,14 @@ def _json_block(out):
 
 def run(main, hook):
     """Call main() with a tee on stdout and stderr; log a block; return main's exit code."""
-    session = ""
+    session = tool = ""
     try:
         text = sys.stdin.read()
         sys.stdin = io.StringIO(text)  # main() reads the same text
         obj = json.loads(text)
         if isinstance(obj, dict) and isinstance(obj.get("session_id"), str):
             session = obj["session_id"].strip()
+            tool = obj.get("tool_name")
     except Exception:
         pass
     out, err = _Tee(sys.stdout), _Tee(sys.stderr)
@@ -131,6 +135,8 @@ def run(main, hook):
                 log_block(hook, hit[1], hit[0], session)
             elif (0 if rc is None else rc) == 2:
                 log_block(hook, err.copy.getvalue() or out.copy.getvalue(), "exit2", session)
+                if tool == "Bash":
+                    print(NOTHING_RAN, file=sys.stderr)
     except Exception:
         pass
     return rc
