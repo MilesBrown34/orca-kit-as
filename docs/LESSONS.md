@@ -4508,3 +4508,4 @@ numbered lessons above (or one marked addition to an existing lesson), empties t
 the date.
 
 - A plugin's own commands are allowed by one small permission hook that matches the whole command, never by a wide `allowed-tools` rule in a skill. Why: the skill's rule ends with the turn that called it, so the user is asked again while they are elsewhere, and with a `*` it also allows the commands that delete or overwrite. Case: 2026-12-22, a board plugin.
+- A test of a repair lets the code make the repaired state, and the sequence (break, run, mend, run) is run once with the real tool before its stand-in is written. Why: a test that writes the healed file by hand passes while the real tool never heals it. Case: 2026-12-22, a launcher's import check; its independent read caught it.
