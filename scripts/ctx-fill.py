@@ -475,6 +475,17 @@ def detect():
     sys.exit("REFUSING TO GUESS: no authoritative session id (never the newest transcript).\n" + no_source_hint())
 
 
+def note_other_session(path):
+    """One stderr line when the caller named a transcript that is not its own: a session that passes the newest log's id reports a
+    believable fill of somebody else's. Only the live registry id counts as "own" (the env id can be stale after a /clear), so
+    without a registry reading nothing is said. The seat measuring a sibling sees the line too; it is true there as well."""
+    own = launched_window.from_env().get("session_id")
+    named = os.path.basename(path)[: -len(".jsonl")]
+    if isinstance(own, str) and UUID_RE.match(own) and UUID_RE.match(named) and named != own:
+        print(f"NOTE: {named[:8]} is ANOTHER session's transcript; yours is {own[:8]}. Never report this as your own fill: "
+              "for that, run ctx-fill.py with no session argument.", file=sys.stderr)
+
+
 def use_project_marks(cwd=None):
     """Move the 1M marks to the project's `context_marks` key (if it has a valid one); a malformed key prints ONE warning line."""
     global LARGE_MARKS
@@ -531,6 +542,8 @@ def main():
         print(f"(identified from {via})")
     if not path or not os.path.exists(path):
         sys.exit(f"No such session transcript: {argv[0] if argv else '?'} (looked under {PROJECTS} on {socket.gethostname()}; a session on another machine is not searched)")
+    if argv:
+        note_other_session(path)
     # No --window: the window this very session was launched with (its claude --model argv), but only when `path` IS this
     # session; any other transcript keeps the old rule (refuse to guess). An explicit --window (or CTX_WINDOW) always wins.
     if window is None:
