@@ -40,6 +40,10 @@ kit's whole reason to exist.
    lands somewhere non-obvious (a held branch), the status doc must say so, with the
    branch name and the reason it's held.
    *Provenance:* origin-project ADR-0041 near-miss, 2026-08-08.
+   *PRS (2026-12-22):* Before a status doc calls a finding "not started", compare its id with the
+   item list of every open brief and quote the brief's line for each match: a refresh against merged
+   work alone listed 13 findings as free that open rows already held, and a match made from the
+   board's summary placed one in a brief that never named it.
 
 ## Verification
 
@@ -768,6 +772,9 @@ came from a verifier finding or a falsify run that went red where the builder ex
     a thick foreign stroke was read the wrong way round, and the rule was confirmed on false hits.
     *PRS (2026-12-22):* A fix that passes a check by picking the look automatically (a frame colour
     chosen to beat the check) is looked at at native size first; it can pass and look worse.
+    *PRS (2026-12-22):* The same for a layout or drawing engine: before GREEN its output is rendered
+    once on realistic data and looked at. Checks for inside, no overlap and linked-closer all passed
+    on a picture with every dot piled on its bubble's rim.
     *Seen: 2 (last 2026-12-03)*
 
 91. **Prove a new check red on the artifact the human actually rejected, not only on a made-up
@@ -1185,6 +1192,9 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-04):* A new pin that asserts only the outcome ("money +0") still passes when its
     setup silently stops applying: delete the setup as a probe, prediction first, and put the
     premise in the assertion.
+    *PRS (2026-12-22):* A "nothing changed" check reads its baseline before the event it judges,
+    after a neutral one, and is falsified with every form of that event: a start count moved to
+    after the first bad answer already held the retry it was meant to catch.
     *Seen: 3 (last 2026-11-08)*
 
 154. **A check that dereferences what the mutant removed never runs, and one that clears a cache
@@ -1236,6 +1246,9 @@ or a human catching what the checks had passed.*
     rest pose a garment following the wrong bones passes.
     *PRS (2026-12-04):* A geometry check is judged on the mesh density that ships; a coarse mesh
     showed about a quarter of the crossings.
+    *PRS (2026-12-22):* A fix for a fault in a packaged program is proven in the packaged program,
+    beside a control run that still fails: a runtime list that was full under the test runner was
+    empty in the one-file build, so a fix that passed its unit test did nothing.
 
 160. **A fit or clearance check measures the real worst case.** The longest text the code can
     build, the fullest and emptiest state, every node kind, every start state, every width, every
@@ -1353,6 +1366,9 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-22):* A loop that proves known-bads counts only the check's exact fail code: an
     uncaught crash also exits 1 and scores as a proven fail, so a check tool exits 2 on any error
     of its own.
+    *PRS (2026-12-22):* A refusal test whose cases share one store asserts that each refusal left
+    the store unchanged (compared before and after), never that the record is absent: the first
+    wrongly accepted input fails every later absence check, and the extra reds look like breadth.
     *Seen: 12 (last 2026-12-12)*
     *Home: skills/falsify/SKILL.md, "A refusal case is refused for its own reason" (2026-11-14)*
 
@@ -1367,6 +1383,10 @@ or a human catching what the checks had passed.*
     run); each mutant's reason is written from its own diff, never "same as mutant X", and scored
     along with the test names; and it starts from the state the test's own setup leaves after
     running the mutated code, which may already have made the mutant's change.
+    *PRS (2026-12-22):* Write the whole table before the first run, and treat a mutant you predict
+    to survive as a missing test: add the test, then run the set. Naming the exact failing tests
+    asks which test sees the change at all, and on paper a survivor costs one test instead of a
+    second round.
 
 175. **A battery's first run is BASE through the same driver, and any driver edit re-runs BASE.** A
     filter or scorer is run on a known red before its zero counts; reds outside the prediction are
@@ -1524,6 +1544,9 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-04):* When a change adds a retry or other error handling to the transport layer,
     check how the harness plants its faults: one that throws inside the transport now has every
     planted fault retried, so the fault-injection tests stay green without testing what they say.
+    *PRS (2026-12-22):* A fake gives each field its own value: one that answered the same rectangle
+    for the whole screen and for the area without the taskbar hid every mix-up of the two, and a
+    swap mutant survived 21 rows until they differed.
 
 204. **A kill that depends on the machine proves nothing elsewhere.** A constructor reading real
     sources before the test switches them off, or a guard whose verdict depends on what is
@@ -1811,6 +1834,10 @@ or a human catching what the checks had passed.*
 259. **When a design needs what a guard bans, narrow the guard to the one approved site.** Pin that
     site by identifier, add a second-site mutant, name the loosened guard in GREEN-FINAL, and name
     every other row's guard on the same thing in the brief; rulings that clash show only at merge.
+    *PRS (2026-12-22):* The same when a "this word is gone" scan meets one honest use: allow that
+    exact line, once, and add a check that the file cannot do the forbidden thing; never a
+    whole-file pass, never a renamed word. A second use is still refused, and a stale exception goes
+    red.
 
 260. **A mechanism tagged guessed goes into a brief as an option to measure.** What a brief carries
     safely from a verifier or builder is the symptom and the harness, never the prescribed shape.
@@ -1954,6 +1981,9 @@ or a human catching what the checks had passed.*
     origin/main while you merge, and a diff against it then lists files your branch never touched.
     Re-check `git diff origin/main --stat` after the merge commit and merge again if it lists
     anything not yours; never "fix" those files by hand.
+    *PRS (2026-12-22):* While a merge script gates the merged tree, the seat pushes nothing to main,
+    board notes included: the script pushes its checked commit only at the end and refuses a moved
+    main, so one note throws away the whole run. Write the board first, then start the merge.
 
 283. **A screenshot is evidence only after its fixture is checked against what the code reads.** One
     control per view; a hand-built fixture was the "bug".
@@ -2598,6 +2628,10 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-04):* A harness that evals a line copied from a doc keeps its own variables under
     names the line never assigns; a line that set `L=` overwrote the harness's copy of the line, and
     every result was the harness's.
+    *PRS (2026-12-22):* Type each line of a how-to page exactly as printed, from the starting state
+    the page names, before it ships; checking it against the program's source is not enough. A setup
+    page "for an empty folder" first added a file that did not exist yet and stopped a first-time
+    user at step one.
 
 393. **A copy of several files taken one after another is taken twice and compared, or
     snapshotted.** A change between the files gives a stale copy that passes every integrity check.
@@ -3077,6 +3111,10 @@ or a human catching what the checks had passed.*
     link target inside each candidate.** A folder whose entries are only links into live data looks
     like a copy, and a delete that follows the links wipes the live data; Python's `os.path.isdir`
     follows them, `is_dir(follow_symlinks=False)` does not (see 379).
+    *PRS (2026-12-22):* A marker test through a name (`[ -f name/marker ]`) follows links too: where
+    the thing itself must be there, also require `[ ! -L name ]`, and try the state where each name
+    is a link to the thing moved elsewhere. A recovery block stopped 49 wrong states and overwrote
+    that one.
 
 ## Test processes and services (harvest 2026-12-04)
 
@@ -3367,6 +3405,9 @@ or a human catching what the checks had passed.*
 516. **A guard that reads typed commands does not see the commands inside a script file the session
     writes and runs: stage by path in scripts too.** A `commit -am` in a mutant-runner script passed
     the git guard that refused the same command typed directly.
+    *PRS (2026-12-22):* When a guard refuses a command, look for the same act in your own helper
+    files, stop it there too, and report what already ran: an earlier run may have passed only
+    because it was hidden in a script.
 
 517. **A guard that decides who may act finds its trust records (holder file, key folder, where the
     real data lives) only from inputs the caller cannot move.** Probe every input that sets their
@@ -3783,6 +3824,9 @@ or a human catching what the checks had passed.*
     line for an unrelated false reason, with the gap already open.
     *Provenance:* in a kit project a reader passed code read from standard input for two rounds; in
     another READ 5 of 188 flips really reached, and all 5 were old gaps, 2026-12-13.
+    *PRS (2026-12-22):* For a change that widens access, try each reach on the old code by the old
+    code's own easiest way in: the same attempt can be refused there for an unrelated reason, and an
+    old gap then reads as new.
     *Seen: 2 (last 2026-12-13)*
 
 583. **A guard with a time limit is timed as part of its verdict: every recorded call through old and
@@ -4134,16 +4178,298 @@ or a human catching what the checks had passed.*
     print it twice in one view.
     *Provenance:* a READ in a kit project where the status line above already said it, 2026-12-13.
 
-## Submitted (not yet cleaned)
-- **Before pushing a row branch, `git branch --show-current` must name it; after, `git ls-remote origin <branch>` must equal `git rev-parse HEAD`.** `git checkout <sha> --` with no paths detaches HEAD; every later commit lands on no branch, and `git push origin <branch>` sends the branch's old tip and still reports success. *Provenance:* a kit project's builder detached its worktree early with a path-less checkout; five commits later the push shipped only the first (red) commit, caught by comparing ls-remote with HEAD, fixed by a fast-forward of the branch, 2026-12-20.
-- **A layout or drawing engine is looked at, not only measured, before GREEN: render its output once on realistic data.** Numeric checks (inside, no overlap, linked closer) all passed on a picture that was plainly wrong (every dot piled on its bubble's rim, a parent's dots fringing its children). *Provenance:* a kit project's map engine passed its containment tests; a quick PNG of 1,300 dots showed both flaws, fixed before hand-off, 2026-12-20.
-- **When a mutant that only moves incidental state (start positions, iteration order) also turns a behaviour test red, that test leans on the incidental state: derive its setup from the data.** Such a test fails on harmless layout changes and passes by luck on real ones. *Provenance:* a kit project's drag tests went red under a shared-random-stream mutant; the drag target had been picked relative to the bubble's centre and could land on the linked dot; picked from the data (far rim from the linked dot, the unlinked dot with most room) they held, 2026-12-20.
-- **A check that reads live state is calibrated against that live state, read-only, before hand-off; a check of a copy's own gate runs on a copy of the real tree.** A stand-in built from the template or a small fixture proves only the template: the live object can predate it (an older path, a forwarder), and the real tree holds tests the fixture lacks. Read the live value once (a read-only show of the running service) and run the new gate on a throwaway copy of the real tree. *Provenance:* a kit project's builder added a service check that required the template's program path and proved its copy gate on a fixture tree; the delta read found the live service started an older forwarder path (merging would turn the live check red) and the copy's gate red on the real tree, though both facts were readable in place, 2026-12-20.
-- **Every fix round ends in the full gate, whole-tree checks included, before its delta read.** A run of the row's own test files passes code that a tree-wide static check (a word or lint check) refuses, and a delta read that takes that run as gate evidence passes it too. *Provenance:* in a kit project two fix rounds were gated only on the row's own test folder; the delta read passed; the word check went red at the next rebase, on lines those rounds added, 2026-12-18.
-- **A test that a tool never rewrites git's index must plant a stat change at least a second older than the index write (move the file's mtime back).** Git treats a change in the same second as racily clean and leaves the index alone even when optional locks are allowed, so a same-second touch passes with or without the fix. *Provenance:* a falsify mutant that let git take optional locks survived; a probe showed the same-second touch never reached git; with the mtime 100 s back the mutant went red, 2026-12-18.
-- **A refusal test whose subtests share one store asserts the store is unchanged by each refusal (compare before and after), never that the doc is absent.** Under a mutant, the first wrongly accepted input is stored, and every later subtest then fails the absence check: the falsify run shows extra reds that look like breadth but are a cascade. *Provenance:* a kit project's config-shape refusals, 12 subtests on one throwaway store; three mutants went red in 4, 4 and 3 subtests where 1, 2 and 2 were predicted; with a before/after check the reruns matched the predictions exactly, 2026-12-21.
-- **A tool that runs git read-only on other repos unsets every name `git rev-parse --local-env-vars` prints (plus GIT_CEILING_DIRECTORIES) and sets GIT_NO_LAZY_FETCH=1, rather than a hand-written list.** A hand list is a deny list: it missed GIT_COMMON_DIR and the GIT_CONFIG* names, so an inherited variable redirected the tool; without the no-lazy-fetch switch a partial clone is fetched into by a 'read-only' run. Read the list once at start and stop if git cannot give it. *Provenance:* a delta read redirected a kit project's audit tool with GIT_COMMON_DIR after the first fix round's hand list; an earlier read saw it fetch into a tree:0 clone, 2026-12-18.
+## Git output, branches and copies (harvest 2026-12-22)
 
+631. **A check that decides which folders a commit touches runs `git diff --no-renames`.** With
+    rename detection, git's default, `--name-only` lists only the new name of a move, so a file
+    moved in from outside passes a "this folder only" check.
+    *Provenance:* a security-fix tool in a kit project accepted such a move until a READ probed it,
+    2026-12-19.
+
+632. **`git status --porcelain` is parsed line by line from the raw output, never stripped as a whole
+    first.** The status code can begin with a blank; stripping removes it from the first line only,
+    so that one path loses its first letter while every later line reads right.
+    *Provenance:* a busy-checkout message in a kit project named a file wrongly; a test now pins the
+    exact path, 2026-12-19.
+
+633. **A path-limited log that looks for a mark in merge messages needs `git log --first-parent … --
+    <path>`.** Without it git leaves out a merge whose folder equals its second parent's and lists
+    the branch commits, which do not carry the mark, so a marked merge reads as unmarked with no
+    error.
+    *Provenance:* a study in a kit project, caught in a scratch repo before the build, 2026-12-20.
+
+634. **A tool that reads other repos with git unsets every name that `git rev-parse --local-env-vars`
+    prints, plus `GIT_CEILING_DIRECTORIES`, sets `GIT_NO_LAZY_FETCH=1`, and stops if git cannot give
+    the list.** A hand-written list misses names, and an inherited variable then points the tool at
+    another repo; without the last switch a "read-only" run fetches into a partial clone.
+    *Provenance:* two READs of an audit tool in a kit project, 2026-12-18.
+
+635. **A test that a tool never rewrites git's index moves the changed file's time stamp back by more
+    than a second first.** Git treats a change in the same second as uncertain and leaves the index
+    alone, so the test passes with or without the fix.
+    *Provenance:* a falsify mutant in a kit project survived until the file's time was 100 s old,
+    2026-12-18.
+
+636. **Before pushing a row branch, `git branch --show-current` must name it; after, `git ls-remote
+    origin <branch>` must equal `git rev-parse HEAD`.** `git checkout <sha> --` detaches HEAD, later
+    commits land on no branch, and the push sends the branch's old tip and still reports success
+    (see 30).
+    *Provenance:* in a kit project a push shipped only the first of six commits, 2026-12-20.
+
+637. **In a fix round on a branch already pushed for review, main comes in by a merge on top of the
+    pushed tip, never a rebase.** A rebased branch needs a forced push, which the guard refuses, so
+    the gate ran on a commit that can never be pushed.
+    *Provenance:* a builder in a kit project saved the run only by proving that the gated and the
+    pushed trees were the same in every folder the gate reads, 2026-12-20.
+
+638. **A branch that holds a `git subtree` copy is never rebased or squashed: merge main into it,
+    land it with `--no-ff` from a throwaway worktree, push in the same breath, then compare the
+    folder's tree id with the source's.** A rebase replays the copy at the repo's top, drops its
+    folder and still reports success, which on a live checkout takes the program down; a squash
+    loses the trailer every later pull needs (see 31).
+    *Provenance:* two rehearsals of one landing on stand-in repos in a kit project, 2026-12-22.
+
+639. **Nothing moves a shared merge worktree before the lock that guards it is held.** A chain of
+    `git checkout` and then the locking merge script changes the tree under a merge already testing
+    it, and the lock refuses the second run only afterwards (see 318).
+    *Provenance:* a switch plan in a kit project, found by a reader before it ran, 2026-12-22.
+
+640. **Before a second copy of a folder lands beside the original, merge main into every open branch
+    older than the original's last move, or check where each branch's change ends up.** Git follows
+    an old path by its content; with two identical targets it picks one without a conflict, so a fix
+    can land in the copy while the original stays broken and every test is green.
+    *Provenance:* three of 15 open branches in a kit project went to the wrong folder in a trial,
+    one with no conflict, 2026-12-22.
+
+641. **A change to a shared program that runs inside copies with their own update schedule is tested
+    both ways: the change against the copy as it is today, and a newer copy against today's
+    program.** The merge is live inside every old copy at once, and undoing it meets the copies that
+    already updated; same-version tests are green in both cases. Take the other side's real files
+    from git, not a stub.
+    *Provenance:* in a kit project every copy's inbox would have failed at the merge, and the fix
+    for that still broke the reverse direction, 2026-12-22.
+
+## Gates and the sessions they serve (harvest 2026-12-22)
+
+642. **Every fix round ends in the full gate, whole-tree checks included, before its delta READ.**
+    The row's own tests pass code that a tree-wide word or lint check refuses, and a delta READ that
+    takes that run as gate evidence passes it too (see 183).
+    *Provenance:* two fix rounds in a kit project; the word check went red at the next rebase, on
+    their lines, 2026-12-18.
+
+643. **After a gate that stops at its first red is fixed, run the folders it never reached before
+    queueing it again.** The red says nothing about them, so a second fault there costs another
+    whole run (see 315).
+    *Provenance:* a kit project's merge gate went red in its fourth folder; the eight after it were
+    run side by side before the 40-minute merge started again, 2026-12-22.
+
+644. **A gap the builder already knows of is a failing test or a written ruling, never an "info" line
+    in a green suite.** The line keeps the gate green while the gap breaks the row's acceptance, and
+    a verifier who trusts the pass line never sees it.
+    *Provenance:* a guard suite in a kit project printed "opened (listed gap)" and passed; the READ
+    found that gap among five ways to the protected data, 2026-12-20.
+
+645. **A gate, plan or tool handed to another project is run once from a session of that project
+    before it is called ready.** Identity, folder and permission checks can pass only for the
+    makers' own sessions, so every run they make is green and proves nothing for the receiver.
+    Rehearse each step as the session that will run it, the test gate included (see 266).
+    *Provenance:* a copied program in a kit project: green at home, about 300 tests red on the first
+    run from the receiving project, 2026-12-22.
+    *Seen: 2 (last 2026-12-22)*
+
+646. **A check or installer that meets live state is tried on that state before hand-off: read the
+    live value once, read-only, and run the copy's own gate on a scratch clone of the real tree.** A
+    stand-in built from the template proves only the template; the live service can start from an
+    older path, and the real tree holds tests the fixture lacks (see 287).
+    *Provenance:* two rows in a kit project whose toy fixtures passed while the real tree or the
+    live check would have gone red at the merge, 2026-12-20.
+    *Seen: 2 (last 2026-12-20)*
+
+647. **A test runner you write proves that each test ended and that the run reached its own end; a
+    printed `Ran N … OK` and exit 0 prove neither.** A process that leaves from inside a test or a
+    teardown can print both. The child writes an end mark after the runner returns, a test counts
+    only at its stop, and each child writes files of its own.
+    *Provenance:* a side-by-side gate in a kit project could end green on a red test in three ways,
+    2026-12-22.
+
+648. **"Nothing changed during the run" compares the modification time as well as the content.**
+    Content read at the start and at the end cannot see a file that was changed and put back in
+    between. A rewrite with the same bytes then counts as a change: say so and accept it.
+    *Provenance:* a gate in a kit project passed a tree whose test file was swapped and restored in
+    the middle of the run, 2026-12-22.
+
+## Tests that see the real path (harvest 2026-12-22)
+
+649. **A RED in which every test fails because the code file is missing is followed by a second run
+    against a stand-in that loads and returns a plausible wrong result.** An import error reddens
+    all tests for one reason, so a test that cannot fail on its own promise hides in the crowd (see
+    173).
+    *Provenance:* in a kit project 21 of 24 tests failed against the stand-in; the three that stayed
+    green were each explained and given a mutant, 2026-12-20.
+
+650. **A mutant that goes red with fewer failures than predicted shows a weak check: find the check
+    that passed, strengthen it, and run the same mutant against a new written prediction.** A check
+    that samples "nothing shown yet" at one moment can run before an earlier read lands and pass;
+    time the first showing against the arrival of its trigger instead.
+    *Provenance:* a page tag drawn too early in a kit project gave 5 reds where 8 were predicted,
+    and 8 once the timing was measured, 2026-12-20.
+
+651. **A test that proves "no network call" also traces every command the code runs and fails on any
+    that is not on a list of allowed reads.** A network read that writes nothing leaves files and
+    refs the same before and after. Run with network protocols switched off as well.
+    *Provenance:* a mutant that listed a remote survived a whole suite in a kit project, 2026-12-20.
+
+652. **A probe for a crash in a hand-over to the UI runs the work on a real separate thread, never
+    through a pool task it waits for.** Waiting can run the task on the same thread, where a
+    catch-all swallows the error, and the probe says "no error" for a crash the app has. A state
+    that stops updating with no error shown is the sign.
+    *Provenance:* a reader in a kit project got "no error" twice for an exception a real thread
+    showed at once, 2026-12-21.
+
+653. **When a mutant that moves only incidental state (start positions, iteration order) reddens a
+    behaviour test, that test takes its setup from the data instead.** It leans on the incidental
+    state, so it fails on harmless changes and passes on real ones by luck.
+    *Provenance:* drag tests in a kit project had picked their target relative to a bubble's centre,
+    2026-12-20.
+
+654. **A setting that is both saved and changed live is tested twice, started with it saved and
+    switched to it, and the two must look the same.** A part built before the saved value applies
+    keeps the default's measurements, which a suite that always starts in the default never sees
+    (see 510).
+    *Provenance:* a theme with a wider font in a kit project cut a name only when the app started
+    with it, 2026-12-22.
+
+655. **When every test replaces a seam with a fake, one more test builds the real object behind it
+    and fakes only the outside world, after the framework's own start-up.** Construction, wiring and
+    clashes with the framework's global state are exactly what the fake hides (see 205).
+    *Provenance:* an app in a kit project crashed at every start in one mode with 302 tests green,
+    2026-12-22.
+
+656. **When a test calls the update function itself, each real trigger (start, move, setting change)
+    gets a test that does not, falsified by deleting that trigger.** The function can be right while
+    nothing calls it (see 100).
+    *Provenance:* in a kit project deleting any of four calls to a layout function left 157 tests
+    green, 2026-12-22.
+
+657. **A timer that re-arms itself with the time left is tested once on the real clock, counting its
+    wakes, and rounds its wait up.** Timers may drop a fraction of a millisecond and wake early; the
+    handler then re-arms with almost nothing and spins, which a hand-driven clock never shows.
+    *Provenance:* a blink in a kit project woke about 200 times at each end while every test was
+    green, 2026-12-22.
+
+658. **After a refactor puts a field behind an owner that can be null, a release test holds the inner
+    object itself, and its mutant is run again even when no test changed.** Read through the owner,
+    the field says "off" because the owner is gone, not because the thing stopped (see 154).
+    *Provenance:* a mutant that left a moved rule's timer running passed all of the host's old tests
+    in a kit project, 2026-12-22.
+
+659. **A test for a race repeats the short event on hundreds of separate objects, keeps each watcher
+    on its object until the event has happened, and asserts that the events were met.** One event
+    rarely meets a watcher, so a broken version passes most runs.
+    *Provenance:* a folder-swap test in a kit project let a two-call mutant through; 300 swaps
+    caught it in three runs of three, 2026-12-22.
+
+660. **An engine that takes any graph or tree is tested on lopsided shapes (one node with hundreds of
+    links, two such nodes joined, all linked to all) and once, read-only, on the busiest real
+    data.** Evenly spread links prove size, not shape: a force summed over links overshoots past a
+    count the stand-in never reaches. Limit the sum, not the count.
+    *Provenance:* a layout engine in a kit project passed on 1,300 made-up items; one real item with
+    403 links threw the picture 1e26 wide, 2026-12-22.
+
+661. **A judge tested on made-up facts is also checked against one real run: every fact name exists
+    there, every wrong value reddens the real facts too, and each names the one check it must hit.**
+    Made-up facts go stale without a word when the probe changes, and a wrong value that reddens an
+    unrelated check looks like proof.
+    *Provenance:* a browser check in a kit project grew from 30 to 75 checks while its test still
+    fed it the old shape, 2026-12-22.
+
+662. **A name matched against a list finds its best match over the whole list first, and only then
+    are exclusions applied; an excluded best match is a refusal, never the next best.** Filtering
+    first hands the excluded name's identity to a shorter or weaker match.
+    *Provenance:* in a kit project a session of a linked folder took the rights of the project whose
+    name it began with, 2026-12-22.
+
+## Pages, presses and what a person saw (harvest 2026-12-22)
+
+663. **A check of words on a screen measures how each word is drawn (how many lines its letters lie
+    on), not only its text and whether the box overflows.** A word broken in the middle inside its
+    own box has the right text and overflows nothing.
+    *Provenance:* a phone table in a kit project showed "pictu / re / only" with every check green,
+    2026-12-22.
+
+664. **When a fix turns an unrelated check red, find what that check was measuring before changing
+    either.** A check can be green because of the neighbouring defect.
+    *Provenance:* a scripted drag in a kit project was cancelled out by a pointer read a few pixels
+    off, so "nothing jumps" had never seen the drag, 2026-12-22.
+
+665. **A motion or timing check that failed while others ran beside it is run again alone before it
+    is called a fault.** Pages that share one browser starve each other's animation frames; take the
+    final evidence one page at a time (see 199).
+    *Provenance:* page checks in 3 to 10 tabs at once in a kit project gave motion failures that all
+    passed alone, while the real faults failed both ways, 2026-12-22.
+
+666. **A probe that presses things reports the first press on a freshly opened page on its own, and
+    repeats it from a fresh page.** The first press redraws the page and heals a stale measurement,
+    so a run of many presses is green while the press every user makes is wrong.
+    *Provenance:* 34 of 34 presses landed in a kit project; the first press after opening missed
+    1,162 of 1,290 targets on a larger data set, 2026-12-22.
+
+667. **Before a rule infers "the person has seen this" from stored state, check in the running page
+    that the page shows it in that state, and in what order the page writes.** A command between two
+    writes copies the old state, and the guess deletes the very text it was built to keep. When
+    nothing stored records the reading, refuse and make the caller say what happens; never add a
+    stamp that guesses.
+    *Provenance:* a board command in a kit project lost a reply on a slow line with its tests green,
+    2026-12-22.
+
+## Plans, undo steps and how-to pages (harvest 2026-12-22)
+
+668. **A written step list is proven by doing exactly what it says and running the full gate, never
+    by counting which tests fail when the value changes.** A test stops at its first failed assert,
+    so the further lines in it that also need the edit stay hidden and the list ends up short.
+    *Provenance:* a release checklist in a kit project named two test lines; one of those tests held
+    two more version numbers, 2026-12-22.
+
+669. **An undo is rehearsed by making every step fail before and after it acts, then by stopping the
+    script at every source line inside its steps, once by signal and once by kill, with a full
+    listing (links, bytes, modes) compared each time.** The undo is code nobody runs until the bad
+    day, whole-step failures cannot see a stop between two calls, and a killed process runs no undo:
+    a documented command must still go on from there (see 214).
+    *Provenance:* one folder switch in a kit project: 56 staged failures found a stray link, and
+    stopping at 262 lines then found one that left the names swapped, 2026-12-22.
+
+670. **A reader of a plan makes each step fail once, then does what the project's standing rules say
+    to do next.** The failure can be harmless while the habit that follows does the damage.
+    *Provenance:* in a kit project's switch plan a refused push was harmless, but the usual fetch
+    and rebase after it put conflict marks into a script three live programs shared, 2026-12-22.
+
+671. **A how-to page is tested with every command in its own fresh shell, and with its files saved
+    wherever the page leaves open.** A variable set "once" is gone in an agent's next command, and a
+    file saved in the repo makes a later step that needs a clean tree refuse (see 392).
+    *Provenance:* a reader new to the program found both traps in a kit project's setup page that
+    worked for its author, 2026-12-22.
+
+672. **A block of commands meant to be pasted whole ends before every manual step, and never
+    overwrites what it keeps for the way back.** A line left for the reader to fill fails alone and
+    the lines after it still run; a second paste replaces the saved copy with the changed state (see
+    484).
+    *Provenance:* a page in a kit project, pasted with a value unfilled on a throwaway copy, deleted
+    a pushed branch, 2026-12-22.
+
+673. **A recovery command block is run cut off after each of its commands and pasted again, from
+    every state the folders can be in, including ones the program never leaves; where it cannot
+    help, it changes nothing and says so.** Run whole from expected states only, it can stop for
+    good on a second paste or write files before it is refused (see 392).
+    *Provenance:* a folder-switch page in a kit project could not be pasted again after its move,
+    and in 44 of 49 states it changed files before being refused, 2026-12-22.
+
+674. **The line a how-to page gives for a failed step also does what the block skipped after it, and
+    is tried to the block's end state.** A command that succeeds alone can leave the rest of the
+    block undone.
+    *Provenance:* after a refused push was retried by hand on a kit project's landing page, the main
+    checkout lacked the landed files and the scratch folder stayed, 2026-12-22.
+
+## Submitted (not yet cleaned)
 
 Last clean: 2026-12-22
 
@@ -4153,57 +4479,3 @@ No project names, folders or people. Once a week the `lessons-clean` skill turns
 numbered lessons above (or one marked addition to an existing lesson), empties this list and moves
 the date.
 
-- **Write each mutant's predicted red tests before running any, and treat a mutant you predict to SURVIVE as a missing test: add the test first, then run the set.** Why: naming the exact failing tests forces the question "which test sees this change at all?"; a predicted survivor found on paper costs one test, found after the run it costs a second round and leaves the first record weaker. *Provenance:* in one kit project session two prediction tables each showed a survivor before any run (a check using "is a file" where the guarded loader counted any entry at the path; a folder removal that never met a non-empty folder); both tests were added first and every later mutant was killed exactly as predicted, 2026-12-18.
-- **A check that decides which folders a commit touches runs `git diff --no-renames`.** Why: with rename detection (git's default, or `diff.renames` in the repo's own config) `git diff --name-only` lists only the new name of a move, so a commit that moves a file from outside the allowed folder into it passes a "this folder only" refusal. *Provenance:* a kit project's security-fix tool accepted a move into its folder in a READ probe; `--no-renames` lists both paths and the refusal fired, 2026-12-19.
-- **Parse `git status --porcelain` line by line from the raw output; never strip the whole output first.** Why: each line starts with a two-letter status whose first letter may be a blank (" M file"); stripping the output removes that blank from the first line only, so slicing `[3:]` drops the first letter of its path ("pp.txt" for app.txt) while every later line reads right. *Provenance:* a busy-checkout message named a file wrongly in a kit project; a reader found it, and a test pinning the exact path now kills the old parsing, 2026-12-19.
-- **A mutant that goes red with fewer failures than predicted is a weak check, not a plain kill: find the check that passed, strengthen it, and re-run the same mutant against a new written prediction.** A check that samples "nothing shown yet" at one moment can race an earlier async read and pass under the mutant; time when the thing first shows against when its trigger arrives instead. *Provenance:* in a kit project a mutant that drew a page tag before its data loaded was predicted at 8 red and gave 5, because the "no tag yet" reads ran before a second record read landed; with the first showing timed against the data's arrival the same mutant gave 8, 2026-12-20.
-- **A red run where every test fails because the code file is missing proves nothing about any single test: also run the tests once against a stand-in that loads and returns a plausible but wrong result, and record which tests go red and why.** Why: an import error reddens all tests for one reason, so a test that cannot fail on its own promise hides in the crowd until mutation testing, if ever. *Provenance:* a kit project's seat asked a builder for that second red; 21 of 24 tests failed against the wrong stand-in, and the 3 that stayed green were each explained and covered by a named mutant, 2026-12-20.
-- **A test that proves "no network call" by comparing files and refs before and after must also trace every command the code runs and fail on any command that is not a read.** Why: a network read that writes nothing (listing a remote, for example) leaves the before/after listing identical, so the promise holds only for calls that happen to write. Run the tool with its own command trace on and network protocols disallowed, and keep a list of allowed reading commands. *Provenance:* a kit project's read-only start check compared files and refs before and after; a reader's mutant that added a remote-listing call survived the whole suite, 2026-12-20.
-- **A gap the builder already knows of is a failing test or a written ruling, never an "info" line in a green suite.** Why: an info line keeps the gate green while the gap breaks the row's acceptance, and a verifier who trusts the pass line never sees it. *Provenance:* a kit project's guard-narrowing suite printed "opened (listed gap)" as info and passed; the independent read found that very gap among five ways back to the protected data, all REFUSE at base and ALLOW at head, 2026-12-20.
-- **To read a merge commit's message (a trailer, a mark) from a path-limited log, use `git log --first-parent ... -- <path>`.** Why: without it, git's history simplification drops a --no-ff merge whose path content equals its second parent's and lists the branch commits instead, which do not carry the merge message, so a marked merge reads as unmarked with no error. *Provenance:* a kit project's study specified `git log A..main --grep=^MARK: -- <dir>` to find security-fix merges; a scratch-repo test showed it finds nothing, while `--first-parent` finds the merge; caught before the build, pinned by a test, 2026-12-20.
-- **In a fix round on a branch already pushed for review, bring main in with a merge on top of the pushed tip, never a rebase.** Why: a rebased branch can only be pushed by force, which the guard refuses, so a full gate run on the rebased commit gates a sha that can never be pushed; the way out is a merge plus proof that the gated and pushed trees are identical on every path the gate reads. *Provenance:* a kit project's builder rebased before its fix-round gate, the push was refused, and the result held only by comparing the tree hashes of every folder the gate reads, 2026-12-20.
-- **While a seat-merge runs its merged-tree gate, the seat pushes nothing to main; write the board first, then start the merge.** Why: seat-merge.sh pushes its checked sha only at the end (40-70 min later) and refuses when main moved, so one board-note push throws away the whole gate run. Provenance: hub era-54 (2026-12-21), one merge start lost to a board push a minute in.
-- **A READ of anything that installs or copies a program rehearses it on a scratch clone of the REAL tree, with the real installer and the copy's own gate.** Why: a builder's toy-fixture test passes where the real tree is red (a live check that would have gone red at merge). Provenance: hub WEB-173 READ (v1-Thoth, 2026-12-20), submitted by the era-54 seat.
-- **Prove a fix for a packaged-program fault in the packaged program itself, beside a control run that still fails.** Why: the packaged form can lack what the test run has (here the runtime's own library list was full under the test runner and empty in the one-file build), so the fix passed its unit test and did nothing in the real file; the control run is what shows the check can see the fault. *Provenance:* a kit project's installer row, a program replaced while running, 2026-12-21.
-- **A probe for a crash in a UI hand-over runs the tick on a real separate thread, never on the UI thread or through a pool task it waits for.** Waiting on a pool task can run it inline on the waiting thread; the code then takes its same-thread branch, where a catch-all swallows the error, and the probe says "no error" for a crash the app has. A sign to look for: the state stops updating with no error shown. *Provenance:* a kit project's reader got "no error" twice for a duplicate-key exception; with a real thread the same probe showed it unhandled on the UI thread, 2026-12-21.
-- **A setting that can be both saved and changed live is tested twice: once started with it saved, once switched to; the two must look the same.** Why: the two paths apply the setting at different moments, so a part made before the saved value is applied keeps the default's measurements, while a suite that always opens in the default and then switches never sees it. *Provenance:* a kit project's new theme with a wider font passed every test by switching, but a start with that theme saved cut a name that fitted after a switch; the reader's probe found it and a start-against-switch test now pins it, 2026-12-22.
-- **When every test replaces a seam with a fake, one more test must build the real object behind it, faking only the outside world (a pretend server, a private bus) and with the framework's own start-up done first.** The suite is otherwise green on code that never ran: construction, wiring and clashes with the framework's global state are exactly what the fake hides. *Provenance:* a kit project's app crashed at every start in one mode with 302 tests green, because the test run swapped the real desktop reader out for all of them; a small pretend server then reproduced the crash in a test, 2026-12-22.
-- **When a test calls the update function itself, add one test per real trigger that does not call it, and falsify by deleting each trigger.** Why: the function can be right while nothing calls it after a start, a move or a setting change, and a suite that calls it by hand stays green on all of them. *Provenance:* a kit project's layout-fit function had 18 passing size cases, all calling it directly; deleting its call at start, after a theme pick, after a move and after a size pick each left 157 tests green, 2026-12-22.
-- **A timer that re-arms itself with "the time left" is tested once on the real clock and real timer, counting its wakes.** Timers may drop the fraction of a millisecond and wake early; the handler then re-arms with almost nothing and spins until the moment arrives. A test with a hand-driven clock never sees it. The fix is to round the wait up. *Provenance:* a kit project's blink woke about 200 times at each blink's end while every hand-driven test was green, 2026-12-22.
-- **When a refactor puts a field behind an owner that can be null, a test that reads it through that owner after a release proves nothing: hold the inner object itself.** The forwarder answers "off" because the owner is gone, not because the thing stopped, so the unchanged tests stay green over a leak. Falsify the release again after the move, even when no test changed. *Provenance:* a kit project moved a stop rule out of its host; a mutant that left the rule's timer running passed all the host's old tests, 2026-12-22.
-- **Before a status doc calls an old finding "not started", compare its id with the item list of every open brief, and quote the brief's line for each match.** Why: a refresh checks the list against what was merged, so findings already taken into a briefed or half-built row stay listed as free work and can be built twice; a match made from the board's summary alone can also name a row whose brief never mentions the item, which then gets lost. *Provenance:* a kit project's status doc listed 13 findings as untouched that five open rows already held, and the reader's own correction placed one in a brief that did not contain it, 2026-12-22.
-- **Prove a written step list by doing exactly what it says and running the full gate, never by counting which tests fail when the value changes.** Why: a test stops at its first failed assert, so "these two tests fail" hides every further line in them that also needs the edit, and the list ends up short. *Provenance:* a kit project's release checklist named two test lines for a version change, "checked" by a bump that made exactly two tests fail; a reader who followed it was still red, because one of those tests held two more version numbers, 2026-12-22.
-- **A "nothing changed" check reads its baseline before the event it judges, after a neutral one; falsify every form of that event.** Why: a baseline read after the event already holds what the event caused, so the check compares the fault with itself and stays green, while a mutant of a second form of the event still goes red and makes the guard look proven. *Provenance:* a kit project's flaky "never retried" test moved its start count to after the first bad answer to allow for a crash at start; the reader's mutant that retried that answer was red before the fix and green after it, 2026-12-22.
-- **Rehearse a multi-step change with an undo by making every step fail twice, once before and once after it acts, and compare a full listing (links, bytes, modes) with the start each time.** Why: the undo is code nobody runs until the bad day, and a success run plus one made-up failure never reaches most of it. *Provenance:* a kit project's folder switch passed its forward run, while the undo of its first step removed the wrong name and left a stray link; the step-by-step rehearsal (28 steps, 56 failures) found it on its first run, 2026-12-22.
-- **When a "this word is gone" scan meets one honest use, allow that exact line, once, and add a check that the file cannot do the forbidden thing; never a whole-file pass, never a renamed word.** Why: a file pass or a new name lets the removed feature come back unseen, while the exact line plus the "cannot do it" check still refuses a second use, and an exception that has gone stale turns red. *Provenance:* a kit project's scan for a removed window feature went red on code that only read the same flag on other programs' windows; mutants for a second read, a repeated line and a setter imported under another name were all caught, 2026-12-22.
-- **Never rebase or squash a branch that holds a `git subtree add` or `pull`: merge main into it, land it with `--no-ff`, then compare the folder's tree id with the source's.** Why: a rebase drops the merge that put the files under their folder and reports success, so the folder is gone and its files lie loose in the repo's top; a squash loses the trailer every later pull needs. *Provenance:* a kit project's rehearsal tried all three landings on stand-ins, because the standing "refresh with rebase" rule would have led a builder there; only the merge worked, 2026-12-22.
-- **A test that watches a single short event for a race is no guard: repeat the event on hundreds of separate objects, with each watcher staying on an object until its event has happened, and assert the events were met.** Why: one event rarely meets a watcher, so a broken version passes most runs. *Provenance:* a kit project's test of one folder swap let a two-call mutant through; 300 swaps with waiting readers caught the same mutant in three runs of three, about 280 failed reads each, 2026-12-22.
-- **Run every command a page tells a reader to type, exactly as printed, from the starting state the page names, before the page ships.** A line assembled from lines that each ran elsewhere can fail on the first try. *Provenance:* a kit project's new setup page said "for an empty folder" and then added a file that did not exist yet; the delta read found it stopped a first-time user at step one, 2026-12-22.
-- **A check of words on a screen measures how each word is drawn (how many lines its letters lie on), not only its text and whether the box overflows.** A word broken in the middle inside its own box has the right text and overflows nothing, so both checks pass. *Provenance:* in a kit project's review every check passed on a phone table that showed "pictu / re / only"; the reviewer saw it only by opening the picture, 2026-12-22.
-- **A reader of a how-to page types each command exactly as printed, from the exact state the page says you are in.** Checking a line against the program's source passes a command that cannot run there. *Provenance:* in a kit project a new-project page's first line, "for an empty folder", added a file that did not exist yet and stopped a first-time user; the rest of the page was right, 2026-12-22.
-- **When a fix turns an unrelated check red, find what that check was measuring before changing either.** A green check can be green because of the neighbouring defect: a scripted drag was cancelled out by the pointer being read a few pixels off, so "nothing jumps" never saw the drag at all. *Provenance:* fixing a stale-width pointer bug in a kit project's page reddened its drag check, 2026-12-22.
-- **A motion or timing check that failed while others ran beside it is rerun alone before it is called a fault.** Pages sharing one browser starve each other's animation frames, so "never came to rest" and "did not snap back" appear on code that is fine; the final evidence is taken one page at a time. *Provenance:* a kit project ran its page checks in 3 to 10 tabs at once and got motion failures that all passed one at a time; the real faults in the same run were the ones that failed both ways (2026-12-22).
-- **A probe that presses things reports the first press on a freshly opened page on its own, and repeats that from a fresh page.** The first press redraws the page and heals a stale measurement, so a run of many presses reads as all green while the one press every user makes is wrong. *Provenance:* in a kit project 34 of 34 scripted presses landed; a larger data set then showed the first press after opening missed on 1,162 of 1,290 targets, because the width was measured before the scrollbar appeared, 2026-12-22.
-- **Rehearse each step of a plan as the session that will run it, the test gate included.** A step that passes for the planner's session can be refused for the one the plan hands it to (identity, folder and permission checks), and the plan then stops at its first real run. *Provenance:* in a kit project a reviewer rehearsed every command of a hand-over as the receiving project but only noted its test gate as untried; that gate refused about 300 tests from the receiving session, 2026-12-22.
-- **A judge of made-up facts is checked against one real run: every fact name it uses exists there, and every wrong value turns the real facts red too.** Each wrong fact names the one check it must turn red, and the test requires that every check is hit by at least one. Why: invented facts go stale without a word when the probe changes, and a wrong value that turns some unrelated check red looks like proof. *Provenance:* a kit project's browser check grew from 30 to 75 checks while its test still fed it the old shape; the merged-tree gate found it after 35 minutes, 2026-12-22.
-- **A gate handed to other projects is run once from a session of such a project before it is called ready.** A check that knows who is calling can pass only for the maintainers' own sessions; every run made by them is green and proves nothing for the people it was made for. *Provenance:* a program copied into a second project had a green gate from its home project's sessions; the first run from the second project was 305 red of 403, because throwaway test objects were open to home sessions only.
-- **A copy landed with `git subtree` is pushed in the same breath as its merge, and its branch is never rebased or squashed (adds to 31).** `git rebase` replays the squashed copy at the repo's top folder, drops the copy's own folder, and still prints "Successfully rebased", exit 0; on a live main checkout that takes the program down. Merge in a throwaway worktree, push from there, then fast-forward the main checkout, so a refused push lands nothing. *Provenance:* tried on a stand-in repo with the real install before the first landing: unpushed = folder gone, pushed first = same tree id.
-- **A reader of a plan makes each step fail once, then does what the project's standing rules say to do next.** The step can be right and its failure harmless, while the habit that follows does the damage. *Provenance:* in a kit project a switch plan merged in the live checkout and then pushed; the push refused by a sibling's note was harmless, but the standing "fetch and rebase" rule run after it put conflict marks into the command script three live programs shared; the plan warned about rebasing the branch, not about this, 2026-12-22.
-- **After a gate that stops at its first red is fixed, run the folders it never reached before queueing it again.** The red says nothing about the later folders, so a second fault there costs another whole run. *Provenance:* a kit project's merge gate went red in its fourth folder; the reader of the fix ran the eight folders after it side by side, before the 40-minute merge was started again, 2026-12-22.
-- **A reader of a change that widens access tries each reach on the old code too, by the old code's own easiest way in, before calling it a regression.** The same attempt is refused by the old code for an unrelated reason, so a plain old-against-new comparison reports a gap that was always there as new. *Provenance:* several reaches looked new in a kit project's permission change; with its own name and one extra folder the session had them on the old code too, 2026-12-22.
-- **Nothing moves a shared merge worktree before the lock that guards it is held.** A command chain that runs `git checkout` and then the locking merge script changes the tree under a merge already testing it, and the lock refuses the second run only afterwards. *Provenance:* a kit project's switch plan chained the checkout in front of the merge script; a reader found it before it was run, 2026-12-22.
-- **Test an engine that takes any graph or tree on lopsided shapes (one node with hundreds of links, two such nodes joined, all linked to all), and once on the real data of the busiest user, read-only, before it ships there.** A stand-in of the right size with evenly spread links proves size, not shape: a force summed over links grows with the count and overshoots past a threshold the stand-in never reaches. Fix the sum (a limit on the total), not the threshold. *Provenance:* a kit project's layout engine passed its checks and a review on 1,300 made-up items; on a real board of the same size, one item with 403 links threw the picture 1e26 wide. A reader found it in the last review before the update, 2026-12-22.
-- **A test runner you write proves each test ENDED and the run itself reached its end; a printed `Ran N / OK` and exit 0 prove neither.** A process that leaves from inside a test or a class teardown can print both. Have the child write an end mark after the runner returns, require it, count a test only at its stop, and give every child files of its own (two paths flattened into one name share them). *Provenance:* a kit project's new side-by-side gate could end green on a red test in three ways; a reader found them before it merged, 2026-12-22.
-- **"Nothing changed during the run" compares the modification time as well as the content.** Content read at the start and at the end cannot see a file that was changed and put back in between. A rewrite with the same bytes then counts as a change: say so and accept it. *Provenance:* a kit project's gate passed a tree whose test file was swapped and restored mid-run, 2026-12-22.
-- **Test a how-to page with every command in its own fresh shell, and with its files saved wherever the page leaves open.** A variable set "once" is gone in an agent's next command, and a file saved in the repo makes a later step that needs a clean tree refuse. *Provenance:* in a kit project a setup page that worked line by line for its author still held both traps; a reader who had never seen the program found them, 2026-12-22.
-- **When a guard refuses a command, look for the same act in your own helper files: stop it there too, and report what already ran.** A guard that reads command text cannot see inside a script, so an earlier run may have passed only because it was hidden. *Provenance:* in a kit project a trial's helper file had set variables that a guard later refused in the open, on the advice of a memory note, which was then corrected, 2026-12-22.
-- **A block of commands meant to be pasted whole ends before every manual step, and never overwrites what it keeps for the way back.** A line left for the reader to fill fails alone and the lines after it still run; a second paste replaces the saved copy with the changed state. *Provenance:* a kit project's page, pasted with a value unfilled on a throwaway copy, deleted a pushed branch, 2026-12-22.
-- **Before a second copy of a folder lands beside the original, merge main into every open branch older than the original's last move, or check where each one's change ends up.** Git's rename detection follows an old path by content; with two identical targets it picks one, merges cleanly, and the fix can land in the copy while the original stays unfixed, with every test green. *Provenance:* a kit project tried its 15 unmerged branch refs on the merged tree before landing a copy; three branches went to the wrong folder, one of them with no conflict, 2026-12-22.
-- **When one shared program runs inside copies that update on their own schedule, test the change against the copy as it is today AND a newer copy against the program as it is today.** The merge is live inside every old copy at once, and taking the merge back meets the copies that already updated; same-version tests are green in both cases. Take the other side's real files from version control, not a stub. *Provenance:* a kit project's row passed its own tests while every copy's inbox would have failed at the merge; the fix covered old copies only, and the independent reader found the reverse direction broken, 2026-12-22.
-- **A name matched against a list picks its best match over the whole list first, and only then applies the exclusions; an excluded best match is a refusal, never the next best.** Filtering first hands the excluded name's identity to a shorter or weaker match. *Provenance:* links were left out of a folder list before a longest-prefix match, so a session of a linked folder took the rights of the project whose name it started with; found by an independent read, 2026-12-22.
-- **Test an undo by stopping the script at every source line inside its steps, once by signal and once by kill, and compare the folder file by file.** (Adds to 214.) Failing whole steps, before or after, cannot see a stop between two calls of one step, and a killed process runs no undo at all: check that a documented command can still go on from there. *Provenance:* a kit project's folder switch passed its "fails at every step" test; stopping it at 262 lines found one that left the names swapped, and most kills on the way back left no command that would continue, 2026-12-22.
-- **A recovery command block is code: run it cut off after each of its commands and pasted again, and from every state the folders can be in, including ones the program never leaves; where it cannot help, it changes nothing and says so.** (Adds to 392.) Run whole and from expected states only, it can stop for good when pasted twice, or write files before it is refused. *Provenance:* a kit project's folder-switch page passed its block once per half-done state; cut after its move command the block could not be pasted again, and in 44 of 49 states without the project folder it changed files before being refused, 2026-12-22.
-- **A guard that looks for a marker through a name (`[ -f name/marker ]`) follows links; where the thing itself must be there, also require `[ ! -L name ]`, and try the state where each name is a link to the thing moved elsewhere.** (Adds to 470.) A list of wrong states built from missing, dangling and foreign links never contains that one. *Provenance:* in a kit project a recovery block's new guard stopped 49 wrong states and passed the one with a link to the moved folder, which it then overwrote, 2026-12-22.
-- **The line a how-to page gives for a failed step also does what the block skipped after it, and is tried to the block's end state, not only to the command's success.** A refused push retried by hand left the main checkout without the landed files and the scratch folder in place. *Provenance:* a kit project's landing page, 2026-12-22.
-- **Before a rule infers "the person has seen this" from stored state, check two things in the running page: that the page shows it in that state, and in what order the page writes.** If nothing stored records the reading, refuse and make the caller say what happens; do not add a stamp that guesses. Why: a page can store a person's answer in two writes, so a command between them copies the old state, and the guess then deletes the very text it was built to keep. *Provenance:* a kit project's board command compared a reply's stamp with the last answer; its tests were green, the real page lost a reply on a slow line and never showed replies on open cards; replaced by a plain refusal, no new field, 2026-12-22.
-- **A fake that answers two different fields with one value hides every mix-up of them: give each field its own value by default.** Code that reads the wrong field gets the right answer, so the mutant that swaps them survives while every row stays green. *Provenance:* a kit project's fake monitor gave the same rectangle for the whole screen and for the area without the taskbar; a verifier's swap mutant survived 21 rows, and with the two made different it went red in three rows, 2026-12-22.
