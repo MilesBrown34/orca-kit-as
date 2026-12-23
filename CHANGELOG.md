@@ -3,8 +3,12 @@
 
 Newest first. Everything below the closing marker is Artekka's changelog, unchanged.
 
+- **Changed: a reader no longer starts from the builder's story.** `orient-read` leaves out the row's STATUS.md, which a restarted builder still gets; the seat and reader skills gain lines for repeated lessons (durable row state in git, a stop line before a security fix round, green rows checked where they meet, the human's asks word for word, run it where it will be used). (PRS 2026-12-22)
+- **Added, falsify: one command runs and scores a mutant.** `skills/falsify/run-mutant.sh` applies it, runs the gate, scores the failure lines against the predicted test names and restores the file; a build error, a refused gate or a chain that lost its red is NO RESULT, never a kill. (PRS 2026-12-22)
+- **Added, ctx-fill: it says when the transcript it was given is another session's,** so that fill is not reported as the caller's own. (PRS 2026-12-22)
+- **Changed, guards: a refused command says that nothing in it ran,** its chained copies, edits and log writes included. (PRS 2026-12-22)
+- **Added: `.claude/rules/command-guards.md`,** ten short rules that load only when a session touches the hooks or their tests. (PRS 2026-12-22)
 - **Fixed: current models have a 1M window with or without the `[1m]` suffix.** Haiku 5.5, Sonnet 5 and later, Opus 4.7 and later and Fable run at 1M by default, but the kit read every Haiku and every launch without the suffix as 200K and told that session to hand over at 150K. Haiku 4.5 and older stay 200K, older Opus and Sonnet still need the suffix, and `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` makes every model 200K (extra `native-1m`). (PRS 2026-12-22)
-- **Changed, context guard: the early warning comes once.** From 300K of a 1M window it was repeated on every prompt, which pushes a session to wrap up long before its mark; from the 350K report mark on the line repeats as before (extra `warn-once`). (PRS 2026-12-22)
 - **Changed: a shorter CLAUDE.md section.** How to write a skill moved to the retro skill; the log and status-doc routine was already in post-feature (extra `section-trim`). (PRS 2026-12-22)
 - **Removed: a sonnet session starts at effort high.** One line in the team block, `effort: high`, does it for every model; put it in `~/.orcastration-kit/team-defaults` for new projects (was extra `sonnet-high`). (PRS 2026-12-22)
 - **Changed, launching: a sonnet session starts at effort high.** `start-team.sh` and `recycle-sibling.sh` pass `--effort high` for a sonnet model when neither `--effort` nor the team block's `effort:` names one; every other model is unchanged. The seat's lane table and the brief template say the same (extra `sonnet-high`). (PRS 2026-12-22)
