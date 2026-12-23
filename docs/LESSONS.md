@@ -3958,9 +3958,9 @@ or a human catching what the checks had passed.*
     *Provenance:* three such cases among 70 in a kit project, found only because the RED counted
     both directions, 2026-12-13.
 
-600. **A probe that reproduces a race copies the real test's last step before it rules a cause out.**
-    Without what the test does just before the failure, the probe shows a clean zero and clears the
-    real cause.
+600. **A probe that reproduces a race copies the real test's last step before it rules a cause
+    out.** Without what the test does just before the failure, the probe shows a clean zero and
+    rules out the real cause.
     *Provenance:* a kill-window probe in a kit project showed 0 of 40 until it made one connection
     right before the kill, then 6 of 20, 2026-12-10.
 
