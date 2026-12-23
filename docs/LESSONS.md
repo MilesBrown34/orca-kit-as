@@ -4507,3 +4507,4 @@ No project names, folders or people. Once a week the `lessons-clean` skill turns
 numbered lessons above (or one marked addition to an existing lesson), empties this list and moves
 the date.
 
+- A plugin's own commands are allowed by one small permission hook that matches the whole command, never by a wide `allowed-tools` rule in a skill. Why: the skill's rule ends with the turn that called it, so the user is asked again while they are elsewhere, and with a `*` it also allows the commands that delete or overwrite. Case: 2026-12-22, a board plugin.
