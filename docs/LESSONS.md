@@ -873,9 +873,9 @@ came from a verifier finding or a falsify run that went red where the builder ex
     *PRS (2026-12-04):* The same for screen sizes: a mutation sweep run at one size reports mutants
     that break only at another as survivors; re-run each survivor at every size the gate runs before
     calling it a finding (of 32 survivors at the desktop size, 20 went red at the phone size).
-     *PRS (2026-12-22):* The same for the runner: run a touched test through the wrapper the gate
-     uses, not only as its own script; the wrapper can add rules (one check per width, an exact
-     name), and a check that passed alone failed three tests in the gate.
+    *PRS (2026-12-22):* The same for the runner: run a touched test through the wrapper the gate
+    uses, not only as its own script; the wrapper can add rules (one check per width, an exact
+    name), and a check that passed alone failed three tests in the gate.
     *Seen: 3 (last 2026-11-18)*
 
 111. **A stamp that records how something was made counts only if something reads it and stops
@@ -885,9 +885,9 @@ came from a verifier finding or a falsify run that went red where the builder ex
     round builds or widens one, name the line of code that reads it when a result is graded, and a
     reader checks it by grep; two rounds built a per-cell allowance while the only grading
     comparison used a fixed bar and read no column.
-     *PRS (2026-12-22):* A completion gate that only checks that a named file exists says nothing
-     about what the file says, and is silent when the config never names it: read the verdict line
-     inside it, and fail loudly on a missing setting.
+    *PRS (2026-12-22):* A completion gate that only checks that a named file exists says nothing
+    about what the file says, and is silent when the config never names it: read the verdict line
+    inside it, and fail loudly on a missing setting.
 
 112. **Before pinning an anchor per frame to a measured extreme, measure the motion the pin
     adds.** Each frame's extreme moves with the content, so the pinned result can bounce more
@@ -915,9 +915,9 @@ came from a verifier finding or a falsify run that went red where the builder ex
 117. **A pick-by-eye sheet shows the candidate between fixed anchors, at one scale, on one
     baseline.** Candidates at different sizes and baselines, with numbers on the picture, cannot
     be told apart by eye.
-     *PRS (2026-12-22):* The same for a side-by-side that carries a verdict: the true angle, one
-     scale, feet on one floor, and measured before it is described; a three-quarter tile at another
-     scale gave a confident wrong verdict that the human had to catch.
+    *PRS (2026-12-22):* The same for a side-by-side that carries a verdict: the true angle, one
+    scale, feet on one floor, and measured before it is described; a three-quarter tile at another
+    scale gave a confident wrong verdict that the human had to catch.
 
 118. Retired, see 61.
 
@@ -991,8 +991,8 @@ came from a verifier finding or a falsify run that went red where the builder ex
 130. **Flip a policy constant once before calling a change green.** The pins that go red are
     tied to the value rather than to the rule; rewrite each relative to the constant, or name it
     as bound.
-     *PRS (2026-12-22):* Grep the tests for the constant's name first: a gate that no test connects
-     to the limit is green with the old value and the new one, and proves nothing about the change.
+    *PRS (2026-12-22):* Grep the tests for the constant's name first: a gate that no test connects
+    to the limit is green with the old value and the new one, and proves nothing about the change.
 
 131. **A steadiness check measures at one fixed scale per route.** A pipeline that normalises
     each frame (to the same height, say) hides exactly the drift a size or steadiness check is
@@ -1251,9 +1251,9 @@ or a human catching what the checks had passed.*
     with the candidate's tool (see 67).
     PRS (2026-11-14): Name the reference of a normalised measure in every report line; two tools
     normalising by different parts give one spot two labels.
-     *PRS (2026-12-22):* Pass the reference through every later stage the output went through
-     (filters, overlays, resampling) before comparing; otherwise the check measures those stages. A
-     shared haze overlay read as "lighting" and "wear" until the reference got the same haze.
+    *PRS (2026-12-22):* Pass the reference through every later stage the output went through
+    (filters, overlays, resampling) before comparing; otherwise the check measures those stages. A
+    shared haze overlay read as "lighting" and "wear" until the reference got the same haze.
     *Seen: 2 (last 2026-12-02)*
 
 164. **A pass line re-cut to the code's own worst run minus a margin is fitted.** The verifier
@@ -1333,12 +1333,12 @@ or a human catching what the checks had passed.*
     assertion makes the covered check falsifiable alone; asserting it also exposed a real bug, a
     text-mode read that turned a lone carriage return into a line break and split the row before any
     check ran.
-     *PRS (2026-12-22):* When the tool always runs its gate with the committed-tree flag, make the
-     mutant a never-pushed commit in a temporary detached worktree (stage the one file by name, run,
-     remove the worktree); dropping the flag would mean editing the tool under test.
-     *PRS (2026-12-22):* A loop that proves known-bads counts only the check's exact fail code: an
-     uncaught crash also exits 1 and scores as a proven fail, so a check tool exits 2 on any error
-     of its own.
+    *PRS (2026-12-22):* When the tool always runs its gate with the committed-tree flag, make the
+    mutant a never-pushed commit in a temporary detached worktree (stage the one file by name, run,
+    remove the worktree); dropping the flag would mean editing the tool under test.
+    *PRS (2026-12-22):* A loop that proves known-bads counts only the check's exact fail code: an
+    uncaught crash also exits 1 and scores as a proven fail, so a check tool exits 2 on any error
+    of its own.
     *Seen: 11 (last 2026-12-02)*
     *Home: skills/falsify/SKILL.md, "A refusal case is refused for its own reason" (2026-11-14)*
 
@@ -1437,8 +1437,8 @@ or a human catching what the checks had passed.*
     queue (see 78).
     PRS (2026-11-14): The symptom is exit 124 with an empty log, which reads like a real timeout;
     read the log's start line before trusting an exit code.
-     *PRS (2026-12-22):* The job caps its own lock wait below the outer timeout and exits with a
-     separate "nothing ran" code, and the caller retries only that code.
+    *PRS (2026-12-22):* The job caps its own lock wait below the outer timeout and exits with a
+    separate "nothing ran" code, and the caller retries only that code.
     *Seen: 5 (last 2026-12-10)*
     *Home: scripts/gate-throttle.sh, KILLED WHILE QUEUED; tests/gate-throttle.test.sh (2026-11-14)*
 
@@ -1678,9 +1678,9 @@ or a human catching what the checks had passed.*
 
 240. **A commit or merge message states its scope from `git diff --stat`.** Never from a
     description; "board only" carried twenty-two files.
-     *PRS (2026-12-22):* The same before telling the human what a merge changed for the user: read
-     `git diff --stat <merge>^1 <merge>` first. A title that names a product rule can be a change to
-     a check of that rule, and a report that the product had changed was corrected within the hour.
+    *PRS (2026-12-22):* The same before telling the human what a merge changed for the user: read
+    `git diff --stat <merge>^1 <merge>` first. A title that names a product rule can be a change to
+    a check of that rule, and a report that the product had changed was corrected within the hour.
 
 241. **SEVERE: every destructive command names an absolute path and is never chained after a `cd`
     with `;`.** A failed `cd` ran `rm -rf .git` in the repo root; scratch harnesses make a fresh
@@ -1707,9 +1707,9 @@ or a human catching what the checks had passed.*
     refusal is seen.
     *PRS (2026-12-04):* A gate started with a trailing `&` inside a foreground call is no tracked
     task: no completion notice arrives, and the session can wait on it forever.
-     *PRS (2026-12-22):* The background mode also ends at the tool's time cap and with its session:
-     a queue of many hours runs as a detached script (`setsid nohup bash chain.sh >/dev/null 2>&1
-     &`) that ends with a marker line in its log, with a copy of the script in a durable folder.
+    *PRS (2026-12-22):* The background mode also ends at the tool's time cap and with its session:
+    a queue of many hours runs as a detached script (`setsid nohup bash chain.sh >/dev/null 2>&1
+    &`) that ends with a marker line in its log, with a copy of the script in a durable folder.
 
 245. **Never SIGSTOP a run under `timeout`.** The wall clock keeps counting and the run is a
     non-result; pause by starting nothing new.
@@ -1879,9 +1879,9 @@ or a human catching what the checks had passed.*
     one builder went from 240K to 310K before its first edit. If that could pass the report mark,
     split the round up front or hand it to a fresh session with a short written map (change
     locations, test files, run commands, traps).
-     *PRS (2026-12-22):* A picture read at full size costs about 2-3K of context, crops extra: size
-     each sweep to the budget left before the report mark, and when it runs short stop mid-sweep
-     with a written NOT READ list, so a fresh reader resumes cold.
+    *PRS (2026-12-22):* A picture read at full size costs about 2-3K of context, crops extra: size
+    each sweep to the budget left before the report mark, and when it runs short stop mid-sweep
+    with a written NOT READ list, so a fresh reader resumes cold.
 
 278. **The verifier recomputes agreed numbers with its own script.** A builder's check exiting 0
     proves only its own definition; a census that reuses the guard's rules inherits its blind
@@ -1910,10 +1910,10 @@ or a human catching what the checks had passed.*
     merge commit on no branch (`git commit-tree $(git merge-tree --write-tree main <tip>) -p main -p
     <tip>`) and gate it in a detached worktree; a later real merge with the same tree carries the
     verdict.
-     *PRS (2026-12-22):* Worktrees share one set of remote refs, so a sibling's fetch can move
-     origin/main while you merge, and a diff against it then lists files your branch never touched.
-     Re-check `git diff origin/main --stat` after the merge commit and merge again if it lists
-     anything not yours; never "fix" those files by hand.
+    *PRS (2026-12-22):* Worktrees share one set of remote refs, so a sibling's fetch can move
+    origin/main while you merge, and a diff against it then lists files your branch never touched.
+    Re-check `git diff origin/main --stat` after the merge commit and merge again if it lists
+    anything not yours; never "fix" those files by hand.
 
 283. **A screenshot is evidence only after its fixture is checked against what the code reads.** One
     control per view; a hand-built fixture was the "bug".
@@ -1949,9 +1949,9 @@ or a human catching what the checks had passed.*
     arrives.** Findings, log-entry text, READ files in a session's own scratch and new facts die
     with a recycle. A verdict file holds the findings themselves, not a pointer, and facts a
     verifier must derive go to the board before the builder uses them (see 15).
-     *PRS (2026-12-22):* A builder told "that is already a rule" greps the brief; when the ruling is
-     not there, it asks the seat to write it in before acting. One ruling lived only in messages
-     across three seat recycles.
+    *PRS (2026-12-22):* A builder told "that is already a rule" greps the brief; when the ruling is
+    not there, it asks the seat to write it in before acting. One ruling lived only in messages
+    across three seat recycles.
     *Seen: 5 (last 2026-11-30)*
 
 290. **A verifier told its READ moved to another verifier replies first with its progress and lets
@@ -2063,10 +2063,10 @@ or a human catching what the checks had passed.*
 309. **A planted fault fires the same on every case.** Set it from a fixed base on each row (rest
     value plus offset), re-arm it on the test's own per-case event, never on idle input, and print
     how often it fired; otherwise it compounds row by row or fires only on the first case (see 69).
-     *PRS (2026-12-22):* Prove the plant on every kind of input the check sees, not on one example:
-     a plant that took its "same colour" from the layer under an overlay still contrasted with the
-     overlay, so it passed on every banded input and failed only on the one unbanded example it was
-     proven on.
+    *PRS (2026-12-22):* Prove the plant on every kind of input the check sees, not on one example:
+    a plant that took its "same colour" from the layer under an overlay still contrasted with the
+    overlay, so it passed on every banded input and failed only on the one unbanded example it was
+    proven on.
 
 310. **Locate a plant in the mutated object itself, on an input where the check is green.** A
     mutation can reorder derived indices, so the clean object's index points elsewhere; on input
@@ -2128,13 +2128,13 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-04):* The same for a script other sessions start from its live path, or one a
     batch is still launching (each run loads the current file): change it in a copy and move it in
     once its tests pass.
-     *PRS (2026-12-22):* A job queued on a shared lock reads its scripts when it takes the lock, not
-     when it was queued: no rebase, checkout or half-done edit in that worktree while jobs wait (a
-     rebase stopped on a conflict leaves old files for the next job to run); do side work in a
-     separate checkout.
-     *PRS (2026-12-22):* When a script a live bash loop is running must change, write a new file and
-     `mv` it over the old name (`sed -i` does the same): bash keeps reading the old file, while an
-     in-place rewrite shifts the bytes under it and the loop runs garbage.
+    *PRS (2026-12-22):* A job queued on a shared lock reads its scripts when it takes the lock, not
+    when it was queued: no rebase, checkout or half-done edit in that worktree while jobs wait (a
+    rebase stopped on a conflict leaves old files for the next job to run); do side work in a
+    separate checkout.
+    *PRS (2026-12-22):* When a script a live bash loop is running must change, write a new file and
+    `mv` it over the old name (`sed -i` does the same): bash keeps reading the old file, while an
+    in-place rewrite shifts the bytes under it and the loop runs garbage.
     *Seen: 3 (last 2026-11-30)*
 
 319. **A test that keeps its own copy of a production rule changes in the same row as the rule.**
@@ -2532,9 +2532,9 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-04):* A search cut off by the shell tool's time limit can return empty output,
     which reads as "no hits": trust "nothing found" only from a bounded scan that lists its files,
     prints how many it read, and finds one known hit in the same run.
-     *PRS (2026-12-22):* A watcher is trusted only after it fired once on a planted line: a log
-     watch across a filesystem boundary (`tail -F` from WSL on a Windows drive) can deliver nothing,
-     and its silence reads as a quiet job.
+    *PRS (2026-12-22):* A watcher is trusted only after it fired once on a planted line: a log
+    watch across a filesystem boundary (`tail -F` from WSL on a Windows drive) can deliver nothing,
+    and its silence reads as a quiet job.
 
 391. **A claim about a live system is checked against that system's own version and format.** An
     export can be reformatted or miss a sidecar file, and a UI's default views change between
@@ -2727,12 +2727,12 @@ or a human catching what the checks had passed.*
     injection (cues at 0 pass, the injected code parses), or one broken harness line turns every
     case red. A bar copied from a reference result takes the recorded value exactly or rounds away
     from failing; a rounded-down bound failed the very result it came from.
-     *PRS (2026-12-22):* For a picture check the known-good is a real same-setup control (a repaint
-     with nothing changed on purpose), not only synthetic plants: checks that passed every plant
-     failed on the control's own neighbouring edges, or scored the good build worse than the bad. A
-     failing control makes the check invalid; after two or three forms that cannot separate good
-     from bad, judge by eye and say so, never loosen the bound after seeing results.
-     *Seen: 3 (last 2026-12-05)*
+    *PRS (2026-12-22):* For a picture check the known-good is a real same-setup control (a repaint
+    with nothing changed on purpose), not only synthetic plants: checks that passed every plant
+    failed on the control's own neighbouring edges, or scored the good build worse than the bad. A
+    failing control makes the check invalid; after two or three forms that cannot separate good
+    from bad, judge by eye and say so, never loosen the bound after seeing results.
+    *Seen: 3 (last 2026-12-05)*
 
 431. **A pass bar sits between measured groups, proven by plants just either side of it.** Score the
     planted known-bads and the earlier rejects before round 1, since a bar picked by intuition can
@@ -2743,8 +2743,8 @@ or a human catching what the checks had passed.*
     mutant that moves an edge onto a plant's exact value, or past no plant, cannot fail, and a plant
     for a max-minus-min (spread) check must push the reading that is currently the extreme one past
     it, since a shift of any other reading stays inside the range and the check stays green.
-     *PRS (2026-12-22):* A result exactly on its bound is not a pass until a rebuild of the same
-     commit gives the same verdict: a re-render moved a 3 (bound 3) to a 4 and flipped it to a fail.
+    *PRS (2026-12-22):* A result exactly on its bound is not a pass until a rebuild of the same
+    commit gives the same verdict: a re-render moved a 3 (bound 3) to a 4 and flipped it to a fail.
 
 432. **A presence check is proven on a plant with the feature removed, not just undrawn.** A line or
     edge test passes the untouched reference or a removed part when shading or a neighbouring border
@@ -2872,9 +2872,9 @@ or a human catching what the checks had passed.*
     the exact transcript files plus their names) and runs the old and new guard on it in one
     sitting, deduped by real path; "the newest N" picked at two times compares different calls, and
     a linked second folder once doubled the count.
-     *PRS (2026-12-22):* To keep a replay out of a program's own logs, redirect the log files only,
-     never the program's home: a moved home changes what `~` means in every replayed command, and
-     the replay shows too few differences (1 where there were 7).
+    *PRS (2026-12-22):* To keep a replay out of a program's own logs, redirect the log files only,
+    never the program's home: a moved home changes what `~` means in every replayed command, and
+    the replay shows too few differences (1 where there were 7).
 
 451. **A replay of a hook against recorded calls counts a call as refused only from the hook's own
     error result.** That is the error flag plus text that starts with the hook's message, never the
@@ -2884,9 +2884,9 @@ or a human catching what the checks had passed.*
 452. **A cross-session message never carries a bare hash-like word from outside the project repo.**
     The message guard resolves every such word in the project repo and refuses the send; put it
     inside a path or write "md5 in <file>", or the report bounces before it reaches the seat.
-     *PRS (2026-12-22):* A file hash (md5, sha256) trips it too: send the file's path, or write the
-     hash split (`abcd-ef12-3456`).
-     *Seen: 3 (last 2026-12-13)*
+    *PRS (2026-12-22):* A file hash (md5, sha256) trips it too: send the file's path, or write the
+    hash split (`abcd-ef12-3456`).
+    *Seen: 3 (last 2026-12-13)*
 
 453. **A kit script that fetches or compares with `origin` detects a project with no remote and
     falls back to local main, or the project's overlay names the manual recipe that replaces it.**
@@ -3114,11 +3114,11 @@ or a human catching what the checks had passed.*
     *PRS (2026-12-04):* A verifier copies its probe files out after their last edit, and again after
     every re-read: a copy made after the first run lacked the re-read's new probes, which died with
     the removed worktree and were rebuilt from the transcript, uncompiled.
-     *PRS (2026-12-22):* A row's durable state (status, traps, the approved plan, READ verdicts,
-     accepted-pick lists) goes to git, on the branch or in the brief, at every round: a session told
-     only "trim the disk" deleted the shared scratch folder that held a paused row's only notes. A
-     cleanup lists which open rows own a folder before deleting it.
-     *Seen: 2 (last 2026-12-13)*
+    *PRS (2026-12-22):* A row's durable state (status, traps, the approved plan, READ verdicts,
+    accepted-pick lists) goes to git, on the branch or in the brief, at every round: a session told
+    only "trim the disk" deleted the shared scratch folder that held a paused row's only notes. A
+    cleanup lists which open rows own a folder before deleting it.
+    *Seen: 2 (last 2026-12-13)*
 
 489. **A report that merges several review files places each finding by its own row (its trace cell,
     its tags), never by a file's summary header, and states the per-file counts both ways when they
@@ -3150,9 +3150,9 @@ or a human catching what the checks had passed.*
     built per view holds per view.** A run can climb what it must not and fall off the far side,
     ending where it should; and "true at some view" lets another object stand in for the one
     checked.
-     *PRS (2026-12-22):* A "back where it started" comparison searches the last frames for the best
-     match; a turn can overshoot the start, and a check that ends the measured run early proves
-     nothing about its end.
+    *PRS (2026-12-22):* A "back where it started" comparison searches the last frames for the best
+    match; a turn can overshoot the start, and a check that ends the measured run early proves
+    nothing about its end.
 
 495. **A "no change, no write" check compares values at any depth, never serialized text.** A text
     dump calls `0` and `0.0` different and writes a false new version; compare values recursively,
@@ -3365,10 +3365,10 @@ or a human catching what the checks had passed.*
     from that very defect (its best points were fold vertices), so the bar protects the artifact;
     and refinement cannot remove a defect the target has, while a rounding pass on a coarse target
     multiplied its sharp creases more than tenfold (see 356).
-     *PRS (2026-12-22):* The ruling waits for this too: a bar worded "green on the reference" is
-     measured on the reference, region by region, before it is written; a line check was ruled
-     against a box where the reference itself had 27 sharp edges, which cost a second ruling and
-     counted the reference's flaw as the target's.
+    *PRS (2026-12-22):* The ruling waits for this too: a bar worded "green on the reference" is
+    measured on the reference, region by region, before it is written; a line check was ruled
+    against a box where the reference itself had 27 sharp edges, which cost a second ruling and
+    counted the reference's flaw as the target's.
 
 531. **When a generated output fails a checker with a large count, break the count down by which
     generated parts each failure sits between (a part-pair table, built with the checker's own
@@ -3502,159 +3502,159 @@ or a human catching what the checks had passed.*
 ## Edited pictures, producer records and rebuilt models (harvest 2026-12-22)
 
 554. **A check that the kept pixels equal the base says nothing about the edit: the inside of each
-     edit and its blend band each get their own check, proven red on a known-bad.** An outside-only
-     comparison stays green when the pasted part is solid black, and when the feathered edge is
-     smeared or oddly coloured, since both sit where the check does not look. Give each paste a "did
-     it land" guard (see 433).
-     *Provenance:* in a kit project a panel pasted solid black passed every check for a whole round,
-     and smears in the blend band were caught only by an independent look, 2026-12-05.
-     *Seen: 2 (last 2026-12-05)*
+    edit and its blend band each get their own check, proven red on a known-bad.** An outside-only
+    comparison stays green when the pasted part is solid black, and when the feathered edge is
+    smeared or oddly coloured, since both sit where the check does not look. Give each paste a "did
+    it land" guard (see 433).
+    *Provenance:* in a kit project a panel pasted solid black passed every check for a whole round,
+    and smears in the blend band were caught only by an independent look, 2026-12-05.
+    *Seen: 2 (last 2026-12-05)*
 
 555. **A check that counts how much a region changed is paired with a check of what it became.** A
-     region repainted into the wrong thing changed enough and passes; compare its shape with the
-     source (a correlation inside the region) and prove that check red on the real bad output (see
-     357).
-     *Provenance:* a kit project's two change-only checks passed a try in which carved figures
-     became vases and a machine a tray of bottles; only the eye at 3x caught it, 2026-12-04.
+    region repainted into the wrong thing changed enough and passes; compare its shape with the
+    source (a correlation inside the region) and prove that check red on the real bad output (see
+    357).
+    *Provenance:* a kit project's two change-only checks passed a try in which carved figures
+    became vases and a machine a tray of bottles; only the eye at 3x caught it, 2026-12-04.
 
 556. **A producer's own record (a drawn-pixels file, a placement list) says what was drawn, never
-     what the output shows: take a check's exceptions from the record, and visibility from the
-     output.** An exception keyed on how pixels look ("a dark ring is a frame") is passed by paint
-     that looks the same; a check that reads only the record passes an output changed afterwards.
-     Plant the bad case on the output, over the real thing, with the real record kept.
-     *Provenance:* three picture checks in a kit project, one of them a placement list naming an
-     item that rendered as a solid black box, 2026-12-05.
-     *Seen: 3 (last 2026-12-05)*
+    what the output shows: take a check's exceptions from the record, and visibility from the
+    output.** An exception keyed on how pixels look ("a dark ring is a frame") is passed by paint
+    that looks the same; a check that reads only the record passes an output changed afterwards.
+    Plant the bad case on the output, over the real thing, with the real record kept.
+    *Provenance:* three picture checks in a kit project, one of them a placement list naming an
+    item that rendered as a solid black box, 2026-12-05.
+    *Seen: 3 (last 2026-12-05)*
 
 557. **When a model or scene is rebuilt, list every artifact derived from the old one (guide
-     pictures, alignment references, masks, prompts) before the next run.** Each still draws the old
-     shape back. Grep the driver for the old render's name, and score the untouched input with the
-     same shape check, so a failure can be placed on the input or on the step (see 201).
-     *Provenance:* a kit project's picture route kept returning the old shape after a model rebuild,
-     2026-12-05.
+    pictures, alignment references, masks, prompts) before the next run.** Each still draws the old
+    shape back. Grep the driver for the old render's name, and score the untouched input with the
+    same shape check, so a failure can be placed on the input or on the step (see 201).
+    *Provenance:* a kit project's picture route kept returning the old shape after a model rebuild,
+    2026-12-05.
 
 558. **Before calling a motion steady, check frame-to-frame step ratios with a cue that is sharpest
-     where the first cue goes flat.** An angle read from a width near its maximum, then interpolated
-     between anchors, looks steady there by construction. When two measures disagree, widen the
-     stated error to the disagreement instead of picking one.
-     *Provenance:* a turning motion measured in a kit project, 2026-12-05.
+    where the first cue goes flat.** An angle read from a width near its maximum, then interpolated
+    between anchors, looks steady there by construction. When two measures disagree, widen the
+    stated error to the disagreement instead of picking one.
+    *Provenance:* a turning motion measured in a kit project, 2026-12-05.
 
 ## Generated pictures and their prompts (harvest 2026-12-22)
 
 559. **Before raising a guide's strength to fix a generated picture, open the guide image itself.**
-     A guide whose region is masked out or blank cannot control that region at any strength, so
-     rounds go into prompt words and strengths that cannot help. Guides re-read from the reference
-     drawing held every size at once (see 116).
-     *Provenance:* two rounds in a kit project tuned words while the depth guide was blank over the
-     region they were tuning, 2026-12-05.
+    A guide whose region is masked out or blank cannot control that region at any strength, so
+    rounds go into prompt words and strengths that cannot help. Guides re-read from the reference
+    drawing held every size at once (see 116).
+    *Provenance:* two rounds in a kit project tuned words while the depth guide was blank over the
+    region they were tuning, 2026-12-05.
 
 560. **Extra negative words go at the end of a long negative prompt, with a numeric colour check
-     against the base each round.** Words inserted in the middle shifted the colour of the whole
-     repaint; the same words appended at the end did not.
-     *Provenance:* isolated over four probes in a kit project, with mask and seed ruled out,
-     2026-12-05.
+    against the base each round.** Words inserted in the middle shifted the colour of the whole
+    repaint; the same words appended at the end did not.
+    *Provenance:* isolated over four probes in a kit project, with mask and seed ruled out,
+    2026-12-05.
 
 561. **When every seed paints the same unwanted thing in the same spot, find the one prompt
-     attribute that differs from the sets that came out clean and change it.** Naming the unwanted
-     thing in the negatives does not remove it, and a shape noun used to describe an object can be
-     painted as that loose shape.
-     *Provenance:* in a kit project negatives left face marks on 4 of 4 seeds, while changing light
-     hair to dark removed them on 4 of 4, 2026-12-05.
+    attribute that differs from the sets that came out clean and change it.** Naming the unwanted
+    thing in the negatives does not remove it, and a shape noun used to describe an object can be
+    painted as that loose shape.
+    *Provenance:* in a kit project negatives left face marks on 4 of 4 seeds, while changing light
+    hair to dark removed them on 4 of 4, 2026-12-05.
 
 562. **Generated prompts get a banned-word scan over every final prompt, in every combination,
-     before the first run.** A banned word hides negated ("X-free" still puts X in the prompt), in
-     descriptive fields, and in the shared template the generator copied, which nobody owns; reading
-     the files by eye misses all three. When a brief trims the list, scan what each lane really
-     sends.
-     *Provenance:* in a kit project two banned words sat in every prompt of five lanes through a
-     copied template while each lane cleaned only its own wording, 2026-12-10.
-     *Seen: 3 (last 2026-12-10)*
+    before the first run.** A banned word hides negated ("X-free" still puts X in the prompt), in
+    descriptive fields, and in the shared template the generator copied, which nobody owns; reading
+    the files by eye misses all three. When a brief trims the list, scan what each lane really
+    sends.
+    *Provenance:* in a kit project two banned words sat in every prompt of five lanes through a
+    copied template while each lane cleaned only its own wording, 2026-12-10.
+    *Seen: 3 (last 2026-12-10)*
 
 563. **A prompt change becomes a shared rule only after one lane tried it and it was judged against
-     the pictures the human liked, not only the check that motivated it.** A rule that passes on one
-     axis can wreck the look on every later picture, and sent to all lanes at once it costs each of
-     them a batch.
-     *Provenance:* twice in one day in a kit project: a face rule and a framing rule, both spread by
-     brief or message, 2026-12-10.
-     *Seen: 2 (last 2026-12-10)*
+    the pictures the human liked, not only the check that motivated it.** A rule that passes on one
+    axis can wreck the look on every later picture, and sent to all lanes at once it costs each of
+    them a batch.
+    *Provenance:* twice in one day in a kit project: a face rule and a framing rule, both spread by
+    brief or message, 2026-12-10.
+    *Seen: 2 (last 2026-12-10)*
 
 ## Shared locks, queues and long runs (harvest 2026-12-22)
 
 564. **Every runner that takes a shared lock in a loop sleeps a few seconds between jobs.** A file
-     lock is not first come, first served: a runner that takes it again at once starves every other
-     waiter (see 191).
-     *Provenance:* a kit project's painting loops held a shared GPU lock against every other lane,
-     2026-12-10.
+    lock is not first come, first served: a runner that takes it again at once starves every other
+    waiter (see 191).
+    *Provenance:* a kit project's painting loops held a shared GPU lock against every other lane,
+    2026-12-10.
 
 565. **A fix to a shared tool is sent to every session that uses the tool, from a live roster, never
-     to "the lanes" from memory.** A session outside the usual group keeps the fault and nobody
-     looks for it there.
-     *Provenance:* a test lane in a kit project starved on a shared lock for an hour because only
-     the five painting lanes got the fix, 2026-12-10.
+    to "the lanes" from memory.** A session outside the usual group keeps the fault and nobody
+    looks for it there.
+    *Provenance:* a test lane in a kit project starved on a shared lock for an hour because only
+    the five painting lanes got the fix, 2026-12-10.
 
 566. **A resumed session trusts "running in the background" or "queued after" in a status file only
-     after counting the outputs on disk and finding the runner process.** A pause or recycle can
-     empty the queue, so the work was never done; queue again only what is missing (see 535).
-     *Provenance:* a builder resumed in a kit project, 2026-12-10.
+    after counting the outputs on disk and finding the runner process.** A pause or recycle can
+    empty the queue, so the work was never done; queue again only what is missing (see 535).
+    *Provenance:* a builder resumed in a kit project, 2026-12-10.
 
 567. **Every mutant, replay and test suite runs under a memory cap as well as a timeout.** A mutant
-     that removes a loop's exit allocates without end and starves every other session long before
-     the time limit; a death at the cap is no result, not a kill (see 103).
-     *Provenance:* a parser mutant in a kit project looped and appended until it held 63 of 64 GB,
-     2026-12-10.
+    that removes a loop's exit allocates without end and starves every other session long before
+    the time limit; a death at the cap is no result, not a kill (see 103).
+    *Provenance:* a parser mutant in a kit project looped and appended until it held 63 of 64 GB,
+    2026-12-10.
 
 568. **A WSL script opens a Windows window with PowerShell `Start-Process`, never `cmd.exe /c
-     start`, and you ask how a shared server was launched before restarting it.** The `start` call
-     may never return to WSL, so everything after it waits, a held lock included.
-     *Provenance:* a GPU lock in a kit project sat idle until the stuck wrapper was killed by hand,
-     2026-12-05.
+    start`, and you ask how a shared server was launched before restarting it.** The `start` call
+    may never return to WSL, so everything after it waits, a held lock included.
+    *Provenance:* a GPU lock in a kit project sat idle until the stuck wrapper was killed by hand,
+    2026-12-05.
 
 569. **An optional environment variable is passed with `env ${V:+"NAME=$V"} cmd`, never
-     `${V:+NAME=$V} cmd`.** Bash does not treat an expanded word as an assignment: it tries to run
-     `NAME=…` as the command.
-     *Provenance:* a job wrapper in a kit project, 2026-12-10.
+    `${V:+NAME=$V} cmd`.** Bash does not treat an expanded word as an assignment: it tries to run
+    `NAME=…` as the command.
+    *Provenance:* a job wrapper in a kit project, 2026-12-10.
 
 ## Definitions, reports and hand-over files (harvest 2026-12-22)
 
 570. **What a check counts (a fold, a flip, a pass) is fixed before its first run and proven red on
-     the known-bad case; it is never changed after seeing the result.** A reviewer cannot tell a
-     fixed definition from moved goalposts. When the first real run also counts legitimate cases,
-     report the split as a finding and leave the gate as it is for that row (see 164).
-     *Provenance:* a kit project's mesh gate compared each face with its own old normal and also
-     counted faces carried round a bend, 2026-12-04.
+    the known-bad case; it is never changed after seeing the result.** A reviewer cannot tell a
+    fixed definition from moved goalposts. When the first real run also counts legitimate cases,
+    report the split as a finding and leave the gate as it is for that row (see 164).
+    *Provenance:* a kit project's mesh gate compared each face with its own old normal and also
+    counted faces carried round a bend, 2026-12-04.
 
 571. **A comparing tool prints each column under its input's own name, never a fixed label.** A
-     table headed "A | B" for one pairing is misread when the tool is reused for before and after.
-     *Provenance:* a wrong "it went down" reached the coordinator in a kit project, 2026-12-04.
+    table headed "A | B" for one pairing is misread when the tool is reused for before and after.
+    *Provenance:* a wrong "it went down" reached the coordinator in a kit project, 2026-12-04.
 
 572. **A cause is measured again on the current output before a report names it.** A cause from an
-     earlier diagnosis may already be gone, and it is copied from the report into rulings and
-     captions (see 157).
-     *Provenance:* in a kit project an outdated cause reached a ruling and a caption the human would
-     read before it was corrected, 2026-12-04.
+    earlier diagnosis may already be gone, and it is copied from the report into rulings and
+    captions (see 157).
+    *Provenance:* in a kit project an outdated cause reached a ruling and a caption the human would
+    read before it was corrected, 2026-12-04.
 
 573. **A file meant to merge goes on a branch cut from the default branch, even when the brief names
-     a trial branch as its base; check `git rev-list --count HEAD..origin/main` before the first
-     commit.** A stale trial base brings its own commits into the merge.
-     *Provenance:* a kit project's named base was 532 commits behind and carried trial-only tools;
-     the branch was cut again before any commit, 2026-12-05.
+    a trial branch as its base; check `git rev-list --count HEAD..origin/main` before the first
+    commit.** A stale trial base brings its own commits into the merge.
+    *Provenance:* a kit project's named base was 532 commits behind and carried trial-only tools;
+    the branch was cut again before any commit, 2026-12-05.
 
 574. **A builder that renumbers its outputs deletes every file its manifest no longer lists, then
-     asserts that the folder equals the manifest.** Old outputs stay beside the new ones and pass
-     for current (see 151).
-     *Provenance:* two stale tiles from a renumbered set in a kit project were caught only by a file
-     count, 2026-12-05.
+    asserts that the folder equals the manifest.** Old outputs stay beside the new ones and pass
+    for current (see 151).
+    *Provenance:* two stale tiles from a renumbered set in a kit project were caught only by a file
+    count, 2026-12-05.
 
 575. **A blind re-read is scripted, not imagined: copy the pictures to random names, seal the key in
-     a file, write your reading down, then open the key.** A reader who knows which picture is which
-     cannot decide not to know (see 300).
-     *Provenance:* three re-reads of picture sets in a kit project, honest only because the key was
-     sealed, 2026-12-05.
+    a file, write your reading down, then open the key.** A reader who knows which picture is which
+    cannot decide not to know (see 300).
+    *Provenance:* three re-reads of picture sets in a kit project, honest only because the key was
+    sealed, 2026-12-05.
 
 576. **A resume point in a status file is replaced in place, or a new dated section is added; never
-     rewrite from its heading to the end of the file.** Cutting there silently deletes every note
-     added after that heading (see 76).
-     *Provenance:* a status file in a kit project, 2026-12-10.
+    rewrite from its heading to the end of the file.** Cutting there silently deletes every note
+    added after that heading (see 76).
+    *Provenance:* a status file in a kit project, 2026-12-10.
 
 ## Submitted (not yet cleaned)
 - **Before pushing a row branch, `git branch --show-current` must name it; after, `git ls-remote origin <branch>` must equal `git rev-parse HEAD`.** `git checkout <sha> --` with no paths detaches HEAD; every later commit lands on no branch, and `git push origin <branch>` sends the branch's old tip and still reports success. *Provenance:* a kit project's builder detached its worktree early with a path-less checkout; five commits later the push shipped only the first (red) commit, caught by comparing ls-remote with HEAD, fixed by a fast-forward of the branch, 2026-12-20.
