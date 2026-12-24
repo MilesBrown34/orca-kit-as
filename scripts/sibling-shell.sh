@@ -5,7 +5,7 @@
 #   scripts/sibling-shell.sh <Name> [--mode M] --model M [--effort E] [prompt]
 #       (prompt defaults to /orcastration-kit:orient; --mode is normal|accept-edits|auto)
 #
-# It runs `claude --name <Name> [mode flags] --model M [--effort E] [--disallowedTools=AskUserQuestion] <prompt>` as a CHILD,
+# It runs `claude --name <Name> [--remote-control <Name>] [mode flags] --model M [--effort E] [--disallowedTools=AskUserQuestion] <prompt>` as a CHILD,
 # not via exec (the AskUserQuestion token: every name but the seat, when the safety guards are on; see ask_block).
 # When the child exits it looks for a hand-off file; if scripts/recycle-sibling.sh left one, it starts
 # the next claude from it IN THE SAME TAB. No file = a plain /exit, and the wrapper exits so the tab
@@ -177,6 +177,9 @@ run_claude() {  # <name> <mode> <model> <effort> <prompt>
     auto) mflag=(--permission-mode auto) ;;
   esac
   local deny; deny="$(ask_block "$1")"
+  # KIT_REMOTE_CONTROL (lib-launch.sh launch_remote_control): the other machine's sessions can reach this one. The name is
+  # given explicitly: the flag takes an optional value and would otherwise take the next word.
+  case "${KIT_REMOTE_CONTROL:-}" in 1|yes|on|true) mflag=(--remote-control "$1" ${mflag[@]+"${mflag[@]}"}) ;; esac
   if [ -n "$4" ]; then
     claude --name "$1" ${mflag[@]+"${mflag[@]}"} --model "$3" --effort "$4" ${deny:+"$deny"} "$5"
   else
