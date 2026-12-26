@@ -235,6 +235,12 @@
       "title": "Enlist script (chip visibility)",
       "description": "The chip is shown only when this file exists in the session's directory and the project's team block names a second_host (or the machine is already enlisted). A relative path resolves against the session directory. Empty always shows the chip.",
       "default": "scripts/enlist.sh"
+    },
+    "helpOnHover": {
+      "type": "boolean",
+      "title": "Pane help on hover",
+      "description": "The pane's explanation text (what a chip such as WORK/QUIET does) leaves the MODE section: it is drawn at the bottom of the pane, and only while the pointer is on a chip that can be pressed. Off, the default, prints it under the chips. Needs a terminal that reports the pointer; /hud help always prints the text.",
+      "default": false
     }
   }
 }
