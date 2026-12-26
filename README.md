@@ -1,3 +1,42 @@
+<!-- own-fork:top -->
+**This is PRS's fork of [Artekka's original orchestration kit](https://github.com/Artekka/orcastration-kit).** It is his kit, kept current with his releases, plus 27
+extras: things built while running it on real projects, kept as separate branches and offered to him one at a time.
+Install this fork to get all of them; **[the full list of extras](EXTRAS.md)** says what each one does.
+The official release is **v1.0.5**, on Artekka's 0.21.0; releases are on the Releases page, and this fork's changelog is at
+the end of this file.
+
+New and changed in v1.0.5. ✨ Feature: something new to use or see · 🐛 Fix: something broken, repaired · 🔧 Update: a change to how the workflow runs.
+
+#### Installation settings
+
+- 🔧 **Start word** (changed): `labels=folder:Label,...` in launcher.conf sets the name the menu shows for a project (a named start takes either); kit-init asks for the word at step 12, after the new step for more machines or accounts
+- 🔧 **Kit update** (changed): a project refresh also copies the kit's new where-to-run scripts (Artekka 0.21.0, two machines)
+- ✨ **Status bar setup page**: a setup page (opens at kit-init) with every status bar item numbered on a picture, Keep or Remove, and one Done press that saves; it offers the layout and background pickers when those extras are in; reason: choosing what the bar shows needs no settings file
+
+#### Status bar
+
+- 🐛 **Status bar spawn fix**: the status bar keeps updating when a session deletes its own worktree: every helper program runs from the home folder, the quiet chip's commands from the session's folder; reason: a deleted working folder made every spawn fail and froze the bar
+- 🔧 **Status bar** (changed): split into five (stage 3): this one keeps the item switches and the pane icon; spawn fix, activity, groups and the setup page are their own extras
+- ✨ **Status bar activity**: what sessions are doing: a ◔ state for a session whose background work still runs (`backgroundState`), a chip per running program and ComfyUI's queue (`trackApps`, `autoWindowsApps`, `comfyUrl`), and the live version from the board's `DEPLOY FREE (live <version>)` line (`boardFile`); each off until set; reason: a quiet row is not always an idle session
+- ✨ **Status bar groups**: `layout: groups`: sessions grouped under their orchestrator (`[+]`/`[-]`), one scrolling column with the keys on the border, a PROJECTS column with short names (`projectNamesFile`); default `classic` is Artekka's layout; reason: a big team reads by orchestrator
+- 🐛 **Status bar warning line**: the Windows commit warning line on the WIN meter sits at its level (85% by default) on every bar width; the pane's wider bar drew it at about 57% and the narrow band's 8-cell bar not at all; reason: a warning line in the wrong place makes a safe reading look close to the limit
+- 🐛 **Status bar pane spacing**: the pane leaves one empty line above every section divider (HOST, KEY, SESSIONS, MODE) and above the selected session's lines; reason: sections drawn straight under the rows above them read as one block
+
+#### Tests, gates and guards
+
+- 🔧 **Force-push guard** (changed): also refuses `git rebase` of a branch already pushed with commits not on main (merge origin/main or cherry-pick onto the pushed tip instead); a refused force-push now advises adding commits on top or merging main, not a second `-r2` branch
+- 🔧 **Falsify checklist** (changed): three more checks: print the planted value at the moment the check reads it, run mutants on a copy (never the working tree), name every second path doing the same work before predicting red
+- 🐛 **Leak scan ignore**: one fingerprint line in `.gitleaksignore` for the placeholder address that commit 016876e's own comment named; reason: a push that rewrites main (or a branch whose base lacks that commit) makes the gitleaks job scan the whole history, and it went red on every such push (9 red runs 2026-11-26)
+- 🐛 **Sha guard repos**: `hooks/sendmessage-sha-guard.py` tries a sha it cannot find in the session's repo in the kit's own folder and in ~/.claude (each only when it is a git repo; seam `SENDMESSAGE_SHA_GUARD_ALSO`); a sha found nowhere is still refused; reason: retro reports memory and lesson commits made outside the project repo, and the guard refused 12 such real shas in one week, holding up the retro handshake
+- ✨ **Lesson checks**: two PreToolUse hooks for repeated lessons: a stamp guard refuses a new "now" time stamp on the board, a brief or a status file that is more than 10 minutes ahead of the clock, and a SendMessage guard refuses a quoted own context fill more than 15% off the real one read from the transcript
+- 🐛 **Example addresses**: the second-machine examples use `you@192.0.2.20` (a range reserved for documentation) instead of a private home-network address; reason: a project's scan for machine details cannot tell an example from a real address and refused the kit's copied scripts
+
+#### Seat, verifier and lessons
+
+- 🔧 **Lesson homes** (changed): the seat runs every reader's checks when a row edits a shared data file, puts a fix for a tree a running job reads into a second checkout, and saves an approved ruling word for word; the verifier draws what the measuring code read on the picture
+- ✨ **Recycle brief check**: `recycle-sibling.sh` refuses (exit 3) to restart a session into `orient-brief <ROW>` when the old session was started on that same row (read from its start prompt) and the brief has had no commit since then, since the fresh session would restart the row from the brief's old steps; a restart onto a different row, or from a session started on no row, is never checked; `--brief-current` overrides, `--dry-run` says which case applies
+<!-- /own-fork:top -->
+
 <p align="center"><img src="assets/orcastration-kit-logo.png" alt="Orcastration Kit logo: an orca leaping from a wave beside a gear" width="520"></p>
 
 # Orcastration Kit
@@ -14,7 +53,7 @@ project: three concurrent sessions, ~15 workstreams, one evening, zero collision
 ```bash
 # 1. Install into your repo (normal shell, not inside Claude; on Windows run `wsl` first)
 cd ~/projects/myapp
-claude plugin marketplace add Artekka/orcastration-kit
+claude plugin marketplace add <this-repo>   # <this-repo> = this GitHub page's owner/name, from its address
 claude plugin install orcastration-kit@artekka-kits --scope project
 
 # 2. Set up the repo and start the team — inside Claude; tell it your test command,
@@ -71,7 +110,7 @@ workflow; upgrade it, get the newly distilled lessons.
 | `skills/retro` | session close-out; in orchestrator mode skips deploy and replies "retro complete" to the seat |
 | `skills/post-feature` · `skills/bootstrap-project` | per-feature close-out checklist · bare directory → kit-adopted project |
 | `agents/verifier.md` | the read-only verifier subagent (contract-only, four checks, structured verdict) |
-| `hooks/` | SessionStart hook: fresh sessions in a repo with a board are told to orient and send READY to the seat; silent no-op elsewhere · `worktree-guard.sh` (PreToolUse on Edit/Write/MultiEdit/NotebookEdit): with `worktrees: enforced` in ORCHESTRATION.md, blocks edits in the main checkout except `docs/orchestration/**`, the log and the status doc; no-op otherwise (the default is `advised`) · `git-guard.sh` (PreToolUse on Bash): with `git_guard: on`, blocks `git stash` (except list/show; also `--autostash` and the autostash setting), `git add -A`/`.`/`--all` (and root pathspecs such as `*`, `..`, `/`, `$PWD`), `git commit -a`, `git pull --rebase`, a force-push (`-f`/`--force`/`--force-with-lease`/`--mirror`/`+branch`), `<cmd>; git commit` and `git reset --soft origin/…` with the safe alternative; no-op otherwise (default `off`) · `discard-guard.py`, `pkill-full-guard.py`, `prettier-dir-guard.py`, `conflict-marker-guard.py`, `bash-rules-guard.py` (PreToolUse on Bash) `sendmessage-sha-guard.py` (PreToolUse on SendMessage), `write-rules-guard.py` (PreToolUse on Write/Edit) and `ask-seat-only.py` (PreToolUse on AskUserQuestion): with `safety_guards: on`, refuse a discard of uncommitted edits (also a raw restore inside an untracked script the command runs), `pkill -f` (also a `kill` fed from `pgrep -f` or `ps | grep`), `prettier --write` on a directory, a commit that would carry a conflict marker, three command habits (a background run that commits before its gate, an edit and its commit joined by `;`, a status read after `<tool> | tail`; each with an escape variable), a message that names a sha git cannot resolve, a Write or a rewriting Edit of the append-only log, a haiku writer of the log, board or status doc, and a question dialog for the human from any session but the seat or a hand-started unnamed one (python3; they fail open, except `ask-seat-only`, which fails closed: a wrong allow reaches the human's phone) · `secrets-guard.sh` (PreToolUse on Read/Grep and Bash): with a `never_read:` list in ORCHESTRATION.md → Secrets, refuses reading, searching or naming a listed path (key stores); no list, no guard · every blocking hook appends one line per block to `~/.orcastration-kit/hook-blocks.log` (time, hook, kind, session, folder, reason; `KIT_HOOK_BLOCK_LOG` overrides the path), so `cut -f2 ~/.orcastration-kit/hook-blocks.log | sort | uniq -c` counts which rules are hit. Tests: `bash tests/run.sh` |
+| `hooks/` | SessionStart hook: fresh sessions in a repo with a board are told to orient and send READY to the seat; silent no-op elsewhere · `worktree-guard.sh` (PreToolUse on Edit/Write/MultiEdit/NotebookEdit): with `worktrees: enforced` in ORCHESTRATION.md, blocks edits in the main checkout except `docs/orchestration/**`, the log and the status doc; no-op otherwise (the default is `advised`) · `git-guard.sh` (PreToolUse on Bash): with `git_guard: on`, blocks `git stash` (except list/show; also `--autostash` and the autostash setting), `git add -A`/`.`/`--all` (and root pathspecs such as `*`, `..`, `/`, `$PWD`), `git commit -a`, `git pull --rebase`, a force-push (`-f`/`--force`/`--force-with-lease`/`--mirror`/`+branch`), `<cmd>; git commit` and `git reset --soft origin/…` with the safe alternative; no-op otherwise (default `off`) · `discard-guard.py`, `pkill-full-guard.py`, `prettier-dir-guard.py`, `conflict-marker-guard.py`, `bash-rules-guard.py` (PreToolUse on Bash) `sendmessage-sha-guard.py` (PreToolUse on SendMessage), `write-rules-guard.py` (PreToolUse on Write/Edit) and `ask-seat-only.py` (PreToolUse on AskUserQuestion), plus `stamp-guard.py` (PreToolUse on Edit/Write/Bash) and `fill-guard.py` (PreToolUse on SendMessage): with `safety_guards: on`, refuse a discard of uncommitted edits (also a raw restore inside an untracked script the command runs), `pkill -f` (also a `kill` fed from `pgrep -f` or `ps | grep`), `prettier --write` on a directory, a commit that would carry a conflict marker, three command habits (a background run that commits before its gate, an edit and its commit joined by `;`, a status read after `<tool> | tail`; each with an escape variable), a message that names a sha git cannot resolve, a Write or a rewriting Edit of the append-only log, a haiku writer of the log, board or status doc, and a question dialog for the human from any session but the seat or a hand-started unnamed one, plus a new board/brief/STATUS time stamp more than 10 minutes ahead of the clock and a message that quotes the session's own context fill more than 15% off its transcript (python3; they fail open, except `ask-seat-only`, which fails closed: a wrong allow reaches the human's phone) · `secrets-guard.sh` (PreToolUse on Read/Grep and Bash): with a `never_read:` list in ORCHESTRATION.md → Secrets, refuses reading, searching or naming a listed path (key stores); no list, no guard · every blocking hook appends one line per block to `~/.orcastration-kit/hook-blocks.log` (time, hook, kind, session, folder, reason; `KIT_HOOK_BLOCK_LOG` overrides the path), so `cut -f2 ~/.orcastration-kit/hook-blocks.log | sort | uniq -c` counts which rules are hit. Tests: `bash tests/run.sh` |
 | `hooks/launch-load-guard.py` | with `safety_guards: on`: a `recycle-sibling.sh --here` or `--host <target>` launch asks `scripts/where-to-run.sh` first; one that names the busier machine is refused unless the command states `WHERE_REASON="<why>"`, one that names a machine under its memory floor is refused (a `--here` recycle of a session that runs here passes). With neither flag the launcher picks the machine itself. Fails open (PreToolUse) |
 | `hooks/recycle-after-write-guard.py` · `hooks/clock-time-guard.py` | with `safety_guards: on`: one Bash command that writes a file (a redirect, `tee`, `cp`, `git commit` or `push` ...) and then calls `recycle-sibling.sh` is refused, so a failed write is not lost with the session that ends (PreToolUse) · a seat reply that states a clock time with no `date` run in the same turn is blocked (Stop; the seat is `seat:` in the team block, or `CLOCK_GUARD_SEAT`). **Linux or WSL only:** `clock-time-guard` reads the seat name from `/proc`, so on macOS it does nothing |
 | `scripts/kit-word.sh` · `scripts/kit-launch.sh` | your own start word (kit-init asks once per machine): typing it lists your projects with the kit's version, starts a project's team or one chat, or sets the kit up on a new one; `<word> news` runs an optional `news_cmd`; settings in `~/.orcastration-kit/launcher.conf` |
@@ -85,7 +124,7 @@ workflow; upgrade it, get the newly distilled lessons.
 | `scripts/fast-path.sh` · `nightly-main.sh` · `nightly-schedule.sh` · `release-check.sh` · `gate-priority.sh` | the fast path (on by default; `[slow]` checks run at night instead of before each merge), the nightly full run on main and its cron entry, the release check, and the priority-list writer: see "Fast path and the nightly full run" below. Need `lib-fast-path.sh` and `lib-kit-home.sh` beside them. |
 | `scripts/pending-work.sh` | the seat's poll for built work that never reached main (`bash scripts/pending-work.sh [--json]`, exit 0 clean / 3 listed): rows whose board text says READ PASS / GREEN-FINAL (or your approval word) but whose branch is not on origin/main (cherry-picked and superseded branches are skipped), stalled branches, a GREEN-FINAL commit that is on no remote, and recent branches cut from a stale main. Read-only. Hooks (`pending_work:` block in ORCHESTRATION.md, or `PENDING_*` env): board and archive paths, the row-id regex, which commit prefixes are docs-only |
 | `scripts/lib-launch.sh` | the shared launcher both scripts source: detects the terminal backend — `tmux` (already inside tmux), `tmux-detached` on WSL when tmux is installed (a tmux pane is recycled in place, a tab is not), `wsl-wt` / `wsl-conhost` (Windows + WSL without tmux), `macos-iterm` / `macos-terminal`, `gitbash-cmd`, `linux-<emulator>` (gnome-terminal, konsole, xfce4-terminal, kitty, alacritty, wezterm, foot, xterm, `$TERMINAL`, x-terminal-emulator), `tmux-detached` (SSH / headless), else `manual` (prints the commands, exits 2). Override: `--terminal` flag > `terminal:` in the team block > auto |
-| `scripts/ctx-fill.py` | measure a session's REAL context fill from its transcript; `--window 1m\|200k` picks the marks (350K/400K on 1M, 120K/150K on 200K); a Haiku transcript implies 200K. `--line` prints one measured paste line for a report; `--check "<line>"` verifies it (exact fill at the claimed time, zone-aware, 30-minute limit, any account); `--host <ssh-target>` runs it on another machine (`KIT_REMOTE_REPO` names the checkout there) |
+| `scripts/ctx-fill.py` | measure a session's REAL context fill from its transcript; `--window 1m\|200k` picks the marks (350K/400K on 1M, 120K/150K on 200K); a Haiku 4.5 or older transcript implies 200K. `--line` prints one measured paste line for a report; `--check "<line>"` verifies it (exact fill at the claimed time, zone-aware, 30-minute limit, any account); `--host <ssh-target>` runs it on another machine (`KIT_REMOTE_REPO` names the checkout there) |
 | `scripts/skill-usage.py` | which kit skills your sessions actually ran: `python3 scripts/skill-usage.py ~/.claude/projects/<project> [--days N]` counts each skill started as a slash command or through the Skill tool, per skill in the kit's `skills/` folder, and lists the ones no session ran |
 | `scripts/statusline-ctx.sh` | optional statusline: live context fill vs the 350K/400K marks (120K/150K on a 200K window) (yellow = self-report, red = hand over); enable via `templates/settings-snippets.md` |
 | `scripts/bootstrap.sh` | the mechanical half of `bootstrap-project` (idempotent, `--dry-run`) |
@@ -114,7 +153,7 @@ Per repo (recommended — the kit is active only in the repos you install it int
 Run from inside the repo:
 
 ```bash
-claude plugin marketplace add Artekka/orcastration-kit   # or a local path
+claude plugin marketplace add <this-repo>   # this GitHub page's owner/name, or a local path
 claude plugin install orcastration-kit@artekka-kits --scope project   # or --scope local
 ```
 
@@ -126,13 +165,13 @@ Then, in each project: run `/orcastration-kit:kit-init` once (it copies the scri
 `scripts/`), then `bash scripts/start-team.sh`. Step by step: [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md).
 
 Per-project (self-describing repo — teammates/machines get the plugin offered
-automatically) — add to the project's `.claude/settings.json`:
+automatically) — add to the project's `.claude/settings.json` (`<this-repo>` as above):
 
 ```json
 {
   "extraKnownMarketplaces": {
     "artekka-kits": {
-      "source": { "source": "github", "repo": "Artekka/orcastration-kit" }
+      "source": { "source": "github", "repo": "<this-repo>" }
     }
   },
   "enabledPlugins": { "orcastration-kit@artekka-kits": true }
@@ -214,18 +253,55 @@ Every rule traces to a paid-for incident — see `docs/LESSONS.md`.
 
 ## A second machine
 
-The kit can run sessions on two machines. There is no session cap: the CPU load decides where a launch goes, and
-available memory decides whether it may start.
+The kit can run sessions on two machines, but the second machine takes work **only while you have enlisted it**, the
+way quiet mode switches new gate runs off. Off is the default: every session and job starts on this machine, and the
+second machine is not even asked for its load. There is no session cap: while it is enlisted, the CPU load decides
+where a launch goes, and available memory decides whether it may start.
 
-- **The rule.** `bash scripts/where-to-run.sh session` prints `here` or `second`: the machine with the lower CPU
-  busy share (the percent of its total compute that is busy, read from /proc/stat; a machine that gives no such reading
-  is judged by its 1-minute load average a core). A machine with less available memory than the larger of 15% of
-  its memory and 3072 MB takes nothing new, and nothing overrides that. `bash scripts/where-to-run.sh --status` shows
-  both machines.
+- **The switch.** `bash scripts/enlist.sh on` enlists the second machine until `bash scripts/enlist.sh off`;
+  `bash scripts/enlist.sh on 3` enlists it for 3 hours, after which it is off again by itself.
+  `bash scripts/enlist.sh status` says ENLISTED (since when, by whom, until when) or OFF, then shows both machines'
+  readings (exit 0 = enlisted, 1 = off). The flag is one file in the kit's runtime folder, so it holds for every project
+  on this machine. With the status HUD, the **ENLIST/HOME chip** is the same switch: HOME while off, `ENLIST` (or
+  `ENLIST 2h10`, the time left) while on; a click or `/hud enlist` flips it.
+- **The chip on the second machine (optional, off unless you set it).** The switch lives on this machine, so a chat
+  that runs on the second machine has no ENLIST/HOME chip. To get one there, set `KIT_ENLIST_VIA` on the SECOND machine
+  (in its shell profile) to a command of your own that runs this machine's `scripts/enlist.sh` with the words it is
+  given and passes back the output and exit code, for example a three-line script that does
+  `ssh you@main-machine bash <kit folder>/scripts/enlist.sh "$@"`. Every chat there then shows the chip: it asks
+  `<command> flag` once a minute (`enlist.sh flag` prints the flag while enlisted, exit 0, and nothing while off,
+  exit 1), a press runs `<command> on` or `<command> off`, and a `?` after the name means this machine did not answer
+  and the chip shows its last answer. Nothing else changes: the second machine still places no work of its own. Never
+  name a second machine on the second machine for this (`KIT_SECOND_HOST`, `second_host`): it would start placing ITS
+  sessions here, and a machine that names one ignores `KIT_ENLIST_VIA`.
+- **The rule.** `bash scripts/where-to-run.sh session` prints `here` or `second`. Not enlisted: always `here`, with the
+  reason `second machine not enlisted: scripts/enlist.sh on`, and `--on second` is refused (exit 5). Enlisted: the
+  machine with the lower CPU busy share (the percent of its total compute that is busy, read from /proc/stat; a machine
+  that gives no such reading is judged by its 1-minute load average a core). A machine with less available
+  memory than the larger of 15% of its memory and 3072 MB takes nothing new, and nothing overrides that.
+  `bash scripts/where-to-run.sh --status` shows both machines and whether the second one is enlisted.
 - **The launch.** `bash scripts/recycle-sibling.sh <Name>` asks that rule for a name that does not run yet.
-  `--host <ssh target>` names the second machine yourself; `--here` keeps the session on this one. A session that
-  already runs is recycled where it is: on this machine in place, and a name that runs on the second machine is
-  recycled there (the script asks that machine first, so one name never runs twice).
+  `--host <ssh target>` names the second machine yourself (refused, exit 5, while it is not enlisted); `--here` keeps
+  the session on this one. A session that already runs is recycled where it is: on this machine in place, and a name
+  that runs on the second machine is recycled there, enlisted or not (the script asks that machine first, so one name
+  never runs twice and none is stranded).
+- **Image jobs (`draw`).** For an image server such as ComfyUI, put `draw_url: http://127.0.0.1:8188` (this machine's
+  server) and `second_draw_url: http://<second machine>:8188` in the team block. `bash scripts/where-to-run.sh draw`
+  prints `where-to-run: <here|second> (<reason>) <url>`: the second machine's server only while it is enlisted and its
+  busiest GPU is less busy than this machine's (`nvidia-smi`; a machine without it gives no GPU reading and never takes
+  a draw). The memory floor does not apply to draw: it measures CPU memory. No `draw_url`: one line, exit 64.
+- **Moves.** A move closes the old copy once the new one is up, in either direction. `--host` for a name that runs
+  here launches it there, waits until that machine reports it, then stops the copy here (a launch there that fails or
+  never shows up leaves the copy here running). `--here` for a name that runs on the second machine checks the copy
+  there first (live shells, unsent input), launches here, then closes it there. `recycle-sibling.sh --close <Name>`
+  ends a session on the machine it runs on, after the same checks.
+- **Reaching sessions there.** Every session the recycle starts on the second machine runs
+  `claude --remote-control <Name>`, so sessions on this machine can message it and it them. For sessions the second
+  machine starts by itself (a team started there), set `KIT_REMOTE_CONTROL=1` in its shell profile.
+- **Work there comes only from sessions there.** A heavy row that should run on the second machine is given to a
+  session that runs there (start one with `--host`); no job (a gate, a browser check, a suite) is sent there over ssh
+  by hand. `where-to-run.sh gate`, `browser` or `suite` answering `second` means: the row goes to a session there.
+  A job run over ssh has no session that owns it: nothing watches it, cleans up after it, or answers for it.
 - **Setup.** Run `/orcastration-kit:kit-init` again and answer "an additional server", or do it by hand:
   1. On the second machine: `sudo apt install -y openssh-server && sudo systemctl enable --now ssh` (a fresh desktop
      install has no ssh server), then install `tmux`, `python3` and Claude Code, run `claude` once and sign in, and
@@ -234,6 +310,7 @@ available memory decides whether it may start.
   3. On this machine: `bash scripts/where-to-run.sh --set-second you@address`, then
      `bash scripts/where-to-run.sh --check-second`. It names every step that is still missing, and tells "cannot
      reach the machine" apart from "no key".
+  4. Whenever you want it to take work: `bash scripts/enlist.sh on [HOURS]` (or the ENLIST/HOME chip).
 - **What works today.** Both machines must be Linux or WSL: the load reading comes from `/proc`. On another system
   the script says so in one line and every session starts on this machine, as before. A Windows machine joins through
   WSL, and needs WSL's mirrored networking (Windows 11) or a port forward plus a firewall rule first: `kit-init` prints both. A Mac as the second machine is not supported yet. Checks (gates) still run on the machine that starts them.
@@ -586,3 +663,29 @@ branch and PR flow, commit messages and the optional pre-push secret scan. Every
 
 - Miles Brown (@MilesBrown34): also presented the disk-cleanup issue behind `retro-worktrees.sh`, `docker-cache-cap.sh` and the low-disk guard
 - Naga/Omie (@Babasher): presented the disk-cleanup issue behind the same scripts
+
+## PRS's changelog
+
+Artekka's own changelog is in [CHANGELOG.md](CHANGELOG.md), his releases top down; the extras' lines sit there under
+Unreleased. Below, one entry per release of this fork, newest first.
+
+<!-- own-fork:changelog -->
+
+### v1.0.5 (2026-12-04)
+Artekka's kit 0.18.0 → 0.21.0. New extras: Example addresses, Leak scan ignore, Lesson checks, Recycle brief check, Sha guard repos, Status bar activity, Status bar groups, Status bar pane spacing, Status bar setup page, Status bar spawn fix, Status bar warning line. Changed: Start word, Kit update, Status bar, Force-push guard, Falsify checklist, Lesson homes.
+
+### v1.0.4 (2026-11-26)
+Artekka's kit 0.9.0 → 0.18.0. New extras: Account hooks, Gate log evidence, Hook time test, Sweep add-on, Train skills stage by path. Changed: Start word, Kit update, Status bar, Secrets guard, Lessons from the checks, Falsify checklist, Lean board, Lesson homes. Now in the owner's live kit only, not published: Bypass, Tabs, Validator lanes (folded into Tabs). Folded into another extra: Background state (into Status bar), HUD setup Done (into Status bar), HUD spawn directory (into Status bar), Koi icon (into Status bar), Lessons clean (into Lessons from the checks), Pane keys (into Status bar), Programs and live version (into Status bar), Programs on a background row (into Status bar). Retired: Lighter seat skill, Retro asks before remembering, Seat checks, Seat keeps working while it waits, Seat never codes, subagents included, Verifier checks stubs, Verifier reads the base.
+
+### v1.0.3 (2026-11-11)
+Artekka's kit still 0.9.0. New extras: Lesson homes, Retro asks before remembering. Changed: Kit update, HUD spawn directory, Lessons clean.
+
+### v1.0.2 (2026-11-10)
+Artekka's kit still 0.9.0. New extras: Falsify checklist, Force-push guard, HUD spawn directory, Lean board, Lessons clean, Pane keys, Seat checks, Seat keeps working while it waits, Seat never codes, subagents included, Validator lanes, Verifier checks stubs. Changed: Start word, Programs and live version, Secrets guard, Lessons from the checks. Extras given to his kit or retired: CPU temperature, Cap count fix, Gate log, Gate memory, Model badges, Session state.
+
+### v1.0.1 (2026-10-26)
+Artekka's kit still 0.9.0. New extras: Rules by path and a review checklist, Secrets guard, Verifier reads the base. Changed: Kit update, HUD setup Done, Koi icon, Lessons from the checks.
+
+### v1.0.0 (2026-10-23)
+First official release: Artekka's 0.9.0 plus 20 extras.
+<!-- /own-fork:changelog -->
