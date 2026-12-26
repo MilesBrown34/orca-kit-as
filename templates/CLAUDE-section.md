@@ -72,17 +72,4 @@ Use the project's layered gate, never its known-flaky full suite. Verify the pri
 summary yourself — exit codes lie through pipes and background-task notifications. If the
 gate prints which tree it gated, read that line. A change that ADDS test output gets one
 pass through the real gate stage before hand-off.
-
-### Skill authoring (applies to new skills here)
-
-A skill's SKILL.md loads fully into context on every invocation — author as a terse schema:
-frontmatter → H1 → step headers → fenced commands → tables for mappings. One-line "why" per
-non-obvious step; war stories go to memory files, linked by slug. Compress rationale, never
-commands, flags, guards, or pass/fail assertions.
-
-### Doc routine
-
-After every meaningful chunk: the doc agent appends a log entry AND refreshes the status doc
-(version, test count, deferred list) in the SAME pass — coupled so they can't drift. Its
-diff must be append-only for the log and fact-checked line-by-line before commit.
 <!-- /orcastration-kit -->
