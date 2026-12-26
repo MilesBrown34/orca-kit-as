@@ -420,7 +420,7 @@ correcting the orchestrator, or a sibling correcting itself.*
     the *pre-fix* SHA. Clean status alone cannot distinguish restored from deleted. Always
     commit GREEN before mutating.
     PRS (2026-10-26): After undoing a planted bug, wipe the compiled cache, or the bug can still
-    run; run gates with compiled-file writes off, so cache files never dirty the tree (see 63).
+    run; run gates with compiled-file writes off, so cache files never dirty the tree (see 677).
     PRS (2026-11-07): A sync by size and time skips a restore made within the same second; sync
     by checksum, and disable bytecode caches for the run.
     *PRS (2026-12-04):* `python3 -I` ignores every PYTHON* variable, PYTHONDONTWRITEBYTECODE
@@ -565,40 +565,6 @@ correcting the orchestrator, or a sibling correcting itself.*
 *One orchestrated day of tool-building rows, each read by a sibling verifier. Every lesson below
 came from a verifier finding or a falsify run that went red where the builder expected green.*
 
-61. **A guard that scans state must run before any step that erases what it scans, or read that
-    step's record of what it erased.** A guard placed after the erasing step can never fire and
-    prints green on every input; prove it red by mutating the writer of its input, not only the
-    guard.
-    PRS (2026-10-26): A guard's count holds only for the stage it ran at, so run it again after
-    the last step that moves its input (see 87).
-    PRS (2026-11-14): Mutate a pipeline step by feeding the step's own input (the artifact before
-    the step) to every check.
-
-62. **A measuring guard draws its measured landmarks on the output it judges.** A sample too
-    sparse to land on the feature can still give a plausible number and a clean log; a
-    measurement nobody can see is a measurement nobody can check.
-    *PRS (2026-12-04):* Draw the marks shown to a human with the reader's own code (import it, never
-    re-implement it), assert the drawn numbers equal the saved run (non-zero exit on a mismatch or
-    on zero checks), then look at every picture; two reader slips (a tracker jumping onto hair, a
-    tip landing on the root end) showed only there.
-    *PRS (2026-12-22):* Look at a mask-based measure on a busy scene before measuring its noise: a
-    "differs from the backdrop" mask that is right on a plain backdrop counts walls and ceilings as
-    the subject.
-    *Seen: 3 (last 2026-11-30)*
-
-63. **Write the gate log's SHA line after the gate slot is acquired; commit first, and never
-    edit the tree while a gate waits unless it runs from a snapshot.** The queue tests the tree as it is when the slot frees,
-    so a header written earlier can vouch for code that was never tested. Extends 32.
-    PRS (2026-11-07): Untracked files ride into the gate's copy, so dirty counts them; a mutant
-    applied in the same worktree while the gate ran voids the run; any commit after the gate
-    started restarts it, the record-only commit excepted (see 188); keep every gate log, a rerun
-    never overwrites the red one.
-    PRS (2026-11-14): A subagent the builder started is an edit in flight: start no gate until it
-    has stopped, and read `dirty=` on the gate's start line. The seat runs its own gates in a
-    detached worktree of origin/main, since its board writes dirty the shared checkout. Falsify
-    result files are named per round, never overwritten.
-    *Seen: 3 (last 2026-11-18)*
-
 64. Retired, see 30.
 
 65. **Falsify a path or name filter with its escape variants, and prove each layer bites on its
@@ -668,7 +634,7 @@ came from a verifier finding or a falsify run that went red where the builder ex
 
 74. **A measuring guard must not let the measured object choose its own landmarks.** Landmarks a
     heuristic finds move with the input they judge, so pin them to something the input cannot
-    reshape and fail closed when they are missing (see 62).
+    reshape and fail closed when they are missing (see 676).
     PRS (2026-10-26): A guard whose limits are fractions of a total takes that total only from
     parts the input cannot extend, or refuses an input whose reference parts are unexpected.
     PRS (2026-11-14): The same holds for a statistic of the sample (a share against its own median)
@@ -701,7 +667,7 @@ came from a verifier finding or a falsify run that went red where the builder ex
 
 82. **Never chain a commit after a gate with `;`.** The commit then runs even when the gate
     fails, and the log shows a green-looking commit on red code. Join them with `&&`, or read
-    the pass line and commit in a separate step (see 63).
+    the pass line and commit in a separate step (see 677).
     PRS (2026-11-07): `&&` only after the test command's own exit status, or a grep that matches
     the pass line alone; a grep that matches both outcomes commits red code, and after a pipe
     `$?` is the last command's (use `PIPESTATUS[0]` or no pipe).
@@ -749,7 +715,7 @@ came from a verifier finding or a falsify run that went red where the builder ex
 
 87. **When a repair pass runs before a check, report the check's count before the repair too.**
     A local cleanup can turn a defect into one the metric no longer measures while the gate
-    reads green; a large drop is a finding, not a pass (see 62).
+    reads green; a large drop is a finding, not a pass (see 676).
 
 88. **After a machine crash, audit before assigning any work.** A crash can leave unpushed
     branches, uncommitted files, lost gate logs and locks naming dead sessions, so every sibling
@@ -810,7 +776,7 @@ came from a verifier finding or a falsify run that went red where the builder ex
 
 99. **A refit that wins back broken bars can quietly move the bars it does not score.** Put
     every bar that must hold into the refit's cost, not only the ones that failed, and report
-    all bars before and after (see 62 and 94).
+    all bars before and after (see 676 and 94).
 
 100. **Before wiring an effect to an event, prove the event can fire where the effect lives.**
     If the event never runs there, the hook is dead code that only a probe can reach; show it
@@ -935,7 +901,7 @@ came from a verifier finding or a falsify run that went red where the builder ex
     scale, feet on one floor, and measured before it is described; a three-quarter tile at another
     scale gave a confident wrong verdict that the human had to catch.
 
-118. Retired, see 61.
+118. Retired, see 675.
 
 119. **When the look is the requirement, a headless check of the model is not the check; read
     the drawn pixels and add a mutant only the pixel read can kill.** The model can hold the
@@ -1454,7 +1420,7 @@ or a human catching what the checks had passed.*
     base, counted by every test attribute the project uses.
 
 186. **After a rebase, re-run every number the commit body quotes and amend the message only.** A
-    body carried over holds stale proof (see 63).
+    body carried over holds stale proof (see 677).
 
 187. **Mutants that no longer build are invisible.** Build every listed mutant in the gate or a
     census and fail on a dead anchor; a mutant harness stops when its replace did not apply
@@ -1462,7 +1428,7 @@ or a human catching what the checks had passed.*
     *Seen: 2 (last 2026-11-11)*
 
 188. **A record-only commit may follow the gated commit when the tree hash is unchanged.** The gate
-    log at the code tip stays valid; anything that changes the tree restarts the gate (see 63).
+    log at the code tip stays valid; anything that changes the tree restarts the gate (see 677).
     PRS (2026-11-14): A merge made with the READ's exact trial resolution, whose diff from the gated
     trial touches only coordination files, needs no second gate.
 
@@ -4496,6 +4462,43 @@ or a human catching what the checks had passed.*
     block undone.
     *Provenance:* after a refused push was retried by hand on a kit project's landing page, the main
     checkout lacked the landed files and the scratch folder stayed, 2026-12-22.
+
+675. **A guard that scans state must run before any step that erases what it scans, or read that
+    step's record of what it erased.** A guard placed after the erasing step can never fire and
+    prints green on every input; prove it red by mutating the writer of its input, not only the
+    guard.
+    PRS (2026-10-26): A guard's count holds only for the stage it ran at, so run it again after
+    the last step that moves its input (see 87).
+    PRS (2026-11-14): Mutate a pipeline step by feeding the step's own input (the artifact before
+    the step) to every check.
+    *PRS (2026-12-25):* Was lesson 61 until the kit numbered a lesson of its own 61; older notes that cite 61 for this rule mean this one.
+
+676. **A measuring guard draws its measured landmarks on the output it judges.** A sample too
+    sparse to land on the feature can still give a plausible number and a clean log; a
+    measurement nobody can see is a measurement nobody can check.
+    *PRS (2026-12-04):* Draw the marks shown to a human with the reader's own code (import it, never
+    re-implement it), assert the drawn numbers equal the saved run (non-zero exit on a mismatch or
+    on zero checks), then look at every picture; two reader slips (a tracker jumping onto hair, a
+    tip landing on the root end) showed only there.
+    *PRS (2026-12-22):* Look at a mask-based measure on a busy scene before measuring its noise: a
+    "differs from the backdrop" mask that is right on a plain backdrop counts walls and ceilings as
+    the subject.
+    *PRS (2026-12-25):* Was lesson 62 until the kit numbered a lesson of its own 62; older notes that cite 62 for this rule mean this one.
+    *Seen: 3 (last 2026-11-30)*
+
+677. **Write the gate log's SHA line after the gate slot is acquired; commit first, and never
+    edit the tree while a gate waits unless it runs from a snapshot.** The queue tests the tree as it is when the slot frees,
+    so a header written earlier can vouch for code that was never tested. Extends 32.
+    PRS (2026-11-07): Untracked files ride into the gate's copy, so dirty counts them; a mutant
+    applied in the same worktree while the gate ran voids the run; any commit after the gate
+    started restarts it, the record-only commit excepted (see 188); keep every gate log, a rerun
+    never overwrites the red one.
+    PRS (2026-11-14): A subagent the builder started is an edit in flight: start no gate until it
+    has stopped, and read `dirty=` on the gate's start line. The seat runs its own gates in a
+    detached worktree of origin/main, since its board writes dirty the shared checkout. Falsify
+    result files are named per round, never overwritten.
+    *PRS (2026-12-25):* Was lesson 63 until the kit numbered a lesson of its own 63; older notes that cite 63 for this rule mean this one.
+    *Seen: 3 (last 2026-11-18)*
 
 ## Submitted (not yet cleaned)
 
