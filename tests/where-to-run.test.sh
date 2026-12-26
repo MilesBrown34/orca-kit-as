@@ -48,12 +48,15 @@ chmod +x "$SB/bin/fake-ssh"
 second() { printf '{"ok": true, "load": %s, "cores": %s, "mem_total_kb": %s, "mem_avail_kb": %s, "sessions": 0}\n' "$1" "$2" "$3" "$4" > "$SB/second.json"; }
 calls() { if [ -f "$SB/calls" ]; then wc -l < "$SB/calls" | tr -d ' '; else echo 0; fi; }
 fresh() { rm -rf "$SB/rt" "$SB/calls" "$SB/argv"; mkdir -p "$SB/rt"; }
-# run <env pairs...> -- <args...>   (sets RC OUT ERR)
+# run <env pairs...> -- <args...>   (sets RC OUT ERR). The second machine is enlisted here (scripts/enlist.sh on): these
+# cases pin placement by load; tests/enlist.test.sh pins the switch itself. No GPU reading (WTR_NVIDIA_SMI names nothing).
+printf 'since=1\nuntil=none\nuser=atlas\n' > "$SB/enlisted"
 run() {
   local envs=()
   while [ "$1" != -- ]; do envs+=("$1"); shift; done; shift
   OUT="$(env -u KIT_SECOND_HOST WTR_PROC_ROOT="$SB/proc" WTR_DIR="$SB/rt" WTR_SSH="$SB/bin/fake-ssh" FAKE_SSH_DIR="$SB" \
-    WTR_DSTATE_GAP=0 WTR_REPO="$SB/repo" "${envs[@]}" bash "$WTR" "$@" 2>"$SB/err")"; RC=$?
+    WTR_DSTATE_GAP=0 WTR_REPO="$SB/repo" WTR_ENLIST_FILE="$SB/enlisted" WTR_NVIDIA_SMI="$SB/bin/no-nvidia-smi" \
+    "${envs[@]}" bash "$WTR" "$@" 2>"$SB/err")"; RC=$?
   ERR="$(cat "$SB/err")"
 }
 H=KIT_SECOND_HOST=u@box

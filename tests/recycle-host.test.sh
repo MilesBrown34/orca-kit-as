@@ -18,6 +18,7 @@ printf '%s\n' "$*" >> "$WHERE_LOG"
 ans() { printf '%s\n' "${1#*|}"; exit "${1%%|*}"; }
 case "$*" in
   --second-host) printf '%s\n' "${STUB_HOST:-}" ;;
+  --enlisted) ans "${STUB_ENLISTED:-0|yes (the second machine is enlisted)}" ;;
   "--runs-on-second "*) printf '%s\n' "${STUB_RUNS:-no}" ;;
   --second-repo) printf '%s\n' '$HOME/proj' ;;
   note\ *) : ;;
@@ -69,6 +70,31 @@ has "--host: the launch is noted as load on the second machine" "note session se
 eq "--host: nothing was launched here" 0 "$(nlaunch)"
 reset; recycle "${W[@]}" FAKE_SSH_RC=73 -- --host u@box "$n"
 eq "--host: a refusal on the second machine comes back as its exit code" 73 "$RC"
+
+# ---- --host while the second machine is NOT enlisted (scripts/enlist.sh): refused, exit 5, unless the name already runs
+# there (then it is recycled there, never stranded)
+OFF="STUB_ENLISTED=5|no (second machine not enlisted: scripts/enlist.sh on)"
+reset; recycle "${W[@]}" "$OFF" STUB_HOST=u@box -- --host u@box "$n"
+eq "--host, not enlisted: exit 5" 5 "$RC"
+has "--host, not enlisted: names the switch" "scripts/enlist.sh on" "$ERR"
+has "--host, not enlisted: nothing launched" "Nothing was launched" "$ERR"
+eq "--host, not enlisted: one line" 1 "$(printf '%s\n' "$ERR" | grep -c .)"
+absent "--host, not enlisted: no ssh call" "$SB/ssh.log"; eq "--host, not enlisted: no launch here" 0 "$(nlaunch)"
+reset; recycle "${W[@]}" "$OFF" STUB_HOST=u@box -- --dry-run --host u@box "$n"
+eq "--host --dry-run, not enlisted: exit 5 too" 5 "$RC"
+reset; recycle "${W[@]}" "$OFF" STUB_HOST=u@box STUB_RUNS=yes -- --dry-run --host u@box "$n"
+eq "--host, not enlisted, the name runs there: recycled there, exit 0" 0 "$RC"
+has "--host, not enlisted, runs there: goes there" "would run on u@box" "$OUT"
+has "--host, not enlisted, runs there: says why" "already runs on u@box" "$ERR"
+reset; recycle "${W[@]}" "$OFF" STUB_HOST=u@box STUB_RUNS=yes -- --dry-run --host u@other "$n"
+eq "--host to ANOTHER target, not enlisted: refused, exit 5" 5 "$RC"
+reset; recycle "${W[@]}" "$OFF" STUB_HOST=me@tower STUB_RUNS=yes -- --dry-run "$n"
+eq "no flag, not enlisted, the name runs there: still recycled there" 0 "$RC"
+has "no flag, not enlisted, runs there: goes there" "would run on me@tower" "$OUT"
+reset; recycle "${W[@]}" "$OFF" -- --dry-run --here "$n"
+eq "--here, not enlisted: unchanged, exit 0" 0 "$RC"; has "--here, not enlisted: a local dry run" "mode: new-tab" "$OUT"
+reset; recycle "${W[@]}" "STUB_ENLISTED=64|" -- --dry-run --host u@box "$n"
+eq "--host, a where-to-run.sh that gives no enlist verdict: never blocks" 0 "$RC"
 
 # ---- neither flag: where-to-run.sh places a name that does not run here
 reset; recycle "${W[@]}" STUB_HOST=me@tower "STUB_PICK=0|where-to-run: second (the lower load a core: here 0.90, second 0.10)" -- --dry-run "$n"

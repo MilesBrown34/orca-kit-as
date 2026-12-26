@@ -11,7 +11,8 @@ import { bandRows, bandScrollMax, groupsSnap, groupsTick, setBandRows } from '..
 import { newTickState, tick } from '../lib/tick'
 import { QUIET_EXPLAIN, quietFailure, quietNote, toggleQuietMode } from '../lib/quietmode'
 import { findRepo } from '../lib/repo'
-import { drawBand, drawPane, type Line, type View } from '../lib/layout'
+import { ENLIST_EXPLAIN, enlistCmd, enlistExplain, enlistFailure, enlistNote, enlistVia, toggleEnlist } from '../lib/enlist'
+import { drawBand, drawPane, helpGroups, splitPaneHelp, type Line, type View } from '../lib/layout'
 
 const PANE = 'status-hud'
 const snapA = atom({ plugin: 'status-hud', key: 'snap' } as const, null)
@@ -145,6 +146,19 @@ async function flipQuiet($: Dollar): Promise<string> {
   return msg
 }
 
+async function flipEnlist($: Dollar): Promise<string> {
+  const { cfg: c, io } = S
+  if (!c || !io) return 'Status HUD is starting.'
+  const r = await toggleEnlist(io, c, S.last?.enlist?.on ?? null, S.cwd)
+  // As the quiet chip: a failure stays on the chip (red) until it expires or a press works.
+  S.ts.enlistErr = r.ok ? null : enlistFailure(r, await $.clock.now())
+  S.lastFull = 0
+  await doTick($)
+  const msg = r.ok ? enlistNote(r.wanted, enlistVia(c) !== '') : `Enlist ${r.wanted ? 'on' : 'off'} failed (${S.ts.enlistErr?.msg}). Run it by hand to see why: ${enlistCmd(c, r.wanted)}`
+  $.ui.toast(msg)
+  return msg
+}
+
 async function setVariant($: Dollar, v: 'band' | 'pane' | 'off'): Promise<string> {
   S.forceShow = v !== 'off'
   await update($, variantA, () => v)
@@ -175,6 +189,7 @@ async function scrollBy($: Dollar, d: number): Promise<void> {
 
 function press($: Dollar, id: string): void {
   if (id === 'quiet') void flipQuiet($)
+  else if (id === 'enlist') void flipEnlist($)
   else if (id.startsWith('sel:')) void update($, selA, () => Number(id.slice(4)))
   else if (id === 'up') void scrollBy($, -3)
   else if (id === 'down') void scrollBy($, 3)
@@ -184,28 +199,41 @@ function press($: Dollar, id: string): void {
   }
 }
 
-function paint($: Dollar, t: Table, lines: readonly Line[]) {
+/** The pane's help: the pointer on a chip that can be pressed reveals that chip's text at the pane's bottom (a hover group each). */
+type PaneHelp = { groups: readonly { scope: string; rows: readonly Line[] }[]; scopeOf: (press: string) => string; chipRows: readonly number[]; minRows: number | undefined }
+
+function paint($: Dollar, t: Table, lines: readonly Line[], help?: PaneHelp) {
   const { Box, Text, Button } = t
+  const row = (l: Line, i: number, key: string, scopeOf?: (press: string) => string) => (
+    <Box key={key}>
+      {l.map((sg, j) => {
+        const texts = sg.runs.map((r, k) => (
+          <Text key={`r${k}`} color={r.fg} {...(r.bg ? { backgroundColor: r.bg } : {})} bold={r.bold}>
+            {r.text}
+          </Text>
+        ))
+        return sg.press ? (
+          <Button key={`p-${sg.press}`} plain {...(scopeOf ? { hover: { scope: scopeOf(sg.press) } } : {})} onPress={() => press($, sg.press as string)}>
+            {texts}
+          </Button>
+        ) : (
+          <Text key={`s${i}-${j}`} wrap="truncate">
+            {texts}
+          </Text>
+        )
+      })}
+    </Box>
+  )
+  const rows = lines.map((l, i) => row(l, i, `l${i}`, help?.chipRows.includes(i) ? help.scopeOf : undefined))
+  if (!help) return <Box flexDirection="column">{rows}</Box>
+  // The text is out of the flow of the sections: a gap takes the room between, so showing it moves nothing above it.
   return (
-    <Box flexDirection="column">
-      {lines.map((l, i) => (
-        <Box key={`l${i}`}>
-          {l.map((sg, j) => {
-            const texts = sg.runs.map((r, k) => (
-              <Text key={`r${k}`} color={r.fg} {...(r.bg ? { backgroundColor: r.bg } : {})} bold={r.bold}>
-                {r.text}
-              </Text>
-            ))
-            return sg.press ? (
-              <Button key={`p-${sg.press}`} plain onPress={() => press($, sg.press as string)}>
-                {texts}
-              </Button>
-            ) : (
-              <Text key={`s${i}-${j}`} wrap="truncate">
-                {texts}
-              </Text>
-            )
-          })}
+    <Box flexDirection="column" {...(help.minRows ? { minHeight: help.minRows } : {})}>
+      {rows}
+      <Box flexGrow={1} />
+      {help.groups.map((g, n) => (
+        <Box key={`help${n}`} flexDirection="column" display="none" hover={{ scope: g.scope, display: 'flex' }}>
+          {g.rows.map((l, i) => row(l, lines.length + n * 100 + i, `h${n}-${i}`))}
         </Box>
       ))}
     </Box>
@@ -215,7 +243,7 @@ function paint($: Dollar, t: Table, lines: readonly Line[]) {
 export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
     const home = (await $.env.get('HOME')) ?? ''
-    const c = parseConfig(options, home)
+    const c = { ...parseConfig(options, home), secondHostEnv: (await $.env.get('KIT_SECOND_HOST')) ?? '', enlistViaEnv: (await $.env.get('KIT_ENLIST_VIA')) ?? '' }
     S.cfg = c
     S.io = makeIo($, home || '/')
     S.exists = p => $.fs.exists(p)
@@ -235,7 +263,7 @@ export const register: Register = (on, options) => {
     setClaudePid(pid)
     me.name = c.sessionName || (await $.env.get('CLAUDE_HUD_NAME')) || nameFromArgs(args) || `s-${me.id.slice(0, 6)}`
     me.account = accountFromConfigDir(env.trim().replace(/^CLAUDE_CONFIG_DIR=/, '') || (await $.env.get('CLAUDE_CONFIG_DIR')))
-    await $.command.register({ name: 'hud', description: 'Status HUD: /hud band | pane | off | quiet | help' })
+    await $.command.register({ name: 'hud', description: 'Status HUD: /hud band | pane | off | quiet | enlist | help' })
     $.clock.every(500, () => void doTick($))
     void doTick($)
     if ((saved ?? c.variant) === 'pane' && shown()) void $.ui.open({ id: PANE, title: 'Status HUD' })
@@ -284,11 +312,12 @@ export const register: Register = (on, options) => {
     const arg = e.args.trim().toLowerCase()
     if (arg === 'band' || arg === 'pane' || arg === 'off') return { text: await setVariant($, arg) }
     if (arg === 'quiet') return { text: await flipQuiet($) }
-    if (arg === 'help') return { text: `${QUIET_EXPLAIN} The chip shows only where the toggle script (quietModeRequiresFile, default scripts/quiet-mode.sh) exists in the session directory, or while quiet mode is already on; set that option to an empty value to always show it.` }
+    if (arg === 'enlist') return { text: await flipEnlist($) }
+    if (arg === 'help') return { text: `${QUIET_EXPLAIN} The chip shows only where the toggle script (quietModeRequiresFile, default scripts/quiet-mode.sh) exists in the session directory, or while quiet mode is already on; set that option to an empty value to always show it. ${S.cfg && enlistVia(S.cfg) !== '' ? `${enlistExplain(S.cfg)} The chip shows in every session on this machine because KIT_ENLIST_VIA is set` : `${ENLIST_EXPLAIN} The ENLIST/HOME chip shows only where scripts/enlist.sh (enlistRequiresFile) exists and the team block names a second_host, or while it is already on`}; /hud enlist presses it.` }
     const snap = await read($, snapA)
     if (!snap) return { text: 'Status HUD: no reading yet.' }
     const over = snap.sessions.filter(x => S.cfg && x.tokens >= S.cfg.reportMark).map(x => x.name)
-    return { text: `Status HUD: ${snap.sessions.length} sessions${over.length ? `, over the report mark: ${over.join(', ')}` : ''}. Commands: /hud band | pane | off | quiet | help.` }
+    return { text: `Status HUD: ${snap.sessions.length} sessions${over.length ? `, over the report mark: ${over.join(', ')}` : ''}. Commands: /hud band | pane | off | quiet | enlist | help.` }
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
@@ -302,6 +331,13 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e, next) => {
     const v = await viewOf($)
     if (!v || !shown()) return next(e)
-    return paint($, $.ui.resolve(e) as unknown as Table, drawPane(v, e.props.bodyColumns))
+    const t = $.ui.resolve(e) as unknown as Table
+    const lines = drawPane(v, e.props.bodyColumns)
+    const sp = v.cfg.helpOnHover ? splitPaneHelp(lines) : null
+    if (!sp || sp.help.length === 0) return paint($, t, lines)
+    // Docked, the pane has the room's whole height, so the text rests on its last rows; inline the frame fits the tree and it follows the chips.
+    const p = e.props as { placement?: string; scroll?: { bodyRows?: number } }
+    const docked = p.placement === 'dock' || p.placement === 'full'
+    return paint($, t, sp.body, { ...helpGroups(sp, QUIET_EXPLAIN, 'quiet'), chipRows: sp.chipRows, minRows: docked ? p.scroll?.bodyRows : undefined })
   })
 }

@@ -13,7 +13,9 @@ import time
 
 PROC = os.environ.get("WTR_PROC_ROOT") or "/proc"
 MACHINES = ("here", "second")
-KINDS = ("session", "gate", "browser", "suite")
+KINDS = ("session", "gate", "browser", "suite")   # placed by CPU load; `draw` (image jobs) is placed by GPU, apart
+URL_RE = re.compile(r"^https?://[A-Za-z0-9._~:/?#@!$&'()*+,;=%\[\]-]+$")
+NOT_ENLISTED = "second machine not enlisted: scripts/enlist.sh on"
 TARGET_RE = re.compile(r"^[A-Za-z0-9._@:-]+$")  # a plain ssh target; never starts with a dash (checked apart)
 REPO_RE = re.compile(r"^[A-Za-z0-9._/$~ -]+$")
 DEFAULTS = {
@@ -189,8 +191,23 @@ def busy_percent():
     return busy
 
 
-def probe():
-    """This machine's reading. Stop(69) on a system with no /proc (not Linux, not WSL)."""
+def gpu_util():
+    """The busiest GPU's utilization in percent, from nvidia-smi; None when there is no nvidia-smi or no number."""
+    prog = os.environ.get("WTR_NVIDIA_SMI") or "nvidia-smi"
+    try:
+        out = subprocess.run([prog, "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if out.returncode != 0:
+        return None
+    values = [int(v) for v in re.findall(r"(?m)^\s*(\d{1,3})\s*$", out.stdout) if int(v) <= 100]
+    return max(values) if values else None
+
+
+def probe(gpu=False):
+    """This machine's reading. Stop(69) on a system with no /proc (not Linux, not WSL). gpu=True adds `gpu_util` (the
+    busiest GPU, percent) when nvidia-smi gives one: the second machine's probe always asks, a local launch never does."""
     try:
         parts = read(os.path.join(PROC, "loadavg")).split()
         raw = float(parts[0])
@@ -214,9 +231,13 @@ def probe():
     except (IndexError, ValueError):
         runnable = None
     busy = busy_percent()
-    return {"ok": True, "busy": None if busy is None else round(busy, 1), "runnable": runnable,
-            "load": round(max(0.0, raw - d), 2), "cores": cores(), "mem_total_kb": total, "mem_avail_kb": avail,
-            "sessions": sessions()}
+    reading = {"ok": True, "busy": None if busy is None else round(busy, 1), "runnable": runnable,
+               "load": round(max(0.0, raw - d), 2), "cores": cores(), "mem_total_kb": total, "mem_avail_kb": avail,
+               "sessions": sessions()}
+    g = gpu_util() if gpu else None
+    if g is not None:
+        reading["gpu_util"] = g
+    return reading
 
 
 # ---------------------------------------------------------------- the second machine
@@ -298,6 +319,34 @@ def second_repo():
     return path
 
 
+def enlist_file():
+    """The flag scripts/enlist.sh writes: WTR_ENLIST_FILE, else `enlist` beside the state folder (both live in the kit's
+    runtime folder, which where-to-run.sh names)."""
+    if os.environ.get("WTR_ENLIST_FILE"):
+        return os.environ["WTR_ENLIST_FILE"]
+    d = os.environ.get("WTR_DIR")
+    return os.path.join(os.path.dirname(os.path.abspath(d)), "enlist") if d else ""
+
+
+def enlisted():
+    """(True, why) while the second machine is enlisted (scripts/enlist.sh on), else (False, why). No flag, a flag past
+    its end time, or one that cannot be read = not enlisted. Read only: enlist.sh status removes a stale flag."""
+    path = enlist_file()
+    try:
+        flag = dict(re.findall(r"(?m)^(since|until|user)=(\S*)\s*$", read(path))) if path else {}
+    except OSError:
+        flag = {}
+    if not flag:
+        return False, NOT_ENLISTED
+    until = flag.get("until", "")
+    if not flag.get("since", "").isdigit() or not (until == "none" or until.isdigit()):
+        return False, NOT_ENLISTED + " (its flag file could not be read)"
+    if until != "none" and now() >= int(until):
+        return False, NOT_ENLISTED + " (the enlistment ran out)"
+    return True, "the second machine is enlisted" + ("" if until == "none" else " until %s" % time.strftime(
+        "%Y-%m-%d %H:%M", time.localtime(int(until))))
+
+
 def ssh(host, remote, stdin_text, timeout):
     """Run one command on the second machine. Returns (exit code, stdout, stderr). No password prompt (BatchMode)."""
     prog = os.environ.get("WTR_SSH") or "ssh"
@@ -365,7 +414,7 @@ def second_reading(host):
         source = read(os.path.realpath(__file__))
     except (OSError, NameError):
         return None
-    code, out, _err = ssh(host, "python3 - --probe", source, n("WTR_N_SSH_S") + 15)
+    code, out, _err = ssh(host, "python3 - --probe", source, n("WTR_N_SSH_S") + 15)   # --probe carries the GPU too
     reading = None
     if code == 0:
         try:
@@ -490,11 +539,11 @@ def floor_text(name, reading):
         name, gb(reading["mem_avail_kb"]), gb(floor_kb(reading)))
 
 
-def readings():
-    """(here, second or None, host or '')."""
+def readings(ask_second=True, gpu=False):
+    """(here, second or None, host or ''). ask_second=False: the second machine is not asked (not enlisted)."""
     host = second_host()
-    here = probe()
-    return here, (second_reading(host) if host else None), host
+    here = probe(gpu)
+    return here, (second_reading(host) if host and ask_second else None), host
 
 
 def warn_no_reading(host):
@@ -503,7 +552,14 @@ def warn_no_reading(host):
 
 
 def pick(kind):
-    here, second, host = readings()
+    on, why = enlisted()
+    here, second, host = readings(ask_second=on)
+    if host and not on:
+        # Not enlisted: the second machine is never chosen and never asked (it costs nothing while it is off).
+        if under_floor(here):
+            raise Stop(4, "where-to-run: REFUSED: %s, and the %s" % (floor_text("this machine", here), why))
+        print("where-to-run: here (%s; here %s%s)" % (why, fill_text(here, "here"), noted_suffix()))
+        return
     if not host:
         if under_floor(here):
             raise Stop(4, "where-to-run: REFUSED: %s, and no second machine is set" % floor_text("this machine", here))
@@ -532,12 +588,15 @@ def pick(kind):
 
 
 def may(kind, machine):
-    here, second, host = readings()
+    on, why = enlisted()
+    if machine == "second" and on is False and second_host():
+        raise Stop(5, "where-to-run: REFUSED: %s. Nothing starts on the second machine while it is not enlisted." % why)
+    here, second, host = readings(ask_second=on)
     if machine == "second" and not host:
         raise Stop(64, "where-to-run: no second machine is set (second_host in the team block, or KIT_SECOND_HOST)")
     mine, other = (here, second) if machine == "here" else (second, here)
     label = "this machine" if machine == "here" else "the second machine"
-    if host and second is None:
+    if host and second is None and on:
         warn_no_reading(host)
     if mine is None:
         print("where-to-run: %s allowed (no reading of it, so nothing refuses)" % machine)
@@ -557,15 +616,21 @@ def may(kind, machine):
     print("where-to-run: %s allowed (%s%s)" % (machine, fill_text(mine, machine), noted_suffix()))
 
 
+def gpu_of(reading):
+    g = reading.get("gpu_util") if isinstance(reading, dict) else None
+    return g if isinstance(g, int) and not isinstance(g, bool) and 0 <= g <= 100 else None
+
+
 def status():
-    here, second, host = readings()
+    here, second, host = readings(gpu=True)   # diagnostics: the second machine is read even while it is not enlisted
 
     def line(name, r, machine):
         q, w = queue_words(r), noted_words(machine)
-        return "%-6s %s (%s %s)%s%s · memory %s of %s GB available%s · %d sessions" % (
+        g = gpu_of(r)
+        return "%-6s %s (%s %s)%s%s · memory %s of %s GB available%s%s · %d sessions" % (
             name, fill_text(r, machine), r["cores"], "threads" if busy_of(r) is not None else "cores",
             " · " + q if q else "", " · noted: " + w if w else "", gb(r["mem_avail_kb"]), gb(r["mem_total_kb"]),
-            " · UNDER THE FLOOR" if under_floor(r) else "", int(r.get("sessions", 0)))
+            " · UNDER THE FLOOR" if under_floor(r) else "", "" if g is None else " · GPU %d%%" % g, int(r.get("sessions", 0)))
 
     print(line("here", here, "here"))
     if not host:
@@ -574,8 +639,54 @@ def status():
         print("second no reading of %s (check: scripts/where-to-run.sh --check-second)" % host)
     else:
         print(line("second", second, "second") + " · " + host)
+    if host:
+        on, why = enlisted()
+        print("enlist: %s" % (why if on else why + ": launches and jobs stay on this machine"))
     print("no session cap: CPU (the busy share of each machine's total compute) decides where a launch goes, the memory "
           "floor decides whether it may start")
+
+
+def team_url(key):
+    url = team_value(key)
+    if url and not URL_RE.match(url):
+        raise Stop(64, "where-to-run: %s in the team block is not an http(s) address: %r" % (key, url))
+    return url
+
+
+def draw():
+    """An image job (`draw`): which machine's image server takes it. Placed by GPU, not CPU: the second machine only
+    while it is enlisted, its server is set (second_draw_url) and its busiest GPU is less busy than this machine's. The
+    memory floor does not apply (it measures CPU memory). No GPU reading on either side = it stays here."""
+    url = team_url("draw_url")
+    if not url:
+        raise Stop(64, "where-to-run: draw needs draw_url (this machine's image server, e.g. http://127.0.0.1:8188) "
+                       "in the team block of docs/orchestration/ORCHESTRATION.md")
+    far_url, host = team_url("second_draw_url"), second_host()
+    on, why = enlisted()
+
+    def here(reason):
+        print("where-to-run: here (%s) %s" % (reason, url))
+
+    if not host:
+        return here("no second machine is set")
+    if not on:
+        return here(why)
+    if not far_url:
+        return here("no second_draw_url is set (the second machine's image server)")
+    second = second_reading(host)
+    if second is None:
+        warn_no_reading(host)
+        return here("the second machine gives no reading")
+    gs, gh = gpu_of(second), gpu_util()
+    if gs is None:
+        return here("the second machine gives no GPU reading (no nvidia-smi there)")
+    if gh is None:
+        return here("this machine gives no GPU reading, so nothing compares")
+    gpus = "GPU busy: here %d%%, second %d%%" % (gh, gs)
+    if gs < gh:
+        print("where-to-run: second (the less busy %s) %s" % (gpus, far_url))
+    else:
+        here("%s%s" % ("a tie, " if gs == gh else "the less busy ", gpus))
 
 
 # ---------------------------------------------------------------- setup of the second machine
@@ -670,14 +781,21 @@ def set_second(target):
     print("where-to-run: second_host is now %s in %s. Next: scripts/where-to-run.sh --check-second" % (host, conf))
 
 
-USAGE = ("usage: where-to-run.sh <session|gate|browser|suite> [--on <here|second>] | note <kind> <here|second> | "
-         "--status | --probe | --second-host | --second-repo | --runs-on-second <Name> | --set-second <ssh target> | "
-         "--check-second")
+USAGE = ("usage: where-to-run.sh <session|gate|browser|suite> [--on <here|second>] | draw | note <kind> <here|second> | "
+         "--status | --probe | --enlisted | --second-host | --second-repo | --runs-on-second <Name> | "
+         "--set-second <ssh target> | --check-second")
 
 
 def main(argv):
     if argv == ["--probe"]:
-        print(json.dumps(probe()))
+        print(json.dumps(probe(gpu=True)))
+        return 0
+    if argv == ["--enlisted"]:
+        on, why = enlisted()
+        print("%s (%s)" % ("yes" if on else "no", why))
+        return 0 if on else 5
+    if argv == ["draw"]:
+        draw()
         return 0
     if argv == ["--status"]:
         status()
@@ -712,5 +830,5 @@ if __name__ == "__main__":
     try:
         sys.exit(main(sys.argv[1:]))
     except Stop as stop:
-        print(str(stop), file=sys.stdout if stop.code in (3, 4) else sys.stderr)
+        print(str(stop), file=sys.stdout if stop.code in (3, 4, 5) else sys.stderr)
         sys.exit(stop.code)

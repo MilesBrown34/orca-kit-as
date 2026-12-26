@@ -6,11 +6,12 @@ import { C, type Col, type Run, Scr, bar, clamp, graph2, lpad, pad, spark, sprit
 import { commitLevel, fillLevel, flashPhase, isFlashing, loadLevel, type Level } from './thresholds'
 import { activityChips, bgShown } from './activity'
 import { canToggle, QUIET_EXPLAIN } from './quietmode'
+import { canToggleEnlist, enlistExplain, leftText } from './enlist'
 import { alertBreak, buttonGap, chipLineGroups, drawBandGroups, grouped, groupsChips, groupsCur, groupsKey, groupsRows } from './groups'
 
 /** `open`, `scroll` (groups layout): projects whose orchestrator row is open; rows the band's list is scrolled down. */
 export type View = { snap: Snapshot; cfg: Config; flash: Record<string, number>; sel: number; now: number; open?: readonly string[]; scroll?: number }
-/** One drawn piece of a line; `press` makes it a Button (`quiet`, or `sel:<index>`). */
+/** One drawn piece of a line; `press` makes it a Button (`quiet`, `enlist`, or `sel:<index>`). */
 export type Seg = { runs: Run[]; press?: string }
 export type Line = Seg[]
 
@@ -40,6 +41,8 @@ export type Chip = { label: string; fg: Col; bg: Col; press?: string }
 
 /** Hidden when quiet mode is not configured, or when its script is missing here and it is not already ON (so an ON flag can still be turned off). */
 const quietChipShown = (snap: Snapshot): boolean => snap.quietMode !== null && (snap.quietAvail !== false || snap.quietMode === true)
+/** Hidden when enlist is not configured, or when it cannot work here (no script, no second machine) and it is not ON. */
+const enlistChipShown = (snap: Snapshot): boolean => snap.enlist != null && (snap.enlistAvail !== false || snap.enlist.on)
 
 export function chips(v: View): Chip[] {
   const out: Chip[] = []
@@ -51,6 +54,16 @@ export function chips(v: View): Chip[] {
     const err = snap.quietErr && v.now < snap.quietErr.until ? snap.quietErr : null
     const name = err ? (err.wanted ? 'QUIET' : 'WORK') : on ? 'QUIET mode' : 'WORK mode'
     out.push({ label: ` ${name}${err ? ' ✖ failed' : ''}${tog ? ' ⏻' : ''} `, fg: err || on ? C.white : C.bg, bg: err ? C.rD : on ? C.orange : C.green, ...(tog ? { press: 'quiet' } : {}) })
+  }
+  if (enlistChipShown(snap) && snap.enlist) {
+    // ENLIST (with the time left on a limited enlistment) while the second machine may take work, HOME while it may not.
+    const on = snap.enlist.on && (snap.enlist.untilMs === null || snap.enlist.untilMs > v.now)
+    const tog = canToggleEnlist(cfg)
+    const err = snap.enlistErr && v.now < snap.enlistErr.until ? snap.enlistErr : null
+    const left = on && snap.enlist.untilMs !== null ? ` ${leftText(snap.enlist.untilMs - v.now)}` : ''
+    // A trailing ? on a second machine's chip: the main machine did not answer, this is what it last said.
+    const name = err ? (err.wanted ? 'ENLIST' : 'HOME') : `${on ? `ENLIST${left}` : 'HOME'}${snap.enlist.unsure ? ' ?' : ''}`
+    out.push({ label: ` ${name}${err ? ' ✖ failed' : ''}${tog ? ' ⏻' : ''} `, fg: err ? C.white : on ? C.bg : C.tx, bg: err ? C.rD : on ? C.blue : C.gray, ...(tog ? { press: 'enlist' } : {}) })
   }
   const host = snap.host
   if (host?.commit) {
@@ -311,6 +324,74 @@ const sep = (W: number, label: string): Line => {
 }
 
 /** Variant C: the taller pane (about 60 columns), sprite helm on top, every session a clickable row. */
+/** A chip row carries a background on some run; an explanation line is plain text. */
+const hasBg = (l: Line): boolean => l.some(sg => sg.runs.some(r => r.bg !== null))
+const isBlank = (l: Line): boolean => l.every(sg => sg.runs.every(r => r.text.trim() === ''))
+
+/**
+ * For help-on-hover: the pane's lines without the explanation text that ends it, that text, and the rows of the chips it
+ * explains. The text is every plain line after the last chip row; `chipRows` are the chip rows just above it (one
+ * gap between two of them included: an empty line, a divider, or both). Nothing is
+ * split (help empty) when the pane ends on no such text, or when none of those chips can be pressed: with no button to
+ * rest the pointer on, the text stays where it is.
+ */
+export function splitPaneHelp(lines: readonly Line[]): { body: Line[]; help: Line[]; chipRows: number[] } {
+  const whole = { body: [...lines], help: [], chipRows: [] }
+  let end = lines.length
+  while (end > 0 && !hasBg(lines[end - 1]!) && !lines[end - 1]!.some(sg => sg.press)) end--
+  if (end === lines.length || end === 0) return whole
+  let start = end
+  while (start > 0 && hasBg(lines[start - 1]!)) start--
+  // One gap between two chip rows is part of the block: an empty line, a divider, or both (the buttons' row set apart
+  // from the information chips below it, which may sit under a divider of their own). Only one: the next gap up is the
+  // chips' own divider, and the rows above that one are not chips.
+  let gap = start
+  while (gap > 0 && start - gap < 2 && (isBlank(lines[gap - 1]!) || lineText(lines[gap - 1]!).startsWith('─'))) gap--
+  if (gap < start && gap > 0 && hasBg(lines[gap - 1]!)) {
+    start = gap
+    while (start > 0 && hasBg(lines[start - 1]!)) start--
+  }
+  const chipRows: number[] = []
+  for (let i = start; i < end; i++) chipRows.push(i)
+  if (!chipRows.some(i => lines[i]!.some(sg => sg.press))) return whole
+  const help = lines.slice(end).filter(l => !isBlank(l))
+  return help.length === 0 ? whole : { body: lines.slice(0, end), help, chipRows }
+}
+
+/** The hover groups of the pane's help: one for every button, or one each for the mode chip and for the other buttons. */
+export const HELP_ALL = 'status-hud-help'
+export const HELP_OWN = 'status-hud-help-own'
+export const HELP_REST = 'status-hud-help-rest'
+
+/** The run of help lines that spells `text` (one chip's explanation, as the pane wrapped it), and the lines left. */
+export function ownHelp(help: readonly Line[], text: string): { own: Line[]; rest: Line[] } {
+  const words = (t: string): string => t.trim().replace(/\s+/g, ' ')
+  const want = words(text)
+  for (let a = 0; a < help.length; a++) {
+    let got = ''
+    for (let b = a; b < help.length; b++) {
+      got = words(`${got} ${lineText(help[b]!)}`)
+      if (got === want) return { own: help.slice(a, b + 1), rest: [...help.slice(0, a), ...help.slice(b + 1)] }
+      if (!want.startsWith(got)) break
+    }
+  }
+  return { own: [], rest: [...help] }
+}
+
+/**
+ * Which text each button shows: the chip pressed as `ownPress` shows its own explanation (`ownText`), every other button
+ * the rest. One group for all (HELP_ALL) when that cannot be told apart: the own text is not there, nothing else is, or
+ * one side has no button to rest the pointer on, so no text is left that cannot be read.
+ */
+export function helpGroups(sp: { body: readonly Line[]; help: readonly Line[]; chipRows: readonly number[] }, ownText: string, ownPress: string): { groups: { scope: string; rows: Line[] }[]; scopeOf: (press: string) => string } {
+  const pressed = sp.chipRows.flatMap(i => sp.body[i]!.flatMap(sg => (sg.press ? [sg.press] : [])))
+  const { own, rest } = ownHelp(sp.help, ownText)
+  if (own.length === 0 || rest.length === 0 || !pressed.includes(ownPress) || !pressed.some(p => p !== ownPress)) {
+    return { groups: [{ scope: HELP_ALL, rows: [...sp.help] }], scopeOf: () => HELP_ALL }
+  }
+  return { groups: [{ scope: HELP_OWN, rows: own }, { scope: HELP_REST, rows: rest }], scopeOf: press => (press === ownPress ? HELP_OWN : HELP_REST) }
+}
+
 export function drawPane(v: View, cols: number): Line[] {
   const W = clamp(cols, 30, 80)
   const host = v.snap.host
@@ -372,6 +453,7 @@ export function drawPane(v: View, cols: number): Line[] {
   }
   lines.push(row)
   if (quietChipShown(v.snap)) for (const t of wrap(QUIET_EXPLAIN, W - 2)) lines.push([one(` ${t}`, C.dim)])
+  if (enlistChipShown(v.snap)) for (const t of wrap(enlistExplain(v.cfg), W - 2)) lines.push([one(` ${t}`, C.dim)])
   return spaced(lines)
 }
 

@@ -5,12 +5,13 @@ import { liveSessions, parseHeartbeat, serializeHeartbeat } from './heartbeat'
 import { refreshHost } from './hostRefresh'
 import { crossedReport } from './thresholds'
 import { quietAvailable, quietModeOn } from './quietmode'
+import { enlistAvailable, enlistState } from './enlist'
 
 export const sessionsDir = (c: Config): string => `${c.statusDir}/sessions`
 const hbPath = (c: Config, id: string): string => `${sessionsDir(c)}/${id.replace(/[^A-Za-z0-9_-]/g, '_')}.json`
 
-export type TickState = { prevTokens: Map<string, number>; flash: Record<string, number>; quietErr: QuietErr | null }
-export const newTickState = (): TickState => ({ prevTokens: new Map(), flash: {}, quietErr: null })
+export type TickState = { prevTokens: Map<string, number>; flash: Record<string, number>; quietErr: QuietErr | null; enlistErr: QuietErr | null }
+export const newTickState = (): TickState => ({ prevTokens: new Map(), flash: {}, quietErr: null, enlistErr: null })
 
 /**
  * One refresh: write own heartbeat, refresh the host if stale (single writer), read every session, find report-mark
@@ -55,5 +56,10 @@ export async function tick(
   }
   const quietMode = await quietModeOn(io, c, exists, cwd)
   if (ts.quietErr && ts.quietErr.until <= now) ts.quietErr = null
-  return { now, selfId: own.id, sessions, host, quietMode, quietAvail: await quietAvailable(c, cwd, exists), quietErr: ts.quietErr }
+  const enlist = await enlistState(io, c, cwd)
+  if (ts.enlistErr && ts.enlistErr.until <= now) ts.enlistErr = null
+  return {
+    now, selfId: own.id, sessions, host, quietMode, quietAvail: await quietAvailable(c, cwd, exists), quietErr: ts.quietErr,
+    enlist, enlistAvail: enlist === null ? true : await enlistAvailable(io, c, cwd, exists), enlistErr: ts.enlistErr,
+  }
 }

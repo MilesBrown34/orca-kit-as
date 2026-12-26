@@ -73,6 +73,10 @@ grep -q 'chmod +x .*scripts/sibling-shell.sh' "$ROOT/skills/kit-init/SKILL.md" &
 [ -f "$P/scripts/where_to_run.py" ] && ok || bad "where_to_run.py not copied"
 grep -q 'recycle-sibling.sh where-to-run.sh where_to_run.py ' "$ROOT/skills/kit-init/SKILL.md" && ok || bad "kit-init does not copy where-to-run.sh and where_to_run.py"
 grep -q 'chmod +x .*scripts/where-to-run.sh' "$ROOT/skills/kit-init/SKILL.md" && ok || bad "kit-init does not chmod where-to-run.sh"
+# enlist.sh (the second machine's on switch; the status bar chip runs it in the project): copied by both, executable
+[ -x "$P/scripts/enlist.sh" ] && ok || bad "enlist.sh not copied or not executable"
+grep -q 'quiet-mode.sh enlist.sh ' "$ROOT/skills/kit-init/SKILL.md" && ok || bad "kit-init does not copy enlist.sh"
+grep -q 'chmod +x .*scripts/enlist.sh' "$ROOT/skills/kit-init/SKILL.md" && ok || bad "kit-init does not chmod enlist.sh"
 # lib-model-tag.sh is sourced from its own directory by lib-launch.sh and sibling-shell.sh: it must install with them
 [ -f "$P/scripts/lib-model-tag.sh" ] && ok || bad "lib-model-tag.sh was not installed"
 bash "$BS" "$TMP/dry3" --dry-run 2>&1 | grep -q '^\[bootstrap\] CREATE scripts/lib-model-tag.sh' && ok || bad "dry-run did not list lib-model-tag.sh"

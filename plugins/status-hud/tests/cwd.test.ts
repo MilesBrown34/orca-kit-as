@@ -52,3 +52,17 @@ test('the optional quiet status command runs in the session\'s directory like th
   expect(at('bash g.sh commit').every(c => c === '/home/u')).toBe(true)
   expect(w.cwds.filter((c, i) => w.ran[i]?.[2] !== 'bash g.sh status').every(c => c === '/home/u')).toBe(true)
 })
+
+test('the enlist chip\'s command runs in the session\'s directory, where its script is', { options: { enlistOnCmd: 'bash e.sh on', enlistOffCmd: 'bash e.sh off' } }, async ($, on) => {
+  const w = world(on)
+  w.files.set('/x/scripts/enlist.sh', '')
+  w.files.set('/x/docs/orchestration/ORCHESTRATION.md', 'team:\n  second_host:      you@192.0.2.20\n')
+  await $.session.start(START)
+  await w.clock.advance(500)
+  const band = await $.ui.mount({ plugin: 'status-hud', surface: 'terminal', component: 'AbovePrompt', props: BAND })
+  await band.press({ key: 'p-enlist' })
+  const i = w.ran.findIndex(a => a[2] === 'bash e.sh on')
+  expect(i).toBeGreaterThanOrEqual(0)
+  expect(w.cwds[i]).toBe('/x')
+  expect(w.cwds.filter((c, j) => j !== i).every(c => c === '/home/u')).toBe(true)
+})
