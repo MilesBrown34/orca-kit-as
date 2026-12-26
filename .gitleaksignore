@@ -10,3 +10,9 @@ ccd8702f481bdc6f8a2f90689d63f97abb108061:tests/leak-guard.test.sh:home-path:104
 06344e9ccc637ceaa7accb96afd3c4b0a5b585d3:tests/hook-discard-guard.test.sh:email:10
 06344e9ccc637ceaa7accb96afd3c4b0a5b585d3:tests/hook-gate.test.sh:email:8
 06344e9ccc637ceaa7accb96afd3c4b0a5b585d3:tests/hook-sendmessage-sha-guard.test.sh:email:10
+# The comment above first named those placeholder addresses itself (reworded in the next commit); a full-history scan still finds them there.
+016876e08353c96ecd4399be20a1aeb452104b96:.gitleaksignore:email:7
+# An old commit of the secrets-guard template test set a throwaway git identity for its sandbox repo; the line is gone from the tree, but a full-history scan (a push that rewrites main) still finds it there.
+71548e3f82a6b25a402317a77397ef11923040c0:tests/secrets-guard-template.test.sh:email:13
+# An old commit of the work-folder hook test set a personal-looking git identity for its sandbox repo (a reserved example address since); a full-history scan still finds that commit.
+b08bf4c63d01853cf9ccb2649854f8813e403fd4:tests/worktree-guard-work.test.sh:email:19
