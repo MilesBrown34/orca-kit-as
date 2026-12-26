@@ -33,6 +33,11 @@ bash scripts/worktree-discard.sh <your tree> -- <file>...   # refuses the main c
 #    First list every check and fixture that reads the state the mutant changes (plants included); each is in it.
 #    Before predicting red, name every second path doing the same work (fallback, later pass) and the input that defeats it.
 
+# Steps 3 to 6 in ONE command, for a text file (--expect = one predicted red; repeat it). It refuses a dirty tree and an anchor
+# that does not match once, and scores by the failure lines: 0 killed · 1 survivor · 4 NO RESULT (the code did not build, or a
+# chain lost its red) · 5 not as predicted. Set FAIL_RE to what a red line looks like in your runner. By hand: go on below.
+bash "${CLAUDE_SKILL_DIR}/run-mutant.sh" --expect "<test name>" <tree> <mutant name> <file> "<exact old text>" "<mutant text>" <evidence dir> -- <test command>
+
 # 3. APPLY — anchored, with a match-count assert. Never a bare sed you hope matched. Save the original bytes first (step 6 restores them).
 python3 - <<'EOF'   # or any tool that can assert the count
 P, OLD, NEW, ORIG = "<file>", "<exact old text>", "<mutant text>", "<evidence dir>/mutant-N.orig"
@@ -108,6 +113,8 @@ A falsify that skips one of these has proved nothing, in either direction:
 - **Probe the fixtures before predicting.** On the unmutated tree, count how many runs reach the mutated line with a non-trivial input; zero reach ⇒ predict SURVIVOR. Keep probes out of the tree (the evidence dir from ORCHESTRATION.md, never `/tmp`) so they can't inflate counts and survive a reboot.
 - **A probe that EXECUTES generated shell never runs bare.** Run each case as `bash scripts/capped-run.sh [--cap N] [--timeout S] -- <command>`: its own process group, a per-group task cap, a timeout that kills the whole group (LESSON 62). A plain `timeout` orphans the children; `ulimit -u` counts the whole user and false-reds.
 - **A probe, sim or mutant battery over a minute starts through `bash scripts/job-run.sh --row <ROW> [--timeout S] -- <command>`** (LESSON 63): it queues on the load, the memory floor and the hold files (a printed CPU reading before a start guards nothing), its time limit counts running time only, and it runs under `capped-run.sh`.
+- **Predict from what the mutated line really receives,** not from the raw input or a field's name: an earlier step may already have changed it, another check may refuse the planted value, and the guard's own self-tests go red too. Two pieces that cover for each other are judged with both removed; then keep one (LESSONS 596, 597).
+- **A stand-in is made the way the real thing is.** A killed or running process is a real process that dies or answers; an "after X" state is reached through the production code that makes it, never by hand (LESSONS 613, 614).
 - **Re-run the battery after adding any default/fallback.** A fixture whose value equals the fallback makes forwarding and defaulting indistinguishable.
 - **Measure the noise before setting a tolerance.** Run the unchanged tree several times first; a gap under twice the run-to-run noise cannot be enforced.
 - **A scan for undefined VALUES can't see ABSENT keys.** State the guard as an obligation: what each variant owes, asserted present, tied to the live registry.
