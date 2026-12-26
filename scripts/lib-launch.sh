@@ -160,7 +160,16 @@ launch_account_label() {
 }
 # " · account <label>" for a line of output, or NOTHING when no account directory is set: a single-account user sees no account text at all.
 launch_account_note() { [ -z "$LAUNCH_ACCOUNT_DIR" ] || printf ' · account %s' "$(launch_account_label)"; }
-_launch_env() {  # <quote-fn> — the CLAUDE_CONFIG_DIR prefix, or nothing for the default account
+# Remote Control (claude --remote-control <Name>): on for every session this machine starts while KIT_REMOTE_CONTROL is
+# 1/yes/on/true. A session the other machine starts here (recycle-sibling.sh --host) gets it from the command sent over
+# ssh; set it in the second machine's shell profile for the sessions it starts itself. Without it the other machine's
+# sessions cannot message this one, nor this one them. The variable is put in the launch line, so the wrapper
+# (sibling-shell.sh) keeps it for every in-place restart in that tab.
+launch_remote_control() { case "${KIT_REMOTE_CONTROL:-}" in 1|yes|on|true) return 0 ;; esac; return 1; }
+_launch_env() {  # <quote-fn> — the KIT_REMOTE_CONTROL and CLAUDE_CONFIG_DIR prefixes, or nothing
+  if launch_remote_control; then
+    if [ "$1" = _launch_q_cmd ]; then printf 'set KIT_REMOTE_CONTROL=1&& '; else printf 'KIT_REMOTE_CONTROL=1 '; fi
+  fi
   [ -n "$LAUNCH_ACCOUNT_DIR" ] || return 0
   if [ "$1" = _launch_q_cmd ]; then
     local w="$LAUNCH_ACCOUNT_DIR"
@@ -486,7 +495,8 @@ _launch_core() {  # <name> <prompt> <quote-fn>
     return
   fi
   # --name stays FIRST: launch_pattern matches "^claude --name <Name>( |$)".
-  printf '%sclaude --name %s %s%s%s' "$(_launch_env "$3")" "$1" "$(launch_mode_flags "$LAUNCH_MODE")" "$(launch_model_flags "$3")" "$("$3" "$2")"
+  local rc=""; ! launch_remote_control || rc="--remote-control $1 "
+  printf '%sclaude --name %s %s%s%s%s' "$(_launch_env "$3")" "$1" "$rc" "$(launch_mode_flags "$LAUNCH_MODE")" "$(launch_model_flags "$3")" "$("$3" "$2")"
 }
 
 # Quoting, one per backend family.
