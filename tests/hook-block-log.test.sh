@@ -15,6 +15,7 @@ live() {  # live <tool> <field> <value> [cwd] -> the PreToolUse JSON with a sess
 if len(sys.argv)>4: d["cwd"]=sys.argv[4]
 print(json.dumps(d))' "$@"
 }
+hasnt() { case "$3" in *"$2"*) bad "$1: did not want '$2' in: $3" ;; *) ok ;; esac; }
 lines() { [ -f "$1" ] && grep -c . "$1" || echo 0; }
 
 # 1. a python hook: a refusal of a live call writes one line; the verdict and stderr are unchanged
@@ -22,6 +23,7 @@ P="$ROOT/hooks/pkill-full-guard.py"
 out="$(feed "$P" "$(live Bash command 'pkill -f testrunner')" KIT_HOOK_BLOCK_LOG="$LOG")"
 has "pkill refusal still exits 2" "rc=2" "$out"; has "pkill refusal text unchanged" "pkill-full-guard: REFUSED" "$out"
 eq "one line for one block" "1" "$(lines "$LOG")"
+has "a refused live command says that nothing in it ran" "Nothing in this command ran, its other parts included" "$out"
 line="$(head -n1 "$LOG" 2>/dev/null)"
 IFS=$'\t' read -r t hook kind sess cwd reason <<<"$line"
 case "$t" in 20[0-9][0-9]-*T*) ok ;; *) bad "time field: [$t]" ;; esac
@@ -30,8 +32,9 @@ has "reason field" "pkill-full-guard: REFUSED" "${reason:-}"
 [ -n "${cwd:-}" ] && ok || bad "cwd field empty"
 # 2. no session_id (a test or a hand run), or an allowed command: nothing is written
 out="$(feed "$P" "$(mkjson Bash command 'pkill -f testrunner')" KIT_HOOK_BLOCK_LOG="$LOG")"; has "no session: still refused" "rc=2" "$out"
+hasnt "no session: no added line" "Nothing in this command ran" "$out"
 eq "no session: no line" "1" "$(lines "$LOG")"
-out="$(feed "$P" "$(live Bash command 'pkill -x testrunner')" KIT_HOOK_BLOCK_LOG="$LOG")"; eq "allowed: exit 0" "rc=0 " "$out"
+out="$(feed "$P" "$(live Bash command 'pkill -x testrunner')" KIT_HOOK_BLOCK_LOG="$LOG")"; eq "allowed: exit 0" "rc=0 " "$out"   # so no added line either
 eq "allowed: no line" "1" "$(lines "$LOG")"
 # 3. a log that cannot be written changes nothing
 mkdir -p "$TMP/ro"; chmod 555 "$TMP/ro"
@@ -74,6 +77,8 @@ printf 'team:\n  git_guard:        on\n' > "$R/docs/orchestration/ORCHESTRATION.
 GL="$TMP/git.log"
 out="$(printf '{"session_id":"sess-9","cwd":"%s","tool_name":"Bash","tool_input":{"command":"git stash"}}' "$R" | CLAUDE_PROJECT_DIR=/nonexistent KIT_HOOK_BLOCK_LOG="$GL" bash "$ROOT/hooks/git-guard.sh")"
 has "git-guard still denies" '"permissionDecision":"deny"' "$out"
+has "git-guard says that nothing in the command ran" "Nothing in this command ran, its other parts included" "$out"
+grep -qF 'Nothing in this call ran, its other parts included' "$ROOT/hooks/secrets-guard.sh" && ok || bad "secrets-guard does not say that nothing in the call ran"
 line="$(head -n1 "$GL" 2>/dev/null)"; IFS=$'\t' read -r t hook kind sess cwd reason <<<"$line"
 eq "git-guard hook field" "git-guard" "${hook:-}"; eq "git-guard kind" "deny" "${kind:-}"; eq "git-guard session" "sess-9" "${sess:-}"
 has "git-guard reason" "git stash is blocked" "${reason:-}"
