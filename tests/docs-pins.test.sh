@@ -285,5 +285,16 @@ pin "2435 install: bootstrap makes work-archive.sh executable" scripts/bootstrap
 pin "2436 hooks: README says what each hook refuses" README.md "the tree guard refuses a \`git worktree add\` outside \`trees/\`"
 pin "2436 hooks: LESSONS says what each hook refuses" docs/LESSONS.md "a new file or folder directly beside the project"
 nopin "2436 hooks: the worktrees key does not gate the layout hooks" $T "With \`worktrees: enforced\` and \`safety_guards: on\` the hooks refuse"
+# Lesson homes (2026-11-14): repeated lessons live in the text sessions read at that step.
+pin "reconcile: recount expected-count lines" skills/reconcile/SKILL.md "**⚠ After every merge or pick, recount each expected-count line**"
+pin "orchestrate: shared data file runs every reader's checks" $O "runs the checks of every program that reads it** (grep the readers)"
+pin "orchestrate: a fix waits for a running job (second checkout)" $O "goes into a second checkout at the run's commit, fast-forwarded after the run ends"
+pin "orchestrate: a ruling is saved word for word" $O "**An approved plan or ruling is saved word for word** in the row's evidence dir"
+pin "orchestrate: a row's durable state goes to git" $O "**A row's durable state goes to git at every round**"
+pin "orchestrate: a security fix round has a stop line" $O "write its stop line on the row"
+pin "orchestrate: green rows are checked where they meet" $O "**Rows that are each green alone are checked again where they meet:**"
+pin "orchestrate: the human's asks are stored word for word" $O "**Each new ask of the human is stored word for word"
+pin "orient-read: run it where it will be used" skills/orient-read/SKILL.md "is run once where it will be used before you PASS it"
+pin "verify-feature: draw what the measure read" skills/verify-feature/SKILL.md "draw what the measuring code read (edges, landmarks) on the source picture with the reader's own code"
 echo "docs-pins: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

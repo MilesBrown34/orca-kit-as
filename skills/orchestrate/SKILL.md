@@ -43,6 +43,7 @@ Every brief is a hypothesis — a builder correcting it upward is expected, not 
 |---|---|
 | **Never illustrate a "find every X" requirement.** Name the enumeration itself as the deliverable ("send me the table, then fix"); the verifier rebuilds it independently | An illustration inside a requirement is read AS the requirement — two rows guarded exactly the 3 named sites of populations of 8 and 13 (LESSON 42) |
 | **"X is broken" rows report the POPULATION COUNT before building.** Say "zero" out loud on the row | Zero is a finding; two rows died that way in one session (LESSON 58) |
+| **A row that edits a shared data file or record runs the checks of every program that reads it** (grep the readers), not only its own | A field added for one reader turns another reader's check red |
 
 ## 3 · DAG + assignment
 
@@ -92,6 +93,8 @@ The seat chooses a session's model at launch; a recycled session **never inherit
 - A correction that changes a builder's next hour goes in a **top-of-board banner**, not only a message.
 - **A knob beats etiquette** (LESSON 54). Before telling siblings "don't run X", check whether the toolchain runs X for them; if so the rule is unachievable — ship an env knob and announce it. "I didn't run X" ≠ "X didn't run".
 - **A machine hold (a game-mode flag, `runtime/hold`, a memory floor) stops YOUR OWN running jobs first, then you answer** (C34, LESSON 63). Run `bash scripts/job-run.sh --pause` (prints each frozen job's limit and the running time it has used; the clock pauses with the job, so a pause never costs a job its limit), or `--stop` to end them, then answer with the count it prints. Split a read into "needs no play" and "needs a play" and send the interim at once. Long proofs, sims and probes start through `bash scripts/job-run.sh --row <ROW> -- <command>`, never bare.
+- **Before OKing a narrowed scope, test it against the row's goal and its red case.** A narrowing that drops the case the row exists for is a new row, not a scope cut.
+- **A row's durable state goes to git at every round** (status, traps, the approved plan, READ verdicts), on its branch or in its brief. Scratch folders of a quiet row get swept, and with them the only notes (LESSON 488).
 - **Keep a builder's hedges when you summarize** (LESSON 52). "A small piece of evidence" stays exactly that on the board.
 
 ## 5 · Hand-off verify gate — a SIBLING SESSION verifies
@@ -117,10 +120,15 @@ Every hand-off edge (downstream consumes upstream output) and every high-risk cl
 
 Verdicts: **PASS** → reconcile. **DEVIATES/BROKEN** → findings to the SAME builder (fix-roundtrip) → scoped delta re-read; downstream blocked until PASS (LESSON 18). The subagent `verifier` (`/orcastration-kit:verify-feature`) remains the fallback when no independent sibling is free — say so on the row. **Context independence first, then model:** launch the verifier session on its lane's model (§3a — top tier for the high-risk classes) with `--model`; never trade a fresh context for a model match.
 
+**Before each fix round of a guard or security check, write its stop line on the row:** what the next READ may block on (a regression against the installed version, or a shape the brief names); anything else goes to the human as a known limit. Written after the verdict, the line moves with every finding and the rounds never end (LESSON 595).
+
+**A fix that arrives while a gate or long run reads the tree** goes into a second checkout at the run's commit, fast-forwarded after the run ends — nothing a running job reads changes mid-run.
+
 ## 6 · Reconcile + board writes
 
 - **One row at a time** (`/orcastration-kit:reconcile`), never parallel. Before each: no foreign rebase in progress; `git status` in the builder's worktree.
 - After `git merge --no-ff`, **push immediately** (before notes, before the gate) — an unpushed merge gets linearized by the next plain rebase and the builder's SHAs never reach origin. Refresh with `git rebase --rebase-merges origin/main` while a merge is unpushed.
+- **Rows that are each green alone are checked again where they meet:** after a merge or an install, every open row merges the new main and runs its own tests there before GREEN-FINAL; land a row that widens a whole-tree check before the rows it will judge (LESSON 604).
 - Quote **on-main** SHAs only: `git branch -r --contains <sha> | grep -q origin/main`.
 - ⚠ **`git push origin main` from INSIDE a worktree pushes that worktree's stale local `main`** — success line, nothing landed. Merge + push from the shared checkout and **verify every push by re-reading the remote** (the `--contains` check above).
 
@@ -173,6 +181,8 @@ Retro-before-clear is a **handshake** (LESSON 24): order → explicit "retro com
 ## 11 · The human's loop — all approvals through the seat
 
 - Siblings **never** ask the human in their terminal. A permission prompt/denial or design question → the sibling stops and messages the seat → the seat asks the human HERE (batched) → relays the ruling (or runs the action itself). Restate this in every READY ack.
+- **Each new ask of the human is stored word for word, with its date, the hour it is given**, and a brief quotes the human only from there; anything from a handover or banner is labelled as the seat's own. A summary mixes the two, and the seat's proposal becomes a requirement (LESSON 626).
+- **An approved plan or ruling is saved word for word** in the row's evidence dir, and the ruling names that file — messages are lost when a session restarts.
 - Irreducible human work: design forks (surface BEFORE building), on-device checks, secrets, activations, and relaunching a terminal (`claude --name <Name> --model <lane model> …`, never a bare `/clear`) when recycling isn't available.
 - **How the seat asks** (ORCHESTRATION.md → `questions:`):
 
