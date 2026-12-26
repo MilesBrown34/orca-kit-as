@@ -32,14 +32,14 @@ Marks: self-report at the PROMPT mark, hand the terminal over by the HANDOVER ma
     1M window (>= 500K)       -> 350,000 / 400,000 (absolute); a project moves them with `context_marks: 500k/600k` in its
                                  docs/orchestration/ORCHESTRATION.md team block (read from the main checkout of the project
                                  holding the current directory; the 200K and in-between marks never move)
-    200K window (every Haiku) -> 120,000 / 150,000 (60% / 75% of the window)
+    200K window               -> 120,000 / 150,000 (60% / 75% of the window)
     anything in between       -> 60% / 75% of the window, capped at the 1M marks
 Why the small window is not 70% / 80%: a seat on a ~200K window died at 175,725 tokens with no
 handover, so a 160K handover leaves too little margin for the retro itself.
 
 Which window? Never the transcript's model string for Opus or Sonnet: both come in 200K and 1M and
-record the same string. The one safe model rule only ever LOWERS the window: Haiku has no 1M
-variant, so a `haiku` model string means 200K. --window (only when the launch line is unknown) beats everything;
+record the same string. The one safe model rule only ever LOWERS the window: Haiku 4.5 and older have no 1M
+variant, so that model string means 200K (Haiku 5.5 has the 1M window). --window (only when the launch line is unknown) beats everything;
 with none of those the window is UNKNOWN and BOTH sets of marks are printed.
 Transcripts live at ~/.claude/projects/<slug>/<uuid>.jsonl, where <slug> is the session's
 working directory with every non-alphanumeric character replaced by '-'.
@@ -111,13 +111,13 @@ def resolve_window(model, peak, stated):
     """(window or None, how it was known). Evidence, not a lookup table: see the module docstring."""
     if stated:
         return stated, STATED_HOW
+    if launched_window.small_haiku(model) and peak <= SMALL_WINDOW:
+        return SMALL_WINDOW, "model is Haiku 4.5 or older, which has only a 200K window"
     # A launched 200K is overruled by a proven-larger peak (a /model switch inside the session is not in argv); a launched 1M stands.
     if LAUNCHED and not (LAUNCHED <= SMALL_WINDOW and peak > SMALL_WINDOW):
         return LAUNCHED, "LAUNCHED with this window (read from this session's own claude --model argument)"
     if peak > SMALL_WINDOW:
         return LARGE_WINDOW, f"PROVEN: this session already reached {peak:,}"
-    if model and "haiku" in model.lower():
-        return SMALL_WINDOW, "model is Haiku, which has only a 200K window"
     return None, "UNKNOWN"
 
 
@@ -209,7 +209,7 @@ def report(path, stated):
     _code, verdict = verdict_of(window, peak, final, too_long, recovered, wall_at)
 
     print(f"session   {uuid}")
-    print(f"model     {model}   (names the window only for Haiku)")
+    print(f"model     {model}   (names the window only for Haiku 4.5 and older)")
     print(f"window    {window_note}")
     print(f"current   {final:,}")
     print(f"peak      {peak:,}   over {turns} assistant turns")
@@ -475,6 +475,17 @@ def detect():
     sys.exit("REFUSING TO GUESS: no authoritative session id (never the newest transcript).\n" + no_source_hint())
 
 
+def note_other_session(path):
+    """One stderr line when the caller named a transcript that is not its own: a session that passes the newest log's id reports a
+    believable fill of somebody else's. Only the live registry id counts as "own" (the env id can be stale after a /clear), so
+    without a registry reading nothing is said. The seat measuring a sibling sees the line too; it is true there as well."""
+    own = launched_window.from_env().get("session_id")
+    named = os.path.basename(path)[: -len(".jsonl")]
+    if isinstance(own, str) and UUID_RE.match(own) and UUID_RE.match(named) and named != own:
+        print(f"NOTE: {named[:8]} is ANOTHER session's transcript; yours is {own[:8]}. Never report this as your own fill: "
+              "for that, run ctx-fill.py with no session argument.", file=sys.stderr)
+
+
 def use_project_marks(cwd=None):
     """Move the 1M marks to the project's `context_marks` key (if it has a valid one); a malformed key prints ONE warning line."""
     global LARGE_MARKS
@@ -531,6 +542,8 @@ def main():
         print(f"(identified from {via})")
     if not path or not os.path.exists(path):
         sys.exit(f"No such session transcript: {argv[0] if argv else '?'} (looked under {PROJECTS} on {socket.gethostname()}; a session on another machine is not searched)")
+    if argv:
+        note_other_session(path)
     # No --window: the window this very session was launched with (its claude --model argv), but only when `path` IS this
     # session; any other transcript keeps the old rule (refuse to guess). An explicit --window (or CTX_WINDOW) always wins.
     if window is None:
