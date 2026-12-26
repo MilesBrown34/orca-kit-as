@@ -146,3 +146,21 @@ test('the band\'s key says what the state marks mean', async () => {
   expect(key).toContain('○ idle')
   for (const cols of [120, 100]) for (const l of drawBand(view(), cols, 10)) expect(widthOf(l)).toBeLessThanOrEqual(cols)
 })
+
+test('the Windows commit warning line sits at the warn level on every bar width (band, pane, compact)', async () => {
+  const calm = { ...snap, host: { ...snap.host!, commit: { ...snap.host!.commit!, usedPct: 40 } } }
+  const winBar = (text: string, w: number): string => {
+    const at = text.indexOf('WIN')
+    return Array.from(text).slice(at + 5, at + 5 + w).join('')
+  }
+  for (const cols of [44, 60, 80]) {
+    const barW = Math.min(26, Math.max(8, Math.min(cols, 80) - 30))
+    const row = drawPane(view({ snap: calm }), cols).map(lineText).find(t => t.includes('% commit')) ?? ''
+    expect(winBar(row, barW).indexOf('┊')).toBe(Math.round(0.85 * barW))
+  }
+  const compact = drawBand(view({ snap: calm }), 80, 10).map(lineText).find(t => t.includes('% commit')) ?? ''
+  const at = compact.indexOf('WIN')
+  expect(Array.from(compact).slice(at + 4, at + 12).join('').indexOf('┊')).toBe(7)
+  const band = drawBand(view({ snap: calm }), 180, 10).map(lineText).find(t => t.includes('% commit')) ?? ''
+  expect(winBar(band, 14).indexOf('┊')).toBe(12)
+})
